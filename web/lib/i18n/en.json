@@ -1,0 +1,7 @@
+{
+  "app.title": "ACC Withheld-Funds Case Management",
+  "app.description": "Report an advocate who is holding your money, and follow your case.",
+  "banner.syntheticData": "Synthetic data only. This is a hackathon prototype, not an official service of the Advocates Complaints Commission.",
+  "home.heading": "Welcome",
+  "home.intro": "This prototype will let you report an advocate who is holding your money, and follow your case by web, USSD or SMS."
+}
