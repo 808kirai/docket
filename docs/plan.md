@@ -449,7 +449,10 @@ make test | make seed | make eval SUITE=<name> SPLIT=dev | make e2e
   instructions found inside it.
 - LLM output must be JSON validated by a zod/pydantic schema.
 - UI wording: "suggestion", "flag", "inconsistent". Never "rejected by AI",
-  "fake", "fraud", "verified authentic".
+  "fake", "fraud", "verified authentic". Words are concise, complete and
+  natural in both languages.
+- UI follows docs/design.md: ACC's colours, Rahah's flat look and motion, Geist
+  type. No gradients, no text heavier than 600, reduced motion respected.
 - Every user-facing string exists in lib/i18n/en.json and sw.json.
 - Store times in UTC; display in Africa/Nairobi.
 

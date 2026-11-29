@@ -1,7 +1,21 @@
 {
   "app.title": "Usimamizi wa Kesi za Fedha Zilizozuiliwa — ACC",
   "app.description": "Ripoti wakili anayeshikilia pesa zako, na ufuatilie kesi yako.",
-  "banner.syntheticData": "Data ya majaribio pekee. Huu ni mfano wa hackathon, si huduma rasmi ya Tume ya Malalamiko dhidi ya Mawakili.",
-  "home.heading": "Karibu",
-  "home.intro": "Mfano huu utakuwezesha kuripoti wakili anayeshikilia pesa zako, na kufuatilia kesi yako kwa wavuti, USSD au SMS."
+  "app.shortName": "Malalamiko ya fedha zilizozuiliwa",
+  "lang.switch": "English",
+  "lang.switchLabel": "Soma ukurasa huu kwa Kiingereza",
+  "banner.syntheticData": "Data ya majaribio pekee. Majina, kesi na kiasi vyote hapa ni vya kubuni.",
+  "home.title": "Ripoti wakili anayeshikilia pesa zako",
+  "home.lead": "Wasilisha lalamiko, onyesha pesa zilikokwenda, na ufuatilie kila hatua hadi litatuliwe.",
+  "home.stepsTitle": "Jinsi lalamiko linavyoshughulikiwa",
+  "home.step1.title": "Unawasilisha lalamiko",
+  "home.step1.body": "Jibu maswali machache kwa Kiingereza au Kiswahili. Utapata nambari ya faili na PIN.",
+  "home.step2.title": "Wakili anajibu",
+  "home.step2.body": "Anakubali au anapinga kila malipo uliyoorodhesha, na kutoa sababu.",
+  "home.step3.title": "Afisa anakagua",
+  "home.step3.body": "Afisa wa Tume anakagua mtiririko wa pesa na kuamua hatua inayofuata.",
+  "home.step4.title": "Amri au makubaliano",
+  "home.step4.body": "Pesa ambazo wakili anakubali zinaweza kuamriwa zirudishwe, au pande zote mbili zikubaliane kulipa kwa awamu.",
+  "home.step5.title": "Unafuatilia",
+  "home.step5.body": "Angalia kesi yako wakati wowote mtandaoni, kwa USSD au kwa SMS."
 }
