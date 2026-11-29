@@ -19,6 +19,9 @@ make test | make seed | make eval SUITE=<name> SPLIT=dev | make e2e
 - Legal rules live only in docs/legal-rules.md and web/lib/rules/. Never add,
   change or infer a legal rule, section number, time limit or cap that is not
   in docs/legal-rules.md. If something seems missing, stop and ask.
+- Product timings (reminders, link expiry, job frequency, retries) live only in
+  web/lib/config/app-settings.ts. They are APP SETTINGS: never cite a section
+  for them and never show them to users as legal requirements.
 - AI never: computes amounts, sets deadlines, changes status, rejects a
   complaint, or decides advocate verification. Code and officers do that.
 - Every LLM call goes through lib/redact.ts then lib/llm.ts. No direct SDK calls.
@@ -32,7 +35,9 @@ make test | make seed | make eval SUITE=<name> SPLIT=dev | make e2e
 
 ## Data and secrets
 - Never commit real IDs, phone numbers, names or statements. Test data comes
-  only from eval/generators/.
+  either from eval/generators/ (synthetic statements, documents, PII texts)
+  or from hand-written fictional cases in eval/data/ (labels,
+  legal-scenarios.json). Hand-written cases use invented names only.
 - Secrets only in environment variables. Never in code or tests.
 
 ## Testing rules

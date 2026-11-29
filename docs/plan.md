@@ -100,8 +100,8 @@ There are 14 modules. P0 modules must work in the demo; P1 modules should work; 
 | M2 | Evidence checklist | P0 | Upload PDFs and photos. Detect the document type (ID, M-Pesa statement, bank statement, letter, sale agreement, title, receipt). Decrypt and parse M-Pesa PDFs, using the password the user enters. Build a checklist from the complaint type. Flag documents as missing, unreadable or inconsistent, never as "fake". | A withheld-funds case with no sale agreement shows a "Missing: sale agreement" flag. A password-protected M-Pesa PDF becomes a list of transactions. |
 | M3 | Advocate verification | P0 | A verification adapter with a common interface and a mock register behind it. Match on name, plus admission number when known. Return the practising status and the firm. Show links to verify on LSK and on the Judiciary site. The officer confirms the result. A person not on the Roll is routed to the police and LSK, with a reason. | A name clash (two "J. Otieno") forces the user to pick one. An inactive advocate is shown as inactive. A person not on the Roll gets the redirect message and still receives a reference number. |
 | M4 | Mandate assistant | P0 | Hard rules plus retrieval plus an LLM. Suggest one s.53(4) route with the quoted section text, the reasons, any missing facts and a confidence level. It never rejects anything. | A complaint against a magistrate is flagged out of scope with the reason, and an officer must confirm. Every suggestion shows the exact statute text it relies on. |
-| M5 | Two-sided ledger | P0 | Turn the evidence into claimed line items (date, amount, source line, payer, payee). Each line gets a status: claimed, admitted, disputed or unanswered. Calculate the undisputed total in code. Link every figure to its source document and line. | Change one line from disputed to admitted and the undisputed total updates correctly. Clicking any figure opens the statement line it came from. |
-| M6 | Advocate response portal | P0 | Access by a one-time magic link (no account needed). Show the notice letter and the allegations. The advocate admits or disputes each ledger line, gives a reason and uploads evidence. Show the deadline; a late reply is accepted but marked late. | An advocate admits 2 lines and disputes 1 with a reason. The ledger and the officer view update immediately. |
+| M5 | Two-sided ledger | P0 | Turn the evidence into a money trail (what moved, which way, with its source line) and claimed line items (date, amount, source line, payer, payee). Each claim line gets a status: claimed, admitted, partly admitted, disputed or unanswered. Calculate the undisputed total in code. Link every figure to its source document and line. | Change one line from disputed to admitted and the undisputed total updates correctly. Clicking any figure opens the statement line it came from. |
+| M6 | Advocate response portal | P0 | Access by a one-time magic link (no account needed). Show the notice letter and the allegations. The advocate admits (in full or in part) or disputes each ledger line, gives a reason and uploads evidence. Show the deadline; a late reply is accepted but marked late. | An advocate admits 2 lines and disputes 1 with a reason. The ledger and the officer view update immediately. |
 | M7 | Timers and escalation | P0 | Run timers: the advocate response window, reminders at 50% and 90% of it, and the s.53(6D) 14-day fee-note clock. Overdue cases go to the officer with a suggested next step. | Moving the demo clock forward triggers a reminder SMS, an overdue flag and a suggested escalation, all logged. |
 | M8 | Officer workspace (HITL) | P0 | Queue, assignment, case view and timeline. An AI panel where the officer can Accept, Edit or Override; an override needs a written reason. Orders need a second approver (four-eyes). Every action goes to the audit log. | Nothing changes a case's legal status without a named officer action. The override reason and the approver both appear in the audit log. |
 | M9 | Draft letters and orders | P0 | Generate drafts: the call-for-answer letter, the fee-note order (6D), the surrender order (6B), the compensation recommendation (s.53(6), capped), the tribunal referral cover note and a plain Kiswahili or English summary for the complainant. Every draft is watermarked DRAFT until two officers approve it. | A surrender order lists only admitted lines, and its totals match the ledger to the shilling. |
@@ -113,7 +113,7 @@ There are 14 modules. P0 modules must work in the demo; P1 modules should work; 
 
 ## Data model
 
-There are 20 Postgres tables in Supabase. Money is stored as integer cents (`amount_kes_cents`), never as floats. Every table has `id` (uuid), `created_at`, `created_by` and `case_id` where relevant, and is covered by row-level security.
+There are 21 Postgres tables in Supabase. Money is stored as integer cents (`amount_kes_cents`), never as floats. Every table has `id` (uuid), `created_at`, `created_by` and `case_id` where relevant, and is covered by row-level security.
 
 | Table | Key fields | Notes |
 | --- | --- | --- |
@@ -121,15 +121,16 @@ There are 20 Postgres tables in Supabase. Money is stored as integer cents (`amo
 | `complainants` | name, id\_number (encrypted), phone, county, language, acting\_for\_other, authorisation\_doc\_id | Lets the system redact real PII before LLM calls |
 | `advocates` | full\_name, admission\_no, firm, practising\_status, verification\_source, verified\_by\_officer\_id, verified\_at | Seeded from the mock register |
 | `verification_records` | advocate\_id, query, adapter (mock, lsk\_manual, judiciary\_manual), result, raw\_snapshot, officer\_confirmed | Keeps what was checked and when |
-| `cases` | file\_ref, tracking\_pin\_hash, status, category, complainant\_id, advocate\_id, assigned\_officer\_id, civil\_suit\_filed (bool), language, channel | `file_ref` format: ACC/2026/000123 |
+| `cases` | file\_ref, tracking\_pin\_hash, status, category, complainant\_id, advocate\_id, assigned\_officer\_id, civil\_suit\_filed (bool), civil\_suit\_case\_no (null), civil\_suit\_status (pending, withdrawn, decided, unknown; null), language, channel | `file_ref` format: ACC/2026/000123 |
 | `help_forms` | case\_id, all Help Form sections as JSON, completed\_at, pdf\_doc\_id | Mirrors the official form field for field |
 | `case_events` | case\_id, from\_status, to\_status, actor\_id, reason, at | The status timeline; written only by the transition function |
 | `documents` | case\_id, uploader\_role, type, detected\_type, confidence, storage\_path, readable (bool), sha256 | The hash detects duplicate uploads |
 | `extracted_transactions` | document\_id, receipt\_no, completed\_at, details, paid\_in, withdrawn, balance, counterparty | Raw rows parsed from M-Pesa or bank statements |
-| `ledger_lines` | case\_id, transaction\_id (nullable), description, amount, direction (paid\_to\_advocate, paid\_to\_client, fee\_claimed), status (claimed, admitted, disputed, unanswered), source\_ref | The core of the two-sided ledger |
+| `money_movements` | case\_id, transaction\_id (null for manual entry), direction (client\_to\_advocate, third\_party\_to\_advocate, advocate\_to\_client, advocate\_to\_third\_party), amount\_cents (bigint, > 0), occurred\_on (date), source\_ref, entered\_by | The money trail: what moved and which way. The sign comes from the direction, never the amount |
+| `ledger_lines` | case\_id, transaction\_id (nullable), description, amount, status (claimed, admitted, partly\_admitted, disputed, unanswered), admitted\_cents (null), not\_admitted\_reason (fees\_claimed, already\_paid\_to\_client, paid\_to\_third\_party, never\_received, other; null), source\_ref | The claim lines of the two-sided ledger; only these feed s.53(6B). Check constraints follow the `LedgerLine` rules in web/lib/rules/types.ts |
 | `advocate_responses` | case\_id, advocate\_id, submitted\_at, late (bool), statement, documents | One per round of correspondence |
-| `response_lines` | response\_id, ledger\_line\_id, position (admit, dispute), reason, evidence\_doc\_id | Line-by-line answers |
-| `deadlines` | case\_id, kind (advocate\_response, fee\_note\_6d, instalment, reminder), due\_at, status, rule\_ref | Checked by a cron job every hour |
+| `response_lines` | response\_id, ledger\_line\_id, position (admit, admit\_part, dispute), admitted\_cents, reason\_code, reason (free text), evidence\_doc\_id | Line-by-line answers |
+| `deadlines` | case\_id, kind (advocate\_response, fee\_note\_6d, instalment, reminder), due\_at, served\_at (null), status, rule\_ref | `due_at` is the expiry instant from `deadlineExpiresAt()`. `served_at` is information only. Checked by a cron job every hour |
 | `ai_suggestions` | case\_id, kind (route, checklist, summary, draft), model, prompt\_hash, redacted\_input, output\_json, citations, confidence | Stored whether or not anyone accepts it |
 | `review_decisions` | suggestion\_id, officer\_id, action (accept, edit, override), reason, final\_value | Override rate comes from here |
 | `drafts` | case\_id, kind (call\_for\_answer, fee\_note\_order, surrender\_order, compensation\_rec, referral, summary), body, version, approved\_by\_1, approved\_by\_2, status | Watermarked until two officers approve |
@@ -142,15 +143,18 @@ There are 20 Postgres tables in Supabase. Money is stored as integer cents (`amo
 | From | Allowed next statuses |
 | --- | --- |
 | received | preliminary\_enquiry, redirected\_out\_of\_scope |
-| preliminary\_enquiry | awaiting\_advocate, rejected\_no\_substance, advised\_to\_court, referred\_tribunal |
+| preliminary\_enquiry | awaiting\_advocate, rejected\_no\_substance, advised\_to\_court, referred\_tribunal, ihadr, redirected\_out\_of\_scope |
 | awaiting\_advocate | advocate\_responded, overdue |
 | overdue | advocate\_responded, escalated |
 | advocate\_responded / escalated | ledger\_review |
 | ledger\_review | ihadr, order\_drafted, investigation, referred\_tribunal |
-| ihadr | settlement\_tracking, ledger\_review |
+| investigation | order\_drafted, referred\_tribunal, ledger\_review, rejected\_no\_substance, advised\_to\_court |
+| ihadr | settlement\_tracking, ledger\_review, awaiting\_advocate |
 | order\_drafted | order\_issued, ledger\_review |
 | order\_issued / settlement\_tracking | closed\_recovered, reopened |
 | reopened | ledger\_review |
+
+The source of truth is `TRANSITIONS` in web/lib/rules/constants.ts; this table mirrors it. Which status each route leads to is in `ROUTE_TARGET_STATUS` and `ROUTE_ALLOWED_FROM` there.
 
 The database enforces these moves in a single `transition_case()` function. Any other move is refused. The final statuses `rejected_no_substance`, `advised_to_court` and `referred_tribunal` each need a named officer and a written reason.
 
@@ -334,7 +338,7 @@ The plan freezes features on 8 December and submits on the morning of 11 Decembe
 | Day | Goal | A | B | C | D | Exit check |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 · Mon 30 Nov | Foundations | Repo, CLAUDE.md, Supabase, Vercel, CI | `llm.ts` provider switch, redaction v1 | FastAPI doc service skeleton on HF | Help Form → schema. Legal rules table v1. | Deployed "hello" app. The schema and rules table have been reviewed by all four. |
-| 2 · Tue 1 Dec | Data and core logic | Migrations for all 20 tables, `transition_case()`, RLS | Retrieval corpus: chunk s.53, the LSK Code and the Help Form | M-Pesa PDF decrypt + parse + tests | Mock register (40). Complaint set v1 (80). Labelling guide v1. | Seed command works. Parser passes on 10 synthetic statements. |
+| 2 · Tue 1 Dec | Data and core logic | Migrations for all 21 tables, `transition_case()`, RLS | Retrieval corpus: chunk s.53, the LSK Code and the Help Form | M-Pesa PDF decrypt + parse + tests | Mock register (40). Complaint set v1 (80). Labelling guide v1. | Seed command works. Parser passes on 10 synthetic statements. |
 | 3 · Wed 2 Dec | Intake | Complainant UI, file ref + PIN, consent screen | Intake chat EN/SW filling the schema, read-back | Doc type detection, upload flow | Finish 160 complaints and their labels; the second annotator labels 30%. Define the checklist per complaint type. | One persona files a complete complaint end to end |
 | 4 · Thu 3 Dec | Ledger and verification | Ledger UI with links to source lines | Mandate assistant + citation check | Bank statement parser (1 format), checklist engine | Sign off on legal rules. Settle label disagreements and freeze the test set. 50 ledger scenarios. | The undisputed total is correct on 10 test cases |
 | 5 · Fri 4 Dec | Advocate side | Advocate magic-link portal, line-by-line response | Draft letters: call-for-answer, 6D order | Verification adapter + mock + LSK/Judiciary links | Advocate response dataset (30) | An advocate response changes the ledger and the officer view |
@@ -359,18 +363,21 @@ Give Claude Code one work package (WP) per branch, each with its own tests. A te
 | WP5 | Document type detection + checklist engine per complaint type | Checklist output matches the D-labelled expected list on 20 cases | WP3 |
 | WP6 | Redaction layer + `llm.ts` provider switch + response caching | Unit tests: no ID number, phone number or name leaves the redactor; switching provider needs only an env change | WP1 |
 | WP7 | Intake chat (EN/SW/Sheng) filling the Help Form schema, read-back, Help Form PDF | 3 personas complete intake; PDF matches the official layout | WP2, WP6 |
-| WP8 | Retrieval over s.53 + LSK Code; mandate assistant with citation check | Eval script reports route accuracy; a fake citation is rejected | WP6 |
-| WP9 | Ledger service: lines, statuses, undisputed totals in integer cents, source links | Property tests: totals always equal the sum of admitted lines; never negative | WP2, WP3 |
+| WP8 | Retrieval over s.53 + LSK Code; mandate assistant with citation check | Eval script reports route accuracy; a fake citation is rejected | WP6, WP20 |
+| WP9 | Ledger service: lines, statuses, undisputed totals in integer cents, source links | Property tests: totals always equal the sum of admitted lines; never negative | WP2, WP3, WP20 |
 | WP10 | Advocate magic-link portal + line-by-line response | An expired or reused link is refused; a response updates the ledger | WP2, WP9 |
-| WP11 | Timers, cron, reminders, escalation suggestions, demo clock | Moving the demo clock fires the right events, once each | WP2 |
-| WP12 | Officer workspace: queue, case view, AI panel, override reasons, four-eyes approval, audit log | No route or order goes out without the right approvals | WP2, WP8, WP9 |
-| WP13 | Draft generator: templates for all six drafts, DRAFT watermark, KES 100k cap, civil-suit block | Totals in every draft match the ledger exactly; 6B blocked when a civil suit is filed | WP9, WP12 |
-| WP14 | Verification adapter interface + mock register + manual-check links | Name clash forces a choice; "not on Roll" gives the redirect suggestion | WP2 |
+| WP11 | Timers, cron, reminders, escalation suggestions, demo clock | Moving the demo clock fires the right events, once each | WP2, WP20 |
+| WP12 | Officer workspace: queue, case view, AI panel, override reasons, four-eyes approval, audit log | No route or order goes out without the right approvals | WP2, WP8, WP9, WP20 |
+| WP13 | Draft generator: templates for all six drafts, DRAFT watermark, KES 100k cap, civil-suit block | Totals in every draft match the ledger exactly; 6B blocked when a civil suit is filed | WP9, WP12, WP20 |
+| WP14 | Verification adapter interface + mock register + manual-check links | Name clash forces a choice; "not on Roll" gives the redirect suggestion | WP2, WP20 |
 | WP15 | Africa's Talking USSD + SMS templates (EN/SW) | Simulator session shows the right status; SMS sent on each status change | WP2 |
 | WP16 | IHADR settlement + instalments + reopen on missed payment | Demo clock skip reopens the case and alerts the officer | WP11 |
 | WP17 | Commission dashboard + CSV export | Numbers match SQL checks on the seed data | WP2 |
 | WP18 | Voice intake (Swahili Whisper) with read-back | 60-second clip fills core fields | WP7 |
 | WP19 | Playwright end-to-end tests for the 3 personas | All pass on a freshly seeded database in CI | All |
+| WP20 | Rules engine: write `web/lib/rules/index.ts` against the given `constants.ts`, `types.ts` and `docs/legal-rules.md`. Add the golden runner (`legal-scenarios.test.ts`) and `web/lib/config/app-settings.ts`. Pure functions only: no database, no network, no clock (time is passed in). | `rules.test.ts` and `app-settings.test.ts` pass; the golden runner passes or skips; no test or constant was changed by the agent | WP1 |
+
+WP20 owns `web/lib/rules/` and is built right after WP2, before anything that calls a rule. WP8, WP9, WP11, WP12, WP13 and WP14 call it, so building it late would mean each of them quietly re-implements legal logic. Owner: A (full-stack lead), with D (law student) reviewing every rule function against `legal-rules.md` before merge.
 
 **Rules for working with agents:**
 
@@ -432,6 +439,9 @@ make test | make seed | make eval SUITE=<name> SPLIT=dev | make e2e
 - Legal rules live only in docs/legal-rules.md and web/lib/rules/. Never add,
   change or infer a legal rule, section number, time limit or cap that is not
   in docs/legal-rules.md. If something seems missing, stop and ask.
+- Product timings (reminders, link expiry, job frequency, retries) live only in
+  web/lib/config/app-settings.ts. They are APP SETTINGS: never cite a section
+  for them and never show them to users as legal requirements.
 - AI never: computes amounts, sets deadlines, changes status, rejects a
   complaint, or decides advocate verification. Code and officers do that.
 - Every LLM call goes through lib/redact.ts then lib/llm.ts. No direct SDK calls.
@@ -445,7 +455,9 @@ make test | make seed | make eval SUITE=<name> SPLIT=dev | make e2e
 
 ## Data and secrets
 - Never commit real IDs, phone numbers, names or statements. Test data comes
-  only from eval/generators/.
+  either from eval/generators/ (synthetic statements, documents, PII texts)
+  or from hand-written fictional cases in eval/data/ (labels,
+  legal-scenarios.json). Hand-written cases use invented names only.
 - Secrets only in environment variables. Never in code or tests.
 
 ## Testing rules
@@ -479,6 +491,7 @@ Step 3: tell me how to check it by hand and what is still missing.
 Build order:
 
 1. WP1 scaffold, then WP2 database. Add this to the WP2 prompt: "Add tests proving an illegal status move fails, and that a complainant cannot read another complainant's case."
+   - **1b. WP20 rules engine**, right after WP2 (kickoff prompt below).
 2. Eval generators, before any AI work: "Write eval/generators that create password-protected M-Pesa PDFs in the real column layout, bank statements, document images and PII texts, each with a JSON ground-truth file. Use a fixed random seed."
 3. WP6 redaction and the LLM switch: "The redactor must pass eval/data/redaction.jsonl with PII recall of 0.99 or more."
 4. WP3 and WP4 parsers, then WP9 ledger: "Use property-based tests: the undisputed total always equals the sum of admitted lines and is never negative; 6B is blocked when civil\_suit\_filed is true; compensation never exceeds the cap in docs/legal-rules.md."
@@ -488,6 +501,22 @@ Build order:
 8. WP10 advocate portal, WP11 timers, WP12 officer workspace, WP13 drafts.
 9. WP15 USSD/SMS, WP16 IHADR, WP17 dashboard, WP18 voice.
 10. WP19 end-to-end tests, then the CI regression gate.
+
+Kickoff prompt for WP20:
+
+```
+Implement WP20 from docs/plan.md. Follow CLAUDE.md and docs/legal-rules.md.
+Scope: web/lib/rules/index.ts, web/lib/rules/legal-scenarios.test.ts,
+web/lib/config/app-settings.ts (+ its test). Out of scope: everything else.
+constants.ts, types.ts and rules.test.ts are given: do NOT edit them.
+Pure functions only: no DB, no network, no Date.now() (time is an argument).
+All money is integer cents; throw RangeError on invalid or unsafe amounts.
+List reason/error/flag codes in rule-number order.
+If a test seems wrong, stop and tell me which rule ID it conflicts with.
+Step 1: show me the plan. Step 2: implement until npm test passes.
+```
+
+CI: every PR runs `npm test`; unsigned golden scenarios are skipped, so the build stays green. Before submission, run `REQUIRE_LEGAL_SIGNOFF=true npm test` (a `release` workflow or by hand); it fails on any scenario the law student hasn't signed off.
 
 To run work packages in parallel, give each its own `git worktree` and its own Claude Code session, and merge only through reviewed PRs.
 
@@ -549,13 +578,15 @@ DEMO_CLOCK_OFFSET_DAYS=0
 
 ### Demo personas (all fictional)
 
-| Persona | Language | Story | What it proves |
-| --- | --- | --- | --- |
-| Mama Wanjiku Njeri | Kiswahili | Advocate sold her Kitengela plot for KSh 850,000 and kept the money. She uploads an M-Pesa PDF and has no sale agreement. | Intake, missing-document flag, ledger, 6B draft |
-| Mfano & Co. Advocates | English | Admits KSh 600,000, disputes KSh 250,000 as fees | Line-by-line response, 6D fee-note clock |
-| Officer Achieng + Senior Officer Kamau | English | Override one suggestion with a reason, then approve the order with two signatures | Human in the loop, four-eyes approval, audit log |
-| Brian Otieno | Sheng | Paid a KSh 45,000 deposit; the advocate never replies | Sheng intake, overdue, escalation, IHADR instalment missed then reopened |
-| Mr Odhiambo | English | Complaint against a magistrate | Out-of-scope flag, the right body named, still gets a reference number |
+| Persona | Language | Story | Status path | What it proves |
+| --- | --- | --- | --- | --- |
+| Mama Wanjiku Njeri | Kiswahili | Advocate sold her Kitengela plot for KSh 850,000 and kept the money. She uploads an M-Pesa PDF and has no sale agreement. | received → preliminary\_enquiry → awaiting\_advocate → advocate\_responded → ledger\_review → order\_drafted → order\_issued | Intake, missing-document flag, money trail, partial admission, 6B order, 6D fee-note order |
+| Mfano & Co. Advocates | English | Admits KSh 600,000 of the KSh 850,000 line and marks the rest "fees claimed" | (advocate side) | Partial admission, fee-note suggestion |
+| Officer Achieng + Senior Officer Kamau | English | Overrides the IHADR suggestion on Mama Wanjiku's case with a reason; drafts the 6B and 6D orders; Kamau approves both | — | Human in the loop, four-eyes approval, audit log |
+| Brian Otieno | Sheng | Paid a KSh 45,000 deposit. The advocate ignores the notice, then replies late admitting the full KSh 45,000. IHADR settlement in 3 instalments; he misses the second. | received → preliminary\_enquiry → awaiting\_advocate → overdue → advocate\_responded → ledger\_review → ihadr → settlement\_tracking → reopened → ledger\_review | Sheng intake, reminders, overdue, late reply, IHADR heuristic, instalment tracking |
+| Mr Odhiambo | English | Complaint against a magistrate | received → redirected\_out\_of\_scope (officer-confirmed) | Out-of-scope flag, the right body named, still gets a file reference |
+
+Why the officer overrides IHADR for Mama Wanjiku: no dishonesty is alleged at intake, she is a first complainant, and money is admitted, so the heuristic suggests IHADR. Achieng overrides it with the reason "The advocate admits KSh 600,000; the complainant wants it surrendered now; s.53(6B) applies." This is the override moment in the demo.
 
 Check on the LSK portal that no invented advocate or firm name matches a real advocate. A real person's name in a misconduct demo is a serious mistake.
 
@@ -640,11 +671,26 @@ Submit by noon on 11 December with every item below ticked; anything unticked on
 
 **Demo script (3 personas, about 6 minutes):**
 
-1. **Mama Wanjiku (Kiswahili, withheld land-sale money):** voice or chat intake, then upload of an M-Pesa PDF. The ledger shows the KSh 850,000 sale proceeds, and the system flags a missing sale agreement. Verification confirms the advocate is active. A file reference arrives by SMS.
-2. **The advocate's response:** the advocate opens the magic link, admits KSh 600,000 and disputes KSh 250,000 as fees. The 6D fee-note clock starts automatically.
-3. **Officer Achieng (HITL):** sees the suggested route with the s.53 text quoted. She overrides one suggestion with a reason, and a second officer approves the draft 6B surrender order for KSh 600,000.
-4. **A complaint against a magistrate:** flagged out of scope, with the right body named. It still gets a reference number, and the officer confirms the redirect.
-5. **Back to Mama Wanjiku:** she dials USSD and sees "Order issued". The demo clock skips an IHADR instalment, the case reopens, and the dashboard shows KSh recovered rising.
+1. **Mama Wanjiku (Kiswahili):** intake by chat, then upload of an M-Pesa PDF. The money trail shows KSh 850,000 paid in by the buyer. The system flags a missing sale agreement and confirms the advocate is active. A file reference arrives by SMS.
+2. **The advocate's answer:** Mfano & Co. opens the magic link and admits KSh 600,000 of the KSh 850,000, marking the rest "fees claimed". The officer screen shows two *suggestions*: IHADR, and "consider a s.53(6D) fee-note order". No clock starts yet.
+3. **Officer Achieng:** overrides IHADR with a reason, then drafts a 6B surrender order for KSh 600,000 and a 6D fee-note order. Senior Officer Kamau approves both. The 6B order has no Court-registration block and cites s.77; the 14-day fee-note clock starts on the order date.
+4. **Mr Odhiambo:** his complaint against a magistrate is flagged out of scope, with the JSC and the Judiciary Ombudsman named. He still gets a file reference, and the officer confirms the redirect.
+5. **Demo clock +15 days:**
+   - Mama Wanjiku's fee-note deadline has passed, so the officer sees "Commission may assess the fee (s.53(6D))" as a suggestion.
+   - Brian's case, seeded earlier, is overdue and shows "investigate under s.53(4)(d)".
+   - Brian's advocate now replies late, admitting KSh 45,000. IHADR is suggested and accepted, with 3 instalments of KSh 15,000.
+   - **Demo clock +27 days:** the second instalment is missed, so Brian's case reopens and the officer is alerted.
+   - Mama Wanjiku dials USSD and sees "Order issued". The dashboard shows KSh 600,000 ordered for surrender.
+
+**Seed dates for the demo clock (T = demo day):**
+
+| Item | Date | What happens at the skip |
+| --- | --- | --- |
+| Mama Wanjiku's 6D order | issued T | Deadline T+14; at T+15 `isOverdue` is true |
+| Brian's notice (officer-set 14-day window) | sent T−10, due T+4 | Reminders at 50% and 90% of the window (`APP_SETTINGS`); overdue by T+15 |
+| Brian's IHADR instalments | due T+25, T+40, T+55 | At T+42 instalment 2 is missed, so the case reopens |
+
+Pick T as a Monday to Friday date in the seed script, so every deadline lands on a weekday and the demo doesn't depend on the Saturday question (Q5).
 
 **Pitch structure (about 5 minutes):**
 
