@@ -173,6 +173,26 @@ export function feeNoteDeadline(orderDate: string, holidays: readonly string[]):
   return toIsoDate(deadline);
 }
 
+/**
+ * R03 · the last day to answer: `workingDays` working days after the notice is served.
+ * Dates are 'YYYY-MM-DD' in Africa/Nairobi. The service day doesn't count; Saturdays, Sundays
+ * and public holidays are skipped. Holidays are passed in, never hard-coded.
+ */
+export function answerDeadline(servedOn: string, workingDays: number, holidays: readonly string[]): string {
+  if (!Number.isSafeInteger(workingDays) || workingDays < 1) {
+    throw new RangeError(`Working days must be a whole number of at least 1: ${workingDays}`);
+  }
+  const skip = new Set(holidays);
+  let day = dayStartUtc(servedOn);
+  let counted = 0;
+  while (counted < workingDays) {
+    day += DAY_MS;
+    const weekday = new Date(day).getUTCDay(); // 0 = Sunday, 6 = Saturday
+    if (weekday !== 0 && weekday !== 6 && !skip.has(toIsoDate(day))) counted += 1;
+  }
+  return toIsoDate(day);
+}
+
 /** Fix 4 · the instant a deadline expires, as an ISO UTC string. lastDay is 'YYYY-MM-DD' (Nairobi). */
 export function deadlineExpiresAt(lastDay: string): string {
   // 00:00 in Nairobi on the day after lastDay. Kenya is UTC+3 all year.

@@ -3,7 +3,7 @@
 Hackathon prototype of a case management system for Kenya's Advocates Complaints Commission (ACC), built for withheld-funds complaints. **Synthetic data only.** Not an official ACC service and not legal advice.
 
 - Build plan: [docs/plan.md](docs/plan.md)
-- Legal rules the code follows (draft, pending sign-off): [docs/legal-rules.md](docs/legal-rules.md)
+- Legal rules the code follows: [docs/legal-rules.md](docs/legal-rules.md)
 - Rules for coding agents: [CLAUDE.md](CLAUDE.md)
 
 ## Setup

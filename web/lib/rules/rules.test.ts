@@ -8,7 +8,7 @@ import {
 import {
   ledgerTotals, checkSurrenderOrder, checkCompensation, feeNoteDeadline, screenRespondent,
   validateRouteDecision, suggestIhadr, clientAccountHint, isAllowedTransition,
-  netHeldCents, statusForRoute, deadlineExpiresAt, isOverdue,
+  netHeldCents, statusForRoute, deadlineExpiresAt, isOverdue, answerDeadline,
 } from './index';
 import type { LedgerLine, LineStatus, RespondentType, Route } from './types';
 
@@ -487,5 +487,72 @@ describe('Fix 4 deadline expiry', () => {
       const d = addDays(BASE, n);
       expect(deadlineExpiresAt(d)).toBe(`${d}T21:00:00.000Z`);
     }));
+  });
+});
+
+// ---------- R03 answer period in working days (v1) ----------
+describe('R03 answerDeadline', () => {
+  const HOLIDAYS = ['2026-12-12', '2026-12-25', '2026-12-26', '2027-01-01'];
+  const isWorkingDay = (iso: string, holidays: readonly string[]) =>
+    weekday(iso) !== 0 && weekday(iso) !== 6 && !holidays.includes(iso);
+
+  it('T-R03-0b the default answer period is 10 working days, not statutory', () => {
+    expect(DEFAULT_ADVOCATE_RESPONSE_DAYS).toEqual({ days: 10, unit: 'working_days', statutory: false });
+  });
+  it('T-R03-1 the service day does not count: Mon 7 Dec 2026 + 10 working days -> Mon 21 Dec 2026', () => {
+    expect(answerDeadline('2026-12-07', 10, [])).toBe('2026-12-21');
+  });
+  it('T-R03-2 skips weekends and holidays: Fri 18 Dec 2026 + 10 -> Tue 5 Jan 2027', () => {
+    expect(answerDeadline('2026-12-18', 10, HOLIDAYS)).toBe('2027-01-05');
+  });
+  it('T-R03-3 a notice served on a Saturday: Sat 5 Dec 2026 + 10 -> Fri 18 Dec 2026', () => {
+    expect(answerDeadline('2026-12-05', 10, HOLIDAYS)).toBe('2026-12-18');
+  });
+  it('T-R03-4 a holiday added inside the period moves the deadline one day later', () => {
+    expect(answerDeadline('2026-12-07', 10, ['2026-12-14'])).toBe('2026-12-22');
+  });
+  it('T-R03-5 rejects a bad period or date', () => {
+    for (const bad of [0, -1, 1.5, Number.NaN]) expect(() => answerDeadline('2026-12-07', bad, [])).toThrow(RangeError);
+    expect(() => answerDeadline('2026-02-30', 10, [])).toThrow(RangeError);
+    expect(() => answerDeadline('7/12/2026', 10, [])).toThrow(RangeError);
+  });
+  it('P: the deadline is a working day after service, with exactly N working days counted', () => {
+    fc.assert(fc.property(
+      fc.integer({ min: 0, max: 1500 }),
+      fc.integer({ min: 1, max: 30 }),
+      fc.uniqueArray(fc.integer({ min: 0, max: 1600 }), { maxLength: 30 }),
+      (n, days, hol) => {
+        const served = addDays(BASE, n);
+        const holidays = hol.map((h) => addDays(BASE, h));
+        const deadline = answerDeadline(served, days, holidays);
+        expect(deadline > served).toBe(true);
+        expect(isWorkingDay(deadline, holidays)).toBe(true);
+        let counted = 0;
+        for (let d = addDays(served, 1); d <= deadline; d = addDays(d, 1)) if (isWorkingDay(d, holidays)) counted += 1;
+        expect(counted).toBe(days);
+      },
+    ));
+  });
+  it('P: adding a holiday never moves the deadline earlier', () => {
+    fc.assert(fc.property(
+      fc.integer({ min: 0, max: 1500 }),
+      fc.integer({ min: 1, max: 30 }),
+      fc.uniqueArray(fc.integer({ min: 0, max: 1600 }), { maxLength: 20 }),
+      fc.integer({ min: 0, max: 1600 }),
+      (n, days, hol, extra) => {
+        const served = addDays(BASE, n);
+        const holidays = hol.map((h) => addDays(BASE, h));
+        const before = answerDeadline(served, days, holidays);
+        const after = answerDeadline(served, days, [...holidays, addDays(BASE, extra)]);
+        expect(after >= before).toBe(true);
+      },
+    ));
+  });
+});
+
+// ---------- R02 calling for an answer after a failed early IHADR (v1) ----------
+describe('R02 call for an answer from IHADR', () => {
+  it('T-R02-8 calling for an answer from IHADR starts a new answer period', () => {
+    expect(statusForRoute('53_4_cd', 'ihadr')).toBe('awaiting_advocate');
   });
 });
