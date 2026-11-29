@@ -1,0 +1,6 @@
+# Secret-scan config, used by the pre-commit hook and CI. Starts from gitleaks' built-in rules.
+# Add an allowlist entry only for a proven false positive, with a comment saying why.
+title = "ACC CMS gitleaks config"
+
+[extend]
+useDefault = true

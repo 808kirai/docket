@@ -1,0 +1,8 @@
+#!/bin/sh
+# Secret scan before every commit (CLAUDE.md: secrets only in environment variables).
+# Installed by `make setup`, which runs: git config core.hooksPath .githooks
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks is not installed. Install it (winget install --id Gitleaks.Gitleaks), then retry." >&2
+  exit 1
+fi
+exec gitleaks git --pre-commit --staged --redact --no-banner --verbose
