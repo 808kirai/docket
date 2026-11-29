@@ -55,12 +55,13 @@ System: suggest a redirect and still create the case (R01). An officer
 confirms. Suggested bodies:
 - judge, magistrate, court staff -> Judicial Service Commission;
   Office of the Judiciary Ombudsman
-- State Counsel -> Office of the Attorney-General (Solicitor-General).
+- State Counsel -> Office of the Attorney-General (Solicitor-General),
+  SUGGESTED (no public channel documented); if a prosecutor -> ODPP (Q2).
   The Solicitor-General is responsible for the discipline of State Counsel
-  (Office of the Attorney-General Act s.9(5)(d)). No public complaint channel
-  is documented, so the UI labels this "suggested" (Q2).
-  Second option, shown as "If this is a prosecutor": Office of the Director
-  of Public Prosecutions. The officer confirms which applies.
+  (Office of the Attorney-General Act s.9(5)(d)). screenRespondent returns
+  only the Attorney-General's office; the UI shows the Office of the Director
+  of Public Prosecutions (PROSECUTOR_REDIRECTS) as a second option, "If this
+  is a prosecutor". The officer confirms which applies.
 Tests: T-R14-*
 
 ### R15 — Person not on the Roll (STATUTE s.9, s.31, s.34)
@@ -127,7 +128,12 @@ Tests: T-R04-*
 Where the complainant has suffered loss or damage from the advocate's
 conduct, the Commission may award compensation or reimbursement "not
 exceeding one hundred thousand shillings".
-System: COMPENSATION_CAP_CENTS = 10_000_000. Awardable = min(requested, cap).
+System: COMPENSATION_CAP_CENTS = 10_000_000, applied PER COMPLAINT (Q9a,
+stricter reading): awardable = min(requested, cap - alreadyAwarded).
+Compensation may sit alongside a 6B surrender order (Q9b) but must not
+repeat the surrendered amount; an officer checks.
+alreadyAwarded = the sum of earlier approved s.53(6) awards on the same
+complaint (approved compensation_rec drafts). Awardable is never below 0.
 If no loss is shown -> 0 + R05_NO_LOSS_SHOWN. If capped -> R05_CAPPED.
 The cap applies ONLY to s.53(6) compensation, NOT to s.53(6B) surrender.
 Tests: T-R05-*
@@ -151,14 +157,17 @@ System:
   "not disputing" (Q4): the statutory next step after silence is
   investigation under s.53(4)(d) (R03), and any surrender order then rests on
   what the investigation establishes and the officer records.
-- blocked if civil_suit_filed = true -> R07_CIVIL_SUIT_BAR
+- blocked if civil_suit_filed = true -> R07_CIVIL_SUIT_BAR. The proviso says
+  "has filed", so a pending, withdrawn or decided suit all count (Q10,
+  literal reading). Record the suit status for the officer.
 - blocked if the matter is not surrender of funds/property -> R07_NOT_SURRENDER_MATTER
 - blocked if amount = 0 -> R07_NOTHING_UNDISPUTED
 - NO cap (R05 does not apply)
-- The order has NO registration block (R06). It states: "Failure to comply
-  without lawful excuse is an offence under s.77 and may lead to proceedings
-  under s.60." (s.77: failing, without good and lawful excuse, to comply with
-  an order of the Complaints Commission is an offence.)
+- 6B drafts carry NO Court-registration block (s.53(6A) covers only
+  subsection (6) orders, Q7); they cite s.77 (non-compliance is an offence).
+  Order text: "Failure to comply with this order without good and lawful
+  excuse is an offence under section 77 of the Advocates Act and may lead to
+  proceedings under section 60."
 Tests: T-R07-*
 
 ### R08 — Review (STATUTE s.53(6C))
@@ -169,7 +178,8 @@ System: every order letter states this.
 ### R09 — Fee note (STATUTE s.53(6D); Cap. 2 s.57)
 The Commission may order a detailed fee note for taxation. If it is not
 produced within 14 days of the order, the Commission may assess the fee.
-System: FEE_NOTE_DAYS = 14.
+System: FEE_NOTE_DAYS = 14, counted "from the date of such order" (Q8),
+not from service or receipt. Record served_at for information only.
 - Day counting (Cap. 2 s.57(a)): exclude the order day. deadline = order
   date + 14 calendar days.
 - If the deadline falls on an excluded day (Sunday, public holiday, and
@@ -245,8 +255,8 @@ redirected_out_of_scope, rejected_no_substance, advised_to_court,
 referred_tribunal, closed_recovered.
 Tests: T-R21-*
 
-## Open questions and answers
-Answers below come from a research note by @Runie (2026-11-29). They are not
+## Open questions (researched 29 Nov 2026; answers and defaults below)
+Answers below come from research notes by @Runie (2026-11-29). They are not
 a law-student sign-off. Every "still open" item keeps the safe default and
 must be checked before any real deployment.
 
@@ -278,6 +288,19 @@ Q7 Do s.53(6B) orders need Court registration like s.53(6A) orders?
    Answered on registration: no, s.53(6A) covers subsection (6) orders only.
    Still open: how a 6B order is enforced (whether s.53(7) reaches it).
    -> R06, R07, R11
+Q8 Does the 14-day fee-note period run from the order or from service?
+   Answered (statute text): from the date of the order. The s.53(6D) proviso
+   says "within 14 days from the date of such order". Record served_at for
+   information only; late service doesn't move the date. -> R09
+Q9a Is the KES 100,000 cap per complaint or per order?
+   Still open: neither the text nor any judgment found settles it. The build
+   applies it per complaint, the stricter reading. -> R05
+Q9b Can compensation sit alongside a 6B surrender order?
+   Partly answered: the text doesn't forbid it; ACC practice unknown. Allowed,
+   kept separate; it must not repeat the surrendered money. -> R05
+Q10 Does a withdrawn or decided civil suit still block 6B?
+   Still open. The proviso says "has filed"; read literally, any filed suit
+   blocks. Record the suit's case number and status. -> R07
 
 ## Sources
 - Advocates Act Cap. 16: Kenya Law consolidation 26 Apr 2024
@@ -303,8 +326,10 @@ Q7 Do s.53(6B) orders need Court registration like s.53(6A) orders?
   https://statelaw.go.ke/wp-content/uploads/2022/05/Advocates-Complaints-Commission-Draft-Bill-2022.pdf
 
 ## Changes
-- draft.2 (2026-11-29): applied the answers to Q1–Q7. Changed R03, R04, R06,
-  R07, R09, R11, R14, R19; added R22. Constants: RULES_VERSION,
+- draft.2 (2026-11-29): applied the answers to Q1–Q10. Changed R03, R04,
+  R05, R06, R07, R09, R11, R14, R19; added R22. Constants: RULES_VERSION,
   STATE_COUNSEL_REDIRECTS, new PROSECUTOR_REDIRECTS and STATUTE_TEXT_VERSION.
-  Test T-R14-2 now expects the State Counsel redirects.
+  Types: CompensationInput.alreadyAwardedCents. Tests: T-R14-2 now expects the
+  Attorney-General's office; new T-R05-4b, T-R05-5, T-R05-6 and a
+  per-complaint cap property, T-R17-1, and a ledger-total overflow test.
 - draft (2026-11-29): first version.

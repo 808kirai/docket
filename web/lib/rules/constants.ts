@@ -34,7 +34,10 @@ export const ROUTES_NEEDING_REASON = [
 export const JUDICIARY_REDIRECTS = ['Judicial Service Commission', 'Office of the Judiciary Ombudsman'] as const;
 /** R14 · Q2: OAG Act s.9(5)(d). No public channel documented, so the UI labels it "suggested". */
 export const STATE_COUNSEL_REDIRECTS = ['Office of the Attorney-General (Solicitor-General)'] as const;
-/** R14 · Q2: second option for State Counsel, shown as "If this is a prosecutor". Officer confirms. */
+/**
+ * R14 · Q2: not returned by screenRespondent. The UI shows it as a second option for
+ * State Counsel, "If this is a prosecutor". Officer confirms which applies.
+ */
 export const PROSECUTOR_REDIRECTS = ['Office of the Director of Public Prosecutions'] as const;
 export const NOT_ADVOCATE_REDIRECTS = ['National Police Service', 'Law Society of Kenya'] as const;
 

@@ -16,17 +16,17 @@ export function assertValidCents(n: number): void {
   return notImplemented(`assertValidCents(${n})`);
 }
 
-/** Throws RangeError on any invalid amount, or when a total would exceed Number.MAX_SAFE_INTEGER. */
+/** Throws RangeError on any invalid amount, or if any bucket or the total exceeds Number.MAX_SAFE_INTEGER. */
 export function ledgerTotals(lines: LedgerLine[]): LedgerTotals {
   return notImplemented(`ledgerTotals(${lines.length} lines)`);
 }
 
-/** R07 */
+/** R07 · uses ledgerTotals, so the same RangeError guard applies. */
 export function checkSurrenderOrder(input: SurrenderInput): SurrenderResult {
   return notImplemented(`checkSurrenderOrder(${input.matter})`);
 }
 
-/** R05 + R17 */
+/** R05 + R17 · cap applies per complaint: awardable = min(requested, cap - alreadyAwardedCents), never below 0. */
 export function checkCompensation(input: CompensationInput): CompensationResult {
   return notImplemented(`checkCompensation(${input.requestedCents})`);
 }

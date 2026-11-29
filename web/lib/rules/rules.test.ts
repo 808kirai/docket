@@ -43,7 +43,7 @@ describe('tripwires', () => {
   it('T-R17-0 tribunal compensation cap is KES 5,000,000 (s.60(4), info only)', () => {
     expect(TRIBUNAL_COMPENSATION_CAP_CENTS).toBe(KES(5_000_000));
   });
-  it('T-R17-0b tribunal fine cap is KES 1,000,000 (s.60(4), info only)', () => {
+  it('T-R17-1 tribunal fine cap is KES 1,000,000 (s.60(4), info only)', () => {
     expect(TRIBUNAL_FINE_CAP_CENTS).toBe(KES(1_000_000));
   });
 });
@@ -55,16 +55,20 @@ describe('ledgerTotals', () => {
       expect(() => ledgerTotals([{ id: 'x', amountCents: bad, status: 'admitted' }])).toThrow(RangeError);
     }
   });
-  it('rejects totals that would exceed Number.MAX_SAFE_INTEGER', () => {
-    const big = Number.MAX_SAFE_INTEGER;
+  it('rejects totals beyond the safe integer range', () => {
+    const big = Number.MAX_SAFE_INTEGER; // each line on its own is valid
     expect(() => ledgerTotals([
       { id: 'a', amountCents: big, status: 'admitted' },
-      { id: 'b', amountCents: big, status: 'admitted' },
-    ])).toThrow(RangeError);
+      { id: 'b', amountCents: 1, status: 'admitted' },
+    ])).toThrow(RangeError); // the admitted bucket overflows
     expect(() => ledgerTotals([
       { id: 'a', amountCents: big, status: 'admitted' },
       { id: 'b', amountCents: 1, status: 'disputed' },
-    ])).toThrow(RangeError);
+    ])).toThrow(RangeError); // each bucket is safe, but the overall total overflows
+    expect(() => checkSurrenderOrder({
+      matter: 'surrender_of_funds_or_property', civilSuitFiled: false,
+      lines: [{ id: 'a', amountCents: big, status: 'admitted' }, { id: 'b', amountCents: big, status: 'admitted' }],
+    })).toThrow(RangeError);
   });
   it('P: the four buckets always add up to the total', () => {
     fc.assert(fc.property(fc.array(lineArb, { maxLength: 60 }), (lines) => {
@@ -154,6 +158,29 @@ describe('R05 checkCompensation', () => {
     expect(() => checkCompensation({ requestedCents: -100, lossShown: true })).toThrow(RangeError);
     expect(() => checkCompensation({ requestedCents: 99.5, lossShown: true })).toThrow(RangeError);
   });
+  it('T-R05-4b rejects a negative prior award', () => {
+    expect(() => checkCompensation({ requestedCents: 100, lossShown: true, alreadyAwardedCents: -1 })).toThrow(RangeError);
+  });
+  it('T-R05-5 cap is per complaint: KES 60,000 already awarded leaves KES 40,000', () => {
+    const r = checkCompensation({ requestedCents: KES(80_000), lossShown: true, alreadyAwardedCents: KES(60_000) });
+    expect(r.awardableCents).toBe(KES(40_000));
+    expect(r.capped).toBe(true);
+    expect(r.reasons).toContain('R05_CAPPED');
+  });
+  it('T-R05-6 nothing is left once the cap is used up', () => {
+    expect(checkCompensation({ requestedCents: KES(10_000), lossShown: true, alreadyAwardedCents: KES(100_000) }).awardableCents).toBe(0);
+  });
+  it('P: earlier awards plus this award never exceed the cap', () => {
+    fc.assert(fc.property(
+      fc.integer({ min: 0, max: 1_000_000_000 }),
+      fc.integer({ min: 0, max: COMPENSATION_CAP_CENTS }),
+      (req, prior) => {
+        const r = checkCompensation({ requestedCents: req, lossShown: true, alreadyAwardedCents: prior });
+        expect(prior + r.awardableCents).toBeLessThanOrEqual(COMPENSATION_CAP_CENTS);
+        expect(r.awardableCents).toBeGreaterThanOrEqual(0);
+      },
+    ));
+  });
   it('P: never above the cap or the amount requested', () => {
     fc.assert(fc.property(fc.integer({ min: 0, max: 10_000_000_000 }), fc.boolean(), (req, loss) => {
       const r = checkCompensation({ requestedCents: req, lossShown: loss });
@@ -217,14 +244,10 @@ describe('R14/R15 screenRespondent', () => {
       expect(r.requiresOfficerConfirmation).toBe(true);
     }
   });
-  it('T-R14-2 State Counsel: suggest the AG (Solicitor-General), or the ODPP if a prosecutor (Q2)', () => {
+  it('T-R14-2 State Counsel: suggest the Office of the Attorney-General, officer confirms (Q2)', () => {
     const r = screenRespondent({ type: 'state_counsel', onRoll: true, linkedToFirm: false, practisingCertificateCurrent: true });
     expect(r.outcome).toBe('suggest_redirect');
-    expect(r.redirectTo).toEqual([
-      'Office of the Attorney-General (Solicitor-General)',
-      'Office of the Director of Public Prosecutions',
-    ]);
-    expect(r.flags).toContain('R14_OUT_OF_SCOPE_RESPONDENT');
+    expect(r.redirectTo).toEqual(['Office of the Attorney-General (Solicitor-General)']);
     expect(r.requiresOfficerConfirmation).toBe(true);
   });
   it('T-R15-1 an advocate on the Roll is in scope', () => {

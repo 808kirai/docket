@@ -445,7 +445,9 @@ make test | make seed | make eval SUITE=<name> SPLIT=dev | make e2e
 
 ## Data and secrets
 - Never commit real IDs, phone numbers, names or statements. Test data comes
-  only from eval/generators/.
+  either from eval/generators/ (synthetic statements, documents, PII texts)
+  or from hand-written fictional cases in eval/data/ (labels,
+  legal-scenarios.json). Hand-written cases use invented names only.
 - Secrets only in environment variables. Never in code or tests.
 
 ## Testing rules

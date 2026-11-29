@@ -25,7 +25,12 @@ export interface SurrenderInput {
 /** amountCents is always the admitted total; `allowed` says whether a 6B draft may be made. */
 export interface SurrenderResult { allowed: boolean; amountCents: number; reasons: RuleCode[] }
 
-export interface CompensationInput { requestedCents: number; lossShown: boolean }
+export interface CompensationInput {
+  requestedCents: number;
+  lossShown: boolean;
+  /** Earlier s.53(6) awards on the same complaint. The cap applies per complaint. Default 0. */
+  alreadyAwardedCents?: number;
+}
 export interface CompensationResult { awardableCents: number; capped: boolean; reasons: RuleCode[] }
 
 export type RespondentType =
