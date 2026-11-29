@@ -1,0 +1,74 @@
+// Source of truth: docs/legal-rules.md. Changing a value needs law-student sign-off.
+export const RULES_VERSION = '2026-11-29-draft.2';
+
+/** R22 · Q6: statute text the rules follow. Shown in every order draft footer. */
+export const STATUTE_TEXT_VERSION = 's.53 as consolidated 26 Apr 2024';
+
+/** R05 · s.53(6): KES 100,000 in cents. Applies to compensation only, not to s.53(6B). */
+export const COMPENSATION_CAP_CENTS = 10_000_000;
+
+/** R17 · s.60(4): Tribunal powers, shown for information only. */
+export const TRIBUNAL_COMPENSATION_CAP_CENTS = 500_000_000; // KES 5,000,000
+export const TRIBUNAL_FINE_CAP_CENTS = 100_000_000; // KES 1,000,000
+
+/** R09 · s.53(6D): days to produce a fee note after the order. */
+export const FEE_NOTE_DAYS = 14;
+
+/** R09 · Cap. 2 s.57(b). Q5 still open: true gives the later deadline. Keep configurable. */
+export const SATURDAY_IS_EXCLUDED = true;
+
+/** R03 · APP DEFAULT. The Act says only "such reasonable period" set by the Commission. */
+export const DEFAULT_ADVOCATE_RESPONSE_DAYS = { days: 14, statutory: false } as const;
+
+/** R02 */
+export const MIN_REASON_LENGTH = 10;
+export const ROUTES = [
+  '53_4_a', '53_4_b', '53_4_cd', '53_4_e', '53_5_ihadr',
+  'out_of_scope_other_body', 'redirect_not_advocate',
+] as const;
+export const ROUTES_NEEDING_REASON = [
+  '53_4_a', '53_4_b', '53_4_e', 'out_of_scope_other_body', 'redirect_not_advocate',
+] as const;
+
+/** R14 (ACC policy) and R15 */
+export const JUDICIARY_REDIRECTS = ['Judicial Service Commission', 'Office of the Judiciary Ombudsman'] as const;
+/** R14 · Q2: OAG Act s.9(5)(d). No public channel documented, so the UI labels it "suggested". */
+export const STATE_COUNSEL_REDIRECTS = ['Office of the Attorney-General (Solicitor-General)'] as const;
+/** R14 · Q2: second option for State Counsel, shown as "If this is a prosecutor". Officer confirms. */
+export const PROSECUTOR_REDIRECTS = ['Office of the Director of Public Prosecutions'] as const;
+export const NOT_ADVOCATE_REDIRECTS = ['National Police Service', 'Law Society of Kenya'] as const;
+
+/** R21 · case status machine */
+export const CASE_STATUSES = [
+  'received', 'preliminary_enquiry', 'redirected_out_of_scope', 'rejected_no_substance',
+  'advised_to_court', 'referred_tribunal', 'awaiting_advocate', 'advocate_responded',
+  'overdue', 'escalated', 'ledger_review', 'ihadr', 'investigation', 'order_drafted',
+  'order_issued', 'settlement_tracking', 'closed_recovered', 'reopened',
+] as const;
+type Status = (typeof CASE_STATUSES)[number];
+
+export const TERMINAL_STATUSES: readonly Status[] = [
+  'redirected_out_of_scope', 'rejected_no_substance', 'advised_to_court',
+  'referred_tribunal', 'closed_recovered',
+];
+
+export const TRANSITIONS: Record<Status, readonly Status[]> = {
+  received: ['preliminary_enquiry', 'redirected_out_of_scope'],
+  preliminary_enquiry: ['awaiting_advocate', 'rejected_no_substance', 'advised_to_court', 'referred_tribunal'],
+  awaiting_advocate: ['advocate_responded', 'overdue'],
+  overdue: ['advocate_responded', 'escalated'],
+  advocate_responded: ['ledger_review'],
+  escalated: ['ledger_review'],
+  ledger_review: ['ihadr', 'order_drafted', 'investigation', 'referred_tribunal'],
+  investigation: ['order_drafted', 'referred_tribunal', 'ledger_review'],
+  ihadr: ['settlement_tracking', 'ledger_review'],
+  order_drafted: ['order_issued', 'ledger_review'],
+  order_issued: ['closed_recovered', 'reopened'],
+  settlement_tracking: ['closed_recovered', 'reopened'],
+  reopened: ['ledger_review'],
+  redirected_out_of_scope: [],
+  rejected_no_substance: [],
+  advised_to_court: [],
+  referred_tribunal: [],
+  closed_recovered: [],
+};

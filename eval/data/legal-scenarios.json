@@ -1,0 +1,33 @@
+[
+  {
+    "id": "LS-01",
+    "rules": ["R07"],
+    "facts": "Mfano & Co. Advocates sold Mama Wanjiku's Kitengela plot for KSh 850,000. The advocate admits holding KSh 600,000 and says KSh 250,000 is fees. No civil suit filed.",
+    "call": "checkSurrenderOrder",
+    "input": {
+      "matter": "surrender_of_funds_or_property",
+      "civilSuitFiled": false,
+      "lines": [
+        { "id": "l1", "amountCents": 60000000, "status": "admitted" },
+        { "id": "l2", "amountCents": 25000000, "status": "disputed" }
+      ]
+    },
+    "expected": { "allowed": true, "amountCents": 60000000, "reasons": [] },
+    "agree": null,
+    "law_student_note": ""
+  },
+  {
+    "id": "LS-02",
+    "rules": ["R07"],
+    "facts": "Same as LS-01, but Mama Wanjiku has already filed a civil suit against the advocate over the same money.",
+    "call": "checkSurrenderOrder",
+    "input": {
+      "matter": "surrender_of_funds_or_property",
+      "civilSuitFiled": true,
+      "lines": [{ "id": "l1", "amountCents": 60000000, "status": "admitted" }]
+    },
+    "expected": { "allowed": false, "amountCents": 60000000, "reasons": ["R07_CIVIL_SUIT_BAR"] },
+    "agree": null,
+    "law_student_note": ""
+  }
+]

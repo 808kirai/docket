@@ -1,0 +1,310 @@
+# Legal rules — ACC Withheld-Funds CMS
+
+Status: DRAFT — not signed off. Version: 2026-11-29-draft.2
+Primary source: Advocates Act Cap. 16, s.53 as consolidated 26 Apr 2024
+(Kenya Law). Quotes were checked against the Rev. 2017 text; no amendment to
+s.53 since then was found (Q6). Not legal advice.
+
+## How to read this file
+- Each rule: ID, source, what the law says (short quote or paraphrase),
+  system behaviour, parameters, tests.
+- "STATUTE" = from an Act. "ACC POLICY" = from the ACC website.
+  "APP DEFAULT" = our own choice, NOT law. Label it that way in the UI too.
+- If a case is not covered here, the system flags it for an officer.
+  It never guesses.
+- Money is integer cents (KES). KES 100,000 = 10_000_000 cents.
+
+## Global rules
+
+### G1 — AI never decides (DPA 2019 s.35; ODPC AI Guidance Note, July 2026)
+AI output is a suggestion. Every route, rejection, redirect, order,
+deadline change and verification result needs a named officer action.
+Tests: T-R02-*
+
+### G2 — No invented law
+No time limit, cap, section number or legal test may appear in code
+unless it is in this file.
+
+## Intake and jurisdiction
+
+### R01 — Every complaint is received (STATUTE s.53(4))
+The Commission has a duty to "receive and consider" complaints by any person
+about any advocate, firm of advocates, or any member or employee thereof.
+System: every submission creates a case with a file reference and a
+tracking PIN, including ones flagged out of scope. No auto-rejection.
+Tests: T-R01-*
+
+### R18 — Who may complain (ACC POLICY)
+The complainant, or someone acting for them with an authorisation letter.
+System: if acting_for_other = true, the checklist requires
+"authorisation_letter".
+Tests: T-R18-*
+
+### R19 — No lodging time limit (Q1)
+No time limit was found in s.53, the Structure and Procedure Rules
+(L.N. 213/2003) or the ACC procedure page. Whether the Limitation of Actions
+Act applies is unknown (Q1).
+System: never block or flag a complaint for its age. Record the date of the
+events (events_date) and show the officer how old the matter is. The officer
+decides.
+
+### R14 — Out-of-scope respondents (ACC POLICY; Office of the Attorney-General Act s.9(5)(d))
+The ACC does not handle complaints against State Counsel, court staff,
+judges or magistrates.
+System: suggest a redirect and still create the case (R01). An officer
+confirms. Suggested bodies:
+- judge, magistrate, court staff -> Judicial Service Commission;
+  Office of the Judiciary Ombudsman
+- State Counsel -> Office of the Attorney-General (Solicitor-General).
+  The Solicitor-General is responsible for the discipline of State Counsel
+  (Office of the Attorney-General Act s.9(5)(d)). No public complaint channel
+  is documented, so the UI labels this "suggested" (Q2).
+  Second option, shown as "If this is a prosecutor": Office of the Director
+  of Public Prosecutions. The officer confirms which applies.
+Tests: T-R14-*
+
+### R15 — Person not on the Roll (STATUTE s.9, s.31, s.34)
+Only someone admitted, on the Roll and holding a practising certificate in
+force is qualified to act as an advocate (s.9). An unqualified person acting
+as an advocate commits an offence (s.31).
+System:
+- Respondent verified as on the Roll -> in scope. If the practising
+  certificate is not current -> in scope + flag R15_NO_CURRENT_PC.
+- Not on the Roll BUT a member or employee of a firm of advocates -> in
+  scope (s.53(4) covers members and employees) + flag R15_NOT_ON_ROLL.
+- Not on the Roll and not linked to a firm -> suggest a redirect to the
+  National Police Service and the Law Society of Kenya; officer confirms.
+- Not verified yet -> officer review.
+Tests: T-R15-*
+
+## Routes (s.53(4) and (5))
+
+### R02 — The routes; only an officer sets one (STATUTE s.53(4); G1)
+- 53_4_a: reject, no substance
+- 53_4_b: refer to the Disciplinary Tribunal (the Act's s.53 text says
+  "Disciplinary Committee"; s.57 now establishes the Disciplinary Tribunal)
+- 53_4_cd: "there is substance in the complaint but that it does not
+  constitute a disciplinary offence" -> notify the advocate and require an
+  answer, then investigate (summon witnesses, require documents, examine on
+  oath) and make an order
+- 53_4_e: facts "do not disclose a disciplinary offence with which the
+  Disciplinary Committee can properly deal" -> advise the complainant to
+  go to court
+- 53_5_ihadr: reconciliation (R04)
+- out_of_scope_other_body (R14), redirect_not_advocate (R15)
+System: a route decision is valid only if actor.type = officer with an id.
+Routes a, b, e and both redirects also need a written reason
+(at least 10 characters).
+Tests: T-R02-*
+
+### R03 — Advocate's answer period (STATUTE s.53(4)(c) and (d))
+The answer is due within "such reasonable period as shall be specified by
+the Commission". The Act gives NO fixed number of days.
+System: the officer sets the period in each notice.
+DEFAULT_ADVOCATE_RESPONSE_DAYS = 14 is an APP DEFAULT, shown as
+"default — officer may change". Never label it statutory.
+When the period expires with no answer, s.53(4)(d) says the Commission
+"shall proceed to investigate the matter". System: the case moves
+awaiting_advocate -> overdue -> escalated -> ledger_review, and the officer
+is shown "investigate under s.53(4)(d)" as the next step. Silence never
+becomes an admission (R07, Q4).
+Tests: T-R03-*
+
+### R04 — Reconciliation (STATUTE s.53(5))
+In cases that do not appear "to the Commission" to be "of a serious or
+aggravated nature", the Commission shall promote reconciliation and amicable
+settlement. The Act does not define "serious or aggravated" (Q3); it is the
+Commission's own judgement.
+System: suggestIhadr() is an APP HEURISTIC, not the legal test. It suggests
+IHADR only if: no allegation of dishonesty, admitted amount > 0, and no prior
+complaints against the advocate. The officer decides. UI text: "Suggestion;
+the Commission decides whether a matter is serious or aggravated."
+Tests: T-R04-*
+
+## Money powers
+
+### R05 — Compensation cap (STATUTE s.53(6))
+Where the complainant has suffered loss or damage from the advocate's
+conduct, the Commission may award compensation or reimbursement "not
+exceeding one hundred thousand shillings".
+System: COMPENSATION_CAP_CENTS = 10_000_000. Awardable = min(requested, cap).
+If no loss is shown -> 0 + R05_NO_LOSS_SHOWN. If capped -> R05_CAPPED.
+The cap applies ONLY to s.53(6) compensation, NOT to s.53(6B) surrender.
+Tests: T-R05-*
+
+### R06 — Registration of compensation orders (STATUTE s.53(6A); Q7)
+"An order made under subsection (6) shall be registered with the Court" and
+is then enforceable like a Court order. s.53(6A) covers subsection (6)
+orders only.
+System: compensation orders (s.53(6)) carry a "For registration with the
+High Court under s.53(6A)" block. Surrender orders (s.53(6B)) do NOT (R07).
+
+### R07 — Surrender of undisputed funds or property (STATUTE s.53(6B))
+Where the matter relates to surrender of funds or property by an advocate to
+a client, the Commission may order surrender of "all refunds or property
+which the advocate does not dispute". Proviso: not where the complainant
+"has filed a civil suit against the advocate" over the same funds or
+property.
+System:
+- amount = sum of ledger lines with status = admitted. Nothing else counts.
+- claimed, disputed and unanswered lines are EXCLUDED. Silence is not
+  "not disputing" (Q4): the statutory next step after silence is
+  investigation under s.53(4)(d) (R03), and any surrender order then rests on
+  what the investigation establishes and the officer records.
+- blocked if civil_suit_filed = true -> R07_CIVIL_SUIT_BAR
+- blocked if the matter is not surrender of funds/property -> R07_NOT_SURRENDER_MATTER
+- blocked if amount = 0 -> R07_NOTHING_UNDISPUTED
+- NO cap (R05 does not apply)
+- The order has NO registration block (R06). It states: "Failure to comply
+  without lawful excuse is an offence under s.77 and may lead to proceedings
+  under s.60." (s.77: failing, without good and lawful excuse, to comply with
+  an order of the Complaints Commission is an offence.)
+Tests: T-R07-*
+
+### R08 — Review (STATUTE s.53(6C))
+An advocate who has not appealed under s.62 may apply to the Disciplinary
+Tribunal for review of the order.
+System: every order letter states this.
+
+### R09 — Fee note (STATUTE s.53(6D); Cap. 2 s.57)
+The Commission may order a detailed fee note for taxation. If it is not
+produced within 14 days of the order, the Commission may assess the fee.
+System: FEE_NOTE_DAYS = 14.
+- Day counting (Cap. 2 s.57(a)): exclude the order day. deadline = order
+  date + 14 calendar days.
+- If the deadline falls on an excluded day (Sunday, public holiday, and
+  Saturday while SATURDAY_IS_EXCLUDED = true), move it to the next day that
+  is not excluded (Cap. 2 s.57(b)).
+- Saturday: s.57(b) names Sunday, public holidays and "all official
+  non-working days". Whether Saturday is one is unknown (Q5).
+  SATURDAY_IS_EXCLUDED = true gives the later deadline, so the Commission
+  never acts a day early. Keep it configurable.
+- Public holidays come from a config list, never hard-coded in logic.
+- After the deadline: SUGGEST "Commission may assess the fee". An officer
+  decides.
+Tests: T-R09-*
+
+### R10 — Accounts investigation (STATUTE s.53(6E))
+The Commission may investigate an advocate's accounts and order books and
+documents produced.
+System: suggest a 6E inquiry when lines are disputed with no evidence, or
+when R16 fires. Suggestion only.
+
+### R16 — Client account hint (Advocates (Accounts) Rules, r.2)
+A "client account" is a bank account in the advocate's name with "client"
+or "trust" in its title.
+System: clientAccountHint(name) = true when the receiving account name has
+no whole word client, clients or trust (case-insensitive). Shown as "worth
+checking", NEVER as a finding of wrongdoing.
+Tests: T-R16-*
+
+### R11 — Warrant and enforcement (STATUTE s.53(7); s.77; Q7)
+The Commission may issue a warrant to levy "any sum ordered to be paid by
+virtue of this section", by distress and sale. Whether this reaches a
+s.53(6B) order for surrender of funds or property is not settled by the
+text (Q7).
+System: for an unpaid order, show the officer the options as suggestions:
+a warrant under s.53(7) (if applicable), or a referral under s.77 / s.60.
+Mark them "enforcement route to be confirmed". No automation.
+
+### R12 — Appeal (STATUTE s.53(8))
+Any party aggrieved may appeal to the High Court, whose decision is final.
+System: every decision and order letter states this.
+
+### R13 — Quarterly report (STATUTE s.53(9))
+The Commission publishes a quarterly report on complaints.
+System: the dashboard can export quarter totals.
+
+### R17 — Tribunal powers, information only (STATUTE s.60(4))
+If misconduct is proved, the Tribunal may order (among other things) a fine
+of up to KES 1,000,000 or compensation of up to KES 5,000,000.
+System: when a claim exceeds the R05 cap, show the officer that a tribunal
+referral (R02 53_4_b), a surrender order (R07) or court (53_4_e) may fit
+better. Information only.
+Tests: T-R17-*
+
+### R22 — Version footer on orders (Q6)
+System: every order draft footer shows RULES_VERSION and
+STATUTE_TEXT_VERSION ("s.53 as consolidated 26 Apr 2024").
+Risk: the draft Advocates Complaints Commission Bill 2022 would replace s.53
+with a standalone Act. No sign it was enacted (Q6). Re-check before any real
+deployment.
+
+## Contested areas — no hard rule
+
+### R20 — Fraud or forgery allegations
+Whether these belong with the ACC or the DCI is publicly disputed (Senate
+committee session, April 2025).
+System: no automatic routing. Show the officer both options.
+
+## Case status machine
+
+### R21 — Allowed status moves (APP DESIGN, enforced in the DB)
+See TRANSITIONS in constants.ts. Any other move is refused. Terminal states:
+redirected_out_of_scope, rejected_no_substance, advised_to_court,
+referred_tribunal, closed_recovered.
+Tests: T-R21-*
+
+## Open questions and answers
+Answers below come from a research note by @Runie (2026-11-29). They are not
+a law-student sign-off. Every "still open" item keeps the safe default and
+must be checked before any real deployment.
+
+Q1 Any time limit for lodging an ACC complaint?
+   Answered in part. None in s.53, L.N. 213/2003 or the ACC procedure page.
+   Still open: does the Limitation of Actions Act apply? Read Ex parte Mpuko
+   Nahason Mwiti [2015] KEHC 4147 (a Tribunal case; holding unknown). If it
+   says limitation applies, add a rule then. -> R19
+Q2 Where should complaints about State Counsel be redirected?
+   Answered in part. Discipline sits with the Solicitor-General in the
+   Office of the Attorney-General (OAG Act s.9(5)(d), s.20B(c), s.24(3)).
+   Prosecutors: ODPP. Still open: the exact public channel; the OAG Act sets
+   no public complaint procedure. -> R14
+Q3 What does the ACC treat as "serious or aggravated"?
+   Still open. Not defined in the Act, on the State Law Office ACC page or in
+   the draft ACC Bill 2022. A 2025 Parliament annex hints that serious matters
+   go to the Tribunal (fragment only). -> R04 stays an app heuristic.
+Q4 Does an advocate's silence count as "not disputing" under s.53(6B)?
+   Design answered: no. s.53(4)(d) makes investigation the next step after
+   silence. Legal point still open: no judgment on s.53(6B) found. -> R03, R07
+Q5 Is Saturday an excluded day under Cap. 2 s.57(b)?
+   Still open. Keep SATURDAY_IS_EXCLUDED = true. It rarely matters: a 14-day
+   deadline lands on a Saturday only if the order is dated on a Saturday.
+   -> R09
+Q6 Any amendment to s.53 since the Rev. 2017 text?
+   Answered, medium confidence. None found; the 2023–2025 Advocates
+   (Amendment) Bills target other sections. -> R22
+Q7 Do s.53(6B) orders need Court registration like s.53(6A) orders?
+   Answered on registration: no, s.53(6A) covers subsection (6) orders only.
+   Still open: how a 6B order is enforced (whether s.53(7) reaches it).
+   -> R06, R07, R11
+
+## Sources
+- Advocates Act Cap. 16: Kenya Law consolidation 26 Apr 2024
+  (https://new.kenyalaw.org/akn/ke/act/1989/18/eng@2024-04-26); Rev. 2017 PDF
+  (https://policyvault.africa/wp-content/uploads/policy/KEN264.pdf); LSK copy
+  (https://lsk.or.ke/wp-content/uploads/2023/11/AdvocatesAct_Cap16-1.pdf)
+- s.53 second reading (Sheriaplex):
+  https://www.sheriaplex.com/kenya-acts/5693-section-53-establishment-of-complaints-commission
+- ACC complaints procedure: https://www.acc.go.ke/complaints-procedure
+- Advocates (Accounts) Rules, L.N. 137/1966:
+  https://www.judy.legal/legislation/akn/ke/act/ln/1966/137
+- Advocates (Complaints Commission) (Structure and Procedure) Rules,
+  L.N. 213/2003: https://new.kenyalaw.org/akn/ke/act/ln/2003/213/eng@2022-12-31
+- Interpretation and General Provisions Act Cap. 2, s.57 (Rev. 2020):
+  https://policyvault.africa/wp-content/uploads/policy/KEN907.pdf;
+  Wesonga v Musalimwa [2026] KEHC 736:
+  https://new.kenyalaw.org/akn/ke/judgment/kehc/2026/736/eng@2026-01-30
+- Office of the Attorney-General Act (as at 26 Apr 2024):
+  https://new.kenyalaw.org/akn/ke/act/2012/49/eng%402024-04-26/source
+- Judicial Service Commission FAQ: https://jsc.go.ke/faq/
+- ODPP complaints: https://odpp.go.ke/?p=40
+- Draft Advocates Complaints Commission Bill 2022:
+  https://statelaw.go.ke/wp-content/uploads/2022/05/Advocates-Complaints-Commission-Draft-Bill-2022.pdf
+
+## Changes
+- draft.2 (2026-11-29): applied the answers to Q1–Q7. Changed R03, R04, R06,
+  R07, R09, R11, R14, R19; added R22. Constants: RULES_VERSION,
+  STATE_COUNSEL_REDIRECTS, new PROSECUTOR_REDIRECTS and STATUTE_TEXT_VERSION.
+  Test T-R14-2 now expects the State Counsel redirects.
+- draft (2026-11-29): first version.
