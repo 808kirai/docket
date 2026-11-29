@@ -77,12 +77,17 @@ force is qualified to act as an advocate (s.9). An unqualified person acting
 as an advocate commits an offence (s.31).
 System:
 - Respondent verified as on the Roll -> in scope. If the practising
-  certificate is not current -> in scope + flag R15_NO_CURRENT_PC.
+  certificate is not current -> in scope + flag R15_NO_CURRENT_PC. If the
+  certificate has not been checked yet -> in scope + flag
+  R15_VERIFICATION_PENDING.
 - Not on the Roll BUT a member or employee of a firm of advocates -> in
   scope (s.53(4) covers members and employees) + flag R15_NOT_ON_ROLL.
-- Not on the Roll and not linked to a firm -> suggest a redirect to the
-  National Police Service and the Law Society of Kenya; officer confirms.
-- Not verified yet -> officer review.
+- Not on the Roll and not linked to a firm -> flag R15_NOT_ON_ROLL and
+  suggest a redirect to the National Police Service and the Law Society of
+  Kenya; officer confirms.
+- The respondent is a firm of advocates, or a member or employee of one
+  (s.53(4)) -> in scope, no flags, whether or not they are on the Roll.
+- Not verified yet -> officer review + flag R15_VERIFICATION_PENDING.
 Tests: T-R15-*
 
 ## Routes (s.53(4) and (5))
@@ -244,9 +249,10 @@ System: the dashboard can export quarter totals.
 ### R17 — Tribunal powers, information only (STATUTE s.60(4))
 If misconduct is proved, the Tribunal may order (among other things) a fine
 of up to KES 1,000,000 or compensation of up to KES 5,000,000.
-System: when a claim exceeds the R05 cap, show the officer that a tribunal
-referral (R02 53_4_b), a surrender order (R07) or court (53_4_e) may fit
-better. Information only.
+System: whenever compensation is capped under R05, including when earlier
+awards on the same complaint have used up the cap, show the officer that a
+tribunal referral (R02 53_4_b), a surrender order (R07) or court (53_4_e)
+may fit better. Information only.
 Tests: T-R17-*
 
 ### R22 — Version footer on orders (Q6)
@@ -343,6 +349,12 @@ Q10 Does a withdrawn or decided civil suit still block 6B?
   https://statelaw.go.ke/wp-content/uploads/2022/05/Advocates-Complaints-Commission-Draft-Bill-2022.pdf
 
 ## Changes
+- draft.2, WP20 (2026-11-29): R15 now states the R15_NOT_ON_ROLL flag on the
+  police/LSK redirect, that firms and their members or employees are in
+  scope with no flags, and that an advocate on the Roll with an unchecked
+  certificate is in scope with R15_VERIFICATION_PENDING. R17 applies
+  whenever compensation is capped, including by earlier awards. Agreed by
+  @Runie; matches golden scenarios LS-07, LS-08 and LS-15.
 - draft.2, round 2 (2026-11-29): G2 split into legal values (here and
   constants.ts) and product settings (web/lib/config/app-settings.ts).
   R07 counts admitted parts (partly_admitted lines); money trail with four
