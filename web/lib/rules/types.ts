@@ -2,9 +2,32 @@ import { CASE_STATUSES, ROUTES } from './constants';
 
 export type Route = (typeof ROUTES)[number];
 export type CaseStatus = (typeof CASE_STATUSES)[number];
-export type LineStatus = 'claimed' | 'admitted' | 'disputed' | 'unanswered';
+// Fix 1, layer 1: the money trail. Amounts are positive; the sign comes from the direction.
+export type FlowDirection =
+  | 'client_to_advocate' | 'third_party_to_advocate'
+  | 'advocate_to_client' | 'advocate_to_third_party';
+export interface MoneyMovement {
+  id: string; amountCents: number; direction: FlowDirection;
+  occurredOn: string;   // 'YYYY-MM-DD', Nairobi date
+  sourceRef: string;    // e.g. 'doc:7f3a#row:12' — every figure links to its evidence
+}
 
-export interface LedgerLine { id: string; amountCents: number; status: LineStatus }
+// Fix 1, layer 2: claim lines with partial admission. Only this layer feeds s.53(6B).
+export type LineStatus = 'claimed' | 'admitted' | 'partly_admitted' | 'disputed' | 'unanswered';
+export type NotAdmittedReason =
+  | 'fees_claimed' | 'already_paid_to_client' | 'paid_to_third_party' | 'never_received' | 'other';
+export interface LedgerLine {
+  id: string;
+  amountCents: number;          // what the complainant claims for this line
+  status: LineStatus;
+  /**
+   * admitted: absent (full amount) or exactly amountCents.
+   * partly_admitted: more than 0 and less than amountCents.
+   * disputed, claimed, unanswered: absent or 0.
+   */
+  admittedCents?: number;
+  notAdmittedReason?: NotAdmittedReason;
+}
 export interface LedgerTotals {
   claimedCents: number; admittedCents: number; disputedCents: number;
   unansweredCents: number; totalCents: number;

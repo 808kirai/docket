@@ -29,5 +29,118 @@
     "expected": { "allowed": false, "amountCents": 60000000, "reasons": ["R07_CIVIL_SUIT_BAR"] },
     "agree": null,
     "law_student_note": ""
+  },
+  {
+    "id": "LS-03", "rules": ["R07", "R03"],
+    "facts": "Brian Otieno paid Mfano & Co. Advocates a KSh 45,000 deposit. The advocate has not replied and the response window has closed.",
+    "call": "checkSurrenderOrder",
+    "input": { "matter": "surrender_of_funds_or_property", "civilSuitFiled": false,
+               "lines": [{ "id": "l1", "amountCents": 4500000, "status": "unanswered" }] },
+    "expected": { "allowed": false, "amountCents": 0, "reasons": ["R07_NOTHING_UNDISPUTED"] },
+    "agree": null, "law_student_note": ""
+  },
+  {
+    "id": "LS-04", "rules": ["R05", "R17"],
+    "facts": "Complainant shows loss and asks for KSh 150,000 compensation. No earlier award on this complaint.",
+    "call": "checkCompensation",
+    "input": { "requestedCents": 15000000, "lossShown": true },
+    "expected": { "awardableCents": 10000000, "capped": true, "reasons": ["R05_CAPPED", "R17_CONSIDER_OTHER_ROUTES"] },
+    "agree": null, "law_student_note": ""
+  },
+  {
+    "id": "LS-05", "rules": ["R09"],
+    "facts": "Fee-note order dated Friday 11 December 2026. Christmas (25th) and Boxing Day (26th) are public holidays.",
+    "call": "feeNoteDeadline",
+    "input": "2026-12-11",
+    "extraArgs": [["2026-12-12", "2026-12-25", "2026-12-26", "2027-01-01"]],
+    "expected": "2026-12-28",
+    "agree": null, "law_student_note": ""
+  },
+  {
+    "id": "LS-06", "rules": ["R14", "R01"],
+    "facts": "Mr Odhiambo complains about the conduct of a magistrate in his case.",
+    "call": "screenRespondent",
+    "input": { "type": "magistrate", "onRoll": null, "linkedToFirm": false, "practisingCertificateCurrent": null },
+    "expected": { "outcome": "suggest_redirect",
+                  "redirectTo": ["Judicial Service Commission", "Office of the Judiciary Ombudsman"],
+                  "flags": ["R14_OUT_OF_SCOPE_RESPONDENT"], "requiresOfficerConfirmation": true },
+    "agree": null, "law_student_note": ""
+  },
+  {
+    "id": "LS-07", "rules": ["R15"],
+    "facts": "A man calling himself 'Advocate Kamande' took KSh 30,000. He is not on the Roll and is not linked to any firm.",
+    "call": "screenRespondent",
+    "input": { "type": "advocate", "onRoll": false, "linkedToFirm": false, "practisingCertificateCurrent": null },
+    "expected": { "outcome": "suggest_redirect", "redirectTo": ["National Police Service", "Law Society of Kenya"],
+                  "flags": ["R15_NOT_ON_ROLL"], "requiresOfficerConfirmation": true },
+    "agree": null, "law_student_note": ""
+  },
+  {
+    "id": "LS-08", "rules": ["R15", "R01"],
+    "facts": "A clerk employed by Mfano & Co. Advocates (not an advocate) received the client's money.",
+    "call": "screenRespondent",
+    "input": { "type": "firm_employee", "onRoll": null, "linkedToFirm": true, "practisingCertificateCurrent": null },
+    "expected": { "outcome": "in_scope", "redirectTo": [], "flags": [], "requiresOfficerConfirmation": false },
+    "agree": null, "law_student_note": ""
+  },
+  {
+    "id": "LS-09", "rules": ["R15"],
+    "facts": "The advocate is on the Roll but has no practising certificate for the current year.",
+    "call": "screenRespondent",
+    "input": { "type": "advocate", "onRoll": true, "linkedToFirm": false, "practisingCertificateCurrent": false },
+    "expected": { "outcome": "in_scope", "redirectTo": [], "flags": ["R15_NO_CURRENT_PC"], "requiresOfficerConfirmation": false },
+    "agree": null, "law_student_note": ""
+  },
+  {
+    "id": "LS-10", "rules": ["R16", "R10"],
+    "facts": "The M-Pesa statement shows the sale money went to an account named 'Mfano & Co. Advocates', with no 'client' or 'trust' in the name.",
+    "call": "clientAccountHint",
+    "input": "Mfano & Co. Advocates",
+    "expected": true,
+    "agree": null, "law_student_note": ""
+  },
+  {
+    "id": "LS-11", "rules": ["R02", "G1"],
+    "facts": "The AI suggests rejecting a complaint for having no substance. No officer has acted.",
+    "call": "validateRouteDecision",
+    "input": { "route": "53_4_a", "actor": { "type": "ai", "id": "model-x" },
+               "reason": "No evidence of any payment to the advocate." },
+    "expected": { "valid": false, "errors": ["R02_OFFICER_REQUIRED"] },
+    "agree": null, "law_student_note": ""
+  },
+  {
+    "id": "LS-12", "rules": ["R04"],
+    "facts": "First complaint against this advocate. No dishonesty alleged. The advocate admits owing KSh 20,000.",
+    "call": "suggestIhadr",
+    "input": { "allegesDishonesty": false, "admittedCents": 2000000, "priorComplaintsAgainstAdvocate": 0 },
+    "expected": { "suggest": true, "basis": "app_heuristic", "decidedBy": "officer" },
+    "agree": null, "law_student_note": ""
+  },
+  {
+    "id": "LS-13", "rules": ["R07"],
+    "facts": "One claim line of KSh 850,000 (sale proceeds). The advocate admits KSh 600,000 and says KSh 250,000 is fees.",
+    "call": "checkSurrenderOrder",
+    "input": { "matter": "surrender_of_funds_or_property", "civilSuitFiled": false,
+               "lines": [{ "id": "l1", "amountCents": 85000000, "status": "partly_admitted",
+                           "admittedCents": 60000000, "notAdmittedReason": "fees_claimed" }] },
+    "expected": { "allowed": true, "amountCents": 60000000, "reasons": [] },
+    "agree": null, "law_student_note": ""
+  },
+  {
+    "id": "LS-14", "rules": ["R02", "R21"],
+    "facts": "At preliminary enquiry the officer decides to call on the advocate to answer.",
+    "call": "statusForRoute",
+    "input": "53_4_cd",
+    "extraArgs": ["preliminary_enquiry"],
+    "expected": "awaiting_advocate",
+    "agree": null, "law_student_note": ""
+  },
+  {
+    "id": "LS-15", "rules": ["R05"],
+    "facts": "KSh 60,000 compensation was already awarded on this complaint. The complainant asks for KSh 80,000 more.",
+    "call": "checkCompensation",
+    "input": { "requestedCents": 8000000, "lossShown": true, "alreadyAwardedCents": 6000000 },
+    "expected": { "awardableCents": 4000000, "capped": true, "reasons": ["R05_CAPPED", "R17_CONSIDER_OTHER_ROUTES"] },
+    "agree": null, "law_student_note": ""
   }
 ]

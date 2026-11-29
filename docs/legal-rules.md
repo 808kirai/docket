@@ -21,9 +21,16 @@ AI output is a suggestion. Every route, rejection, redirect, order,
 deadline change and verification result needs a named officer action.
 Tests: T-R02-*
 
-### G2 — No invented law
-No time limit, cap, section number or legal test may appear in code
-unless it is in this file.
+### G2 — No invented law; product settings live elsewhere
+LEGAL values (time limits, caps, section numbers, legal tests) may appear
+in code only if they are in this file, with a citation, and in
+web/lib/rules/constants.ts.
+PRODUCT settings (reminder timing, link expiry, job frequency, retries,
+UI timeouts) live only in web/lib/config/app-settings.ts. They are labelled
+APP SETTING, never cite a section, and are never shown to users as legal
+requirements. Exception: R03's default response window stays in
+constants.ts with statutory: false, because R03 refers to it.
+A value may not appear in both files.
 
 ## Intake and jurisdiction
 
@@ -96,6 +103,8 @@ Tests: T-R15-*
 System: a route decision is valid only if actor.type = officer with an id.
 Routes a, b, e and both redirects also need a written reason
 (at least 10 characters).
+Each route leads to one status: see ROUTE_TARGET_STATUS and
+ROUTE_ALLOWED_FROM in constants.ts.
 Tests: T-R02-*
 
 ### R03 — Advocate's answer period (STATUTE s.53(4)(c) and (d))
@@ -152,7 +161,10 @@ which the advocate does not dispute". Proviso: not where the complainant
 "has filed a civil suit against the advocate" over the same funds or
 property.
 System:
-- amount = sum of ledger lines with status = admitted. Nothing else counts.
+- amount = sum of ADMITTED PARTS: the whole line if status = admitted, the
+  admittedCents part if status = partly_admitted. Nothing else counts.
+- The part an advocate does not admit is disputed. If the reason is
+  fees_claimed, suggest a s.53(6D) fee-note order (officer decides).
 - claimed, disputed and unanswered lines are EXCLUDED. Silence is not
   "not disputing" (Q4): the statutory next step after silence is
   investigation under s.53(4)(d) (R03), and any surrender order then rests on
@@ -192,6 +204,10 @@ not from service or receipt. Record served_at for information only.
 - Public holidays come from a config list, never hard-coded in logic.
 - After the deadline: SUGGEST "Commission may assess the fee". An officer
   decides.
+- A deadline date is a Nairobi calendar date. It expires at the END of that
+  day: 00:00 EAT on the next day (21:00 UTC on the deadline date). The hour
+  is an APP DECISION (no statute sets it); the day count is Cap. 2 s.57.
+- Overdue means now >= expiry. The demo clock offset is added to "now".
 Tests: T-R09-*
 
 ### R10 — Accounts investigation (STATUTE s.53(6E))
@@ -253,6 +269,7 @@ System: no automatic routing. Show the officer both options.
 See TRANSITIONS in constants.ts. Any other move is refused. Terminal states:
 redirected_out_of_scope, rejected_no_substance, advised_to_court,
 referred_tribunal, closed_recovered.
+Route moves are a subset of status moves (test T-R02-7).
 Tests: T-R21-*
 
 ## Open questions (researched 29 Nov 2026; answers and defaults below)
@@ -326,6 +343,14 @@ Q10 Does a withdrawn or decided civil suit still block 6B?
   https://statelaw.go.ke/wp-content/uploads/2022/05/Advocates-Complaints-Commission-Draft-Bill-2022.pdf
 
 ## Changes
+- draft.2, round 2 (2026-11-29): G2 split into legal values (here and
+  constants.ts) and product settings (web/lib/config/app-settings.ts).
+  R07 counts admitted parts (partly_admitted lines); money trail with four
+  directions (netHeldCents). R02/R21 route-to-status mapping
+  (ROUTE_TARGET_STATUS, ROUTE_ALLOWED_FROM, statusForRoute) and five new
+  status moves. R09 deadline expires at 00:00 Nairobi after the last day
+  (deadlineExpiresAt, isOverdue, NAIROBI_UTC_OFFSET_HOURS). Golden scenarios
+  LS-03 to LS-15 added; unsigned scenarios are skipped, with a release gate.
 - draft.2 (2026-11-29): applied the answers to Q1–Q10. Changed R03, R04,
   R05, R06, R07, R09, R11, R14, R19; added R22. Constants: RULES_VERSION,
   STATE_COUNSEL_REDIRECTS, new PROSECUTOR_REDIRECTS and STATUTE_TEXT_VERSION.

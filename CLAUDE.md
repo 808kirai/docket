@@ -19,6 +19,9 @@ make test | make seed | make eval SUITE=<name> SPLIT=dev | make e2e
 - Legal rules live only in docs/legal-rules.md and web/lib/rules/. Never add,
   change or infer a legal rule, section number, time limit or cap that is not
   in docs/legal-rules.md. If something seems missing, stop and ask.
+- Product timings (reminders, link expiry, job frequency, retries) live only in
+  web/lib/config/app-settings.ts. They are APP SETTINGS: never cite a section
+  for them and never show them to users as legal requirements.
 - AI never: computes amounts, sets deadlines, changes status, rejects a
   complaint, or decides advocate verification. Code and officers do that.
 - Every LLM call goes through lib/redact.ts then lib/llm.ts. No direct SDK calls.

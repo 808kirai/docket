@@ -20,6 +20,9 @@ export const SATURDAY_IS_EXCLUDED = true;
 /** R03 · APP DEFAULT. The Act says only "such reasonable period" set by the Commission. */
 export const DEFAULT_ADVOCATE_RESPONSE_DAYS = { days: 14, statutory: false } as const;
 
+/** R09 · Fix 4: Kenya is UTC+3 all year (no daylight saving). */
+export const NAIROBI_UTC_OFFSET_HOURS = 3;
+
 /** R02 */
 export const MIN_REASON_LENGTH = 10;
 export const ROUTES = [
@@ -57,14 +60,14 @@ export const TERMINAL_STATUSES: readonly Status[] = [
 
 export const TRANSITIONS: Record<Status, readonly Status[]> = {
   received: ['preliminary_enquiry', 'redirected_out_of_scope'],
-  preliminary_enquiry: ['awaiting_advocate', 'rejected_no_substance', 'advised_to_court', 'referred_tribunal'],
+  preliminary_enquiry: ['awaiting_advocate', 'rejected_no_substance', 'advised_to_court', 'referred_tribunal', 'ihadr', 'redirected_out_of_scope'],
   awaiting_advocate: ['advocate_responded', 'overdue'],
   overdue: ['advocate_responded', 'escalated'],
   advocate_responded: ['ledger_review'],
   escalated: ['ledger_review'],
   ledger_review: ['ihadr', 'order_drafted', 'investigation', 'referred_tribunal'],
-  investigation: ['order_drafted', 'referred_tribunal', 'ledger_review'],
-  ihadr: ['settlement_tracking', 'ledger_review'],
+  investigation: ['order_drafted', 'referred_tribunal', 'ledger_review', 'rejected_no_substance', 'advised_to_court'],
+  ihadr: ['settlement_tracking', 'ledger_review', 'awaiting_advocate'],
   order_drafted: ['order_issued', 'ledger_review'],
   order_issued: ['closed_recovered', 'reopened'],
   settlement_tracking: ['closed_recovered', 'reopened'],
@@ -74,4 +77,27 @@ export const TRANSITIONS: Record<Status, readonly Status[]> = {
   advised_to_court: [],
   referred_tribunal: [],
   closed_recovered: [],
+};
+
+/** R02 + R21 · Fix 2: each route leads to exactly one status. */
+type RouteName = (typeof ROUTES)[number];
+export const ROUTE_TARGET_STATUS: Record<RouteName, Status> = {
+  '53_4_a': 'rejected_no_substance',
+  '53_4_b': 'referred_tribunal',
+  '53_4_cd': 'awaiting_advocate',
+  '53_4_e': 'advised_to_court',
+  '53_5_ihadr': 'ihadr',
+  out_of_scope_other_body: 'redirected_out_of_scope',
+  redirect_not_advocate: 'redirected_out_of_scope',
+};
+
+/** R02 + R21 · Fix 2: the statuses each route may be chosen from. Every pair is also in TRANSITIONS (T-R02-7). */
+export const ROUTE_ALLOWED_FROM: Record<RouteName, readonly Status[]> = {
+  '53_4_a': ['preliminary_enquiry', 'investigation'],
+  '53_4_b': ['preliminary_enquiry', 'ledger_review', 'investigation'],
+  '53_4_cd': ['preliminary_enquiry'],
+  '53_4_e': ['preliminary_enquiry', 'investigation'],
+  '53_5_ihadr': ['preliminary_enquiry', 'ledger_review'],
+  out_of_scope_other_body: ['received', 'preliminary_enquiry'],
+  redirect_not_advocate: ['received', 'preliminary_enquiry'],
 };

@@ -3,11 +3,12 @@ import fc from 'fast-check';
 import {
   COMPENSATION_CAP_CENTS, FEE_NOTE_DAYS, DEFAULT_ADVOCATE_RESPONSE_DAYS, SATURDAY_IS_EXCLUDED,
   CASE_STATUSES, TERMINAL_STATUSES, TRANSITIONS, ROUTES, ROUTES_NEEDING_REASON,
-  TRIBUNAL_COMPENSATION_CAP_CENTS, TRIBUNAL_FINE_CAP_CENTS,
+  TRIBUNAL_COMPENSATION_CAP_CENTS, TRIBUNAL_FINE_CAP_CENTS, ROUTE_TARGET_STATUS, ROUTE_ALLOWED_FROM,
 } from './constants';
 import {
   ledgerTotals, checkSurrenderOrder, checkCompensation, feeNoteDeadline, screenRespondent,
   validateRouteDecision, suggestIhadr, clientAccountHint, isAllowedTransition,
+  netHeldCents, statusForRoute, deadlineExpiresAt, isOverdue,
 } from './index';
 import type { LedgerLine, LineStatus, RespondentType, Route } from './types';
 
@@ -383,5 +384,108 @@ describe('R21 isAllowedTransition', () => {
       expect(isAllowedTransition(from, to)).toBe(TRANSITIONS[from].includes(to));
       if (to === 'received') expect(isAllowedTransition(from, to)).toBe(false);
     }
+  });
+});
+
+// ---------- Fix 1: partial admission and money trail (R07) ----------
+const partly = (id: string, kes: number, admittedKes: number): LedgerLine =>
+  ({ id, amountCents: KES(kes), status: 'partly_admitted', admittedCents: KES(admittedKes) });
+const partialArb = fc.integer({ min: 2, max: 1_000_000_000 }).chain((amount) => fc.record({
+  id: fc.uuid(),
+  amountCents: fc.constant(amount),
+  status: fc.constant<LineStatus>('partly_admitted'),
+  admittedCents: fc.integer({ min: 1, max: amount - 1 }),
+}));
+const admittedPart = (l: LedgerLine) =>
+  l.status === 'admitted' ? l.amountCents : l.status === 'partly_admitted' ? (l.admittedCents ?? 0) : 0;
+
+describe('Fix 1 partial admission and money trail', () => {
+  const base = { matter: 'surrender_of_funds_or_property' as const, civilSuitFiled: false };
+
+  it('T-R07-7 one KSh 850,000 line, advocate admits KSh 600,000', () => {
+    expect(checkSurrenderOrder({ ...base, lines: [partly('a', 850_000, 600_000)] }))
+      .toEqual({ allowed: true, amountCents: KES(600_000), reasons: [] });
+    const t = ledgerTotals([partly('a', 850_000, 600_000)]);
+    expect(t.admittedCents).toBe(KES(600_000));
+    expect(t.disputedCents).toBe(KES(250_000));
+    expect(t.totalCents).toBe(KES(850_000));
+  });
+  it('T-R07-8 rejects admissions that do not match the status', () => {
+    expect(() => ledgerTotals([partly('a', 100, 100)])).toThrow(RangeError);   // whole line: use 'admitted'
+    expect(() => ledgerTotals([partly('a', 100, 0)])).toThrow(RangeError);     // nothing admitted: use 'disputed'
+    expect(() => ledgerTotals([partly('a', 100, 150)])).toThrow(RangeError);   // more than claimed
+    expect(() => ledgerTotals([{ id: 'a', amountCents: KES(100), status: 'disputed', admittedCents: 1 }])).toThrow(RangeError);
+    expect(() => ledgerTotals([{ id: 'a', amountCents: KES(100), status: 'admitted', admittedCents: KES(50) }])).toThrow(RangeError);
+  });
+  it('P: undisputed = sum of admitted parts, never more than the claim', () => {
+    fc.assert(fc.property(
+      fc.array(fc.oneof(lineArb, partialArb) as fc.Arbitrary<LedgerLine>, { maxLength: 40 }),
+      (lines) => {
+        const r = checkSurrenderOrder({ ...base, lines });
+        const t = ledgerTotals(lines);
+        expect(r.amountCents).toBe(lines.reduce((s, l) => s + admittedPart(l), 0));
+        expect(r.amountCents).toBeLessThanOrEqual(t.totalCents);
+        expect(t.claimedCents + t.admittedCents + t.disputedCents + t.unansweredCents).toBe(t.totalCents);
+      },
+    ));
+  });
+  it('T-M-1 money trail: buyer pays KSh 850,000 in, KSh 20,000 stamp duty out -> KSh 830,000 held', () => {
+    expect(netHeldCents([
+      { id: 'm1', amountCents: KES(850_000), direction: 'third_party_to_advocate', occurredOn: '2026-03-02', sourceRef: 'doc:1#row:4' },
+      { id: 'm2', amountCents: KES(20_000), direction: 'advocate_to_third_party', occurredOn: '2026-03-09', sourceRef: 'doc:2#row:1' },
+    ])).toBe(KES(830_000));
+  });
+  it('T-M-2 money trail rejects zero, negative or fractional amounts', () => {
+    for (const bad of [0, -5, 1.5]) {
+      expect(() => netHeldCents([{ id: 'x', amountCents: bad, direction: 'client_to_advocate', occurredOn: '2026-01-01', sourceRef: 's' }]))
+        .toThrow(RangeError);
+    }
+  });
+});
+
+// ---------- Fix 2: which case status each route leads to (R02, R21) ----------
+describe('Fix 2 statusForRoute', () => {
+  it('T-R02-5 each route lands on its status', () => {
+    expect(statusForRoute('53_4_cd', 'preliminary_enquiry')).toBe('awaiting_advocate');
+    expect(statusForRoute('53_4_a', 'preliminary_enquiry')).toBe('rejected_no_substance');
+    expect(statusForRoute('53_4_b', 'ledger_review')).toBe('referred_tribunal');
+    expect(statusForRoute('53_4_e', 'investigation')).toBe('advised_to_court');
+    expect(statusForRoute('53_5_ihadr', 'ledger_review')).toBe('ihadr');
+    expect(statusForRoute('out_of_scope_other_body', 'received')).toBe('redirected_out_of_scope');
+  });
+  it('T-R02-6 a route chosen from the wrong status is refused', () => {
+    expect(() => statusForRoute('53_4_cd', 'ledger_review')).toThrow(RangeError);
+    expect(() => statusForRoute('53_4_a', 'order_issued')).toThrow(RangeError);
+    expect(() => statusForRoute('53_5_ihadr', 'closed_recovered')).toThrow(RangeError);
+  });
+  it('T-R02-7 every allowed route move is also an allowed status move', () => {
+    for (const route of ROUTES) {
+      expect(ROUTE_ALLOWED_FROM[route].length).toBeGreaterThan(0);
+      for (const from of ROUTE_ALLOWED_FROM[route]) {
+        expect(isAllowedTransition(from, ROUTE_TARGET_STATUS[route])).toBe(true);
+        expect(statusForRoute(route, from)).toBe(ROUTE_TARGET_STATUS[route]);
+      }
+    }
+  });
+});
+
+// ---------- Fix 4: the exact moment a deadline expires (R09) ----------
+describe('Fix 4 deadline expiry', () => {
+  it('T-R09-6 a deadline on Tue 15 Dec 2026 expires at 21:00 UTC that day (midnight in Nairobi)', () => {
+    expect(deadlineExpiresAt('2026-12-15')).toBe('2026-12-15T21:00:00.000Z');
+  });
+  it('T-R09-7 not overdue one millisecond before, overdue at the instant', () => {
+    expect(isOverdue('2026-12-15T20:59:59.999Z', '2026-12-15')).toBe(false); // 23:59:59.999 in Nairobi
+    expect(isOverdue('2026-12-15T21:00:00.000Z', '2026-12-15')).toBe(true);  // 00:00 on 16 Dec in Nairobi
+  });
+  it('T-R09-8 works across month and year ends', () => {
+    expect(deadlineExpiresAt('2026-12-31')).toBe('2026-12-31T21:00:00.000Z');
+    expect(deadlineExpiresAt('2027-02-28')).toBe('2027-02-28T21:00:00.000Z');
+  });
+  it('P: expiry is always 21:00 UTC on the deadline date', () => {
+    fc.assert(fc.property(fc.integer({ min: 0, max: 3000 }), (n) => {
+      const d = addDays(BASE, n);
+      expect(deadlineExpiresAt(d)).toBe(`${d}T21:00:00.000Z`);
+    }));
   });
 });
