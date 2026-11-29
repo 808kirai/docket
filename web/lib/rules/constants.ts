@@ -1,5 +1,6 @@
-// Source of truth: docs/legal-rules.md. Changing a value needs law-student sign-off.
-export const RULES_VERSION = '2026-11-29-draft.2';
+// Source of truth: docs/legal-rules.md. Changing a value needs legal sign-off.
+/** Always equal to the Version line of docs/legal-rules.md (tested). */
+export const RULES_VERSION = '2026-11-29-v1';
 
 /** R22 · Q6: statute text the rules follow. Shown in every order draft footer. */
 export const STATUTE_TEXT_VERSION = 's.53 as consolidated 26 Apr 2024';
@@ -17,8 +18,8 @@ export const FEE_NOTE_DAYS = 14;
 /** R09 · Cap. 2 s.57(b). Q5 still open: true gives the later deadline. Keep configurable. */
 export const SATURDAY_IS_EXCLUDED = true;
 
-/** R03 · APP DEFAULT. The Act says only "such reasonable period" set by the Commission. */
-export const DEFAULT_ADVOCATE_RESPONSE_DAYS = { days: 14, statutory: false } as const;
+/** R03 · APP DEFAULT, in working days. The Act says only "such reasonable period" set by the Commission. */
+export const DEFAULT_ADVOCATE_RESPONSE_DAYS = { days: 10, unit: 'working_days', statutory: false } as const;
 
 /** R09 · Fix 4: Kenya is UTC+3 all year (no daylight saving). */
 export const NAIROBI_UTC_OFFSET_HOURS = 3;
@@ -95,7 +96,7 @@ export const ROUTE_TARGET_STATUS: Record<RouteName, Status> = {
 export const ROUTE_ALLOWED_FROM: Record<RouteName, readonly Status[]> = {
   '53_4_a': ['preliminary_enquiry', 'investigation'],
   '53_4_b': ['preliminary_enquiry', 'ledger_review', 'investigation'],
-  '53_4_cd': ['preliminary_enquiry'],
+  '53_4_cd': ['preliminary_enquiry', 'ihadr'], // ihadr: an early reconciliation failed
   '53_4_e': ['preliminary_enquiry', 'investigation'],
   '53_5_ihadr': ['preliminary_enquiry', 'ledger_review'],
   out_of_scope_other_body: ['received', 'preliminary_enquiry'],

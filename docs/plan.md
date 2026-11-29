@@ -113,7 +113,7 @@ There are 14 modules. P0 modules must work in the demo; P1 modules should work; 
 
 ## Data model
 
-There are 21 Postgres tables in Supabase. Money is stored as integer cents (`amount_kes_cents`), never as floats. Every table has `id` (uuid), `created_at`, `created_by` and `case_id` where relevant, and is covered by row-level security.
+There are 22 Postgres tables in Supabase. Money is stored as integer cents (`amount_kes_cents`), never as floats. Every table has `id` (uuid), `created_at`, `created_by` and `case_id` where relevant, and is covered by row-level security.
 
 | Table | Key fields | Notes |
 | --- | --- | --- |
@@ -123,7 +123,7 @@ There are 21 Postgres tables in Supabase. Money is stored as integer cents (`amo
 | `verification_records` | advocate\_id, query, adapter (mock, lsk\_manual, judiciary\_manual), result, raw\_snapshot, officer\_confirmed | Keeps what was checked and when |
 | `cases` | file\_ref, tracking\_pin\_hash, status, category, complainant\_id, advocate\_id, assigned\_officer\_id, civil\_suit\_filed (bool), civil\_suit\_case\_no (null), civil\_suit\_status (pending, withdrawn, decided, unknown; null), language, channel | `file_ref` format: ACC/2026/000123 |
 | `help_forms` | case\_id, all Help Form sections as JSON, completed\_at, pdf\_doc\_id | Mirrors the official form field for field |
-| `case_events` | case\_id, from\_status, to\_status, actor\_id, reason, at | The status timeline; written only by the transition function |
+| `case_events` | case\_id, from\_status, to\_status, actor\_id, reason, route (null), rules\_version, at | The status timeline; written only by the transition function. `rules_version` records the rules a route decision was made under |
 | `documents` | case\_id, uploader\_role, type, detected\_type, confidence, storage\_path, readable (bool), sha256 | The hash detects duplicate uploads |
 | `extracted_transactions` | document\_id, receipt\_no, completed\_at, details, paid\_in, withdrawn, balance, counterparty | Raw rows parsed from M-Pesa or bank statements |
 | `money_movements` | case\_id, transaction\_id (null for manual entry), direction (client\_to\_advocate, third\_party\_to\_advocate, advocate\_to\_client, advocate\_to\_third\_party), amount\_cents (bigint, > 0), occurred\_on (date), source\_ref, entered\_by | The money trail: what moved and which way. The sign comes from the direction, never the amount |
@@ -133,9 +133,10 @@ There are 21 Postgres tables in Supabase. Money is stored as integer cents (`amo
 | `deadlines` | case\_id, kind (advocate\_response, fee\_note\_6d, instalment, reminder), due\_at, served\_at (null), status, rule\_ref | `due_at` is the expiry instant from `deadlineExpiresAt()`. `served_at` is information only. Checked by a cron job every hour |
 | `ai_suggestions` | case\_id, kind (route, checklist, summary, draft), model, prompt\_hash, redacted\_input, output\_json, citations, confidence | Stored whether or not anyone accepts it |
 | `review_decisions` | suggestion\_id, officer\_id, action (accept, edit, override), reason, final\_value | Override rate comes from here |
-| `drafts` | case\_id, kind (call\_for\_answer, fee\_note\_order, surrender\_order, compensation\_rec, referral, summary), body, version, approved\_by\_1, approved\_by\_2, status | Watermarked until two officers approve |
+| `drafts` | case\_id, kind (call\_for\_answer, fee\_note\_order, surrender\_order, compensation\_rec, referral, summary), body, version, approved\_by\_1, approved\_by\_2, rules\_version, status | Watermarked until two officers approve |
 | `settlements` | case\_id, terms, total, agreed\_at, mediator\_id | IHADR outcomes |
 | `instalments` | settlement\_id, due\_at, amount, paid\_at, proof\_doc\_id | A missed instalment reopens the case |
+| `public_holidays` | date, name, kind (fixed, substitute, gazetted), gazette\_ref (null) | Feeds `answerDeadline()` and `feeNoteDeadline()`. Includes Sunday substitute days and holidays announced in the Gazette |
 | `notifications` + `audit_log` | channel (sms, ussd, web, email), template, sent\_at, status / actor, action, entity, before, after, at | `audit_log` is append-only |
 
 **Case statuses and the allowed moves between them:**
@@ -338,7 +339,7 @@ The plan freezes features on 8 December and submits on the morning of 11 Decembe
 | Day | Goal | A | B | C | D | Exit check |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 · Mon 30 Nov | Foundations | Repo, CLAUDE.md, Supabase, Vercel, CI | `llm.ts` provider switch, redaction v1 | FastAPI doc service skeleton on HF | Help Form → schema. Legal rules table v1. | Deployed "hello" app. The schema and rules table have been reviewed by all four. |
-| 2 · Tue 1 Dec | Data and core logic | Migrations for all 21 tables, `transition_case()`, RLS | Retrieval corpus: chunk s.53, the LSK Code and the Help Form | M-Pesa PDF decrypt + parse + tests | Mock register (40). Complaint set v1 (80). Labelling guide v1. | Seed command works. Parser passes on 10 synthetic statements. |
+| 2 · Tue 1 Dec | Data and core logic | Migrations for all 22 tables, `transition_case()`, RLS | Retrieval corpus: chunk s.53, the LSK Code and the Help Form | M-Pesa PDF decrypt + parse + tests | Mock register (40). Complaint set v1 (80). Labelling guide v1. | Seed command works. Parser passes on 10 synthetic statements. |
 | 3 · Wed 2 Dec | Intake | Complainant UI, file ref + PIN, consent screen | Intake chat EN/SW filling the schema, read-back | Doc type detection, upload flow | Finish 160 complaints and their labels; the second annotator labels 30%. Define the checklist per complaint type. | One persona files a complete complaint end to end |
 | 4 · Thu 3 Dec | Ledger and verification | Ledger UI with links to source lines | Mandate assistant + citation check | Bank statement parser (1 format), checklist engine | Sign off on legal rules. Settle label disagreements and freeze the test set. 50 ledger scenarios. | The undisputed total is correct on 10 test cases |
 | 5 · Fri 4 Dec | Advocate side | Advocate magic-link portal, line-by-line response | Draft letters: call-for-answer, 6D order | Verification adapter + mock + LSK/Judiciary links | Advocate response dataset (30) | An advocate response changes the ledger and the officer view |
@@ -377,7 +378,7 @@ Give Claude Code one work package (WP) per branch, each with its own tests. A te
 | WP19 | Playwright end-to-end tests for the 3 personas | All pass on a freshly seeded database in CI | All |
 | WP20 | Rules engine: write `web/lib/rules/index.ts` against the given `constants.ts`, `types.ts` and `docs/legal-rules.md`. Add the golden runner (`legal-scenarios.test.ts`) and `web/lib/config/app-settings.ts`. Pure functions only: no database, no network, no clock (time is passed in). | `rules.test.ts` and `app-settings.test.ts` pass; the golden runner passes or skips; no test or constant was changed by the agent | WP1 |
 
-WP20 owns `web/lib/rules/` and is built right after WP2, before anything that calls a rule. WP8, WP9, WP11, WP12, WP13 and WP14 call it, so building it late would mean each of them quietly re-implements legal logic. Owner: A (full-stack lead), with D (law student) reviewing every rule function against `legal-rules.md` before merge.
+WP20 owns `web/lib/rules/` and is built right after WP2, before anything that calls a rule. WP8, WP9, WP11, WP12, WP13 and WP14 call it, so building it late would mean each of them quietly re-implements legal logic. Every rule function is checked against `legal-rules.md` before merge.
 
 **Rules for working with agents:**
 
@@ -519,7 +520,7 @@ If a test seems wrong, stop and tell me which rule ID it conflicts with.
 Step 1: show me the plan. Step 2: implement until npm test passes.
 ```
 
-CI: every PR runs `npm test`; unsigned golden scenarios are skipped, so the build stays green. Before submission, run `REQUIRE_LEGAL_SIGNOFF=true npm test` (a `release` workflow or by hand); it fails on any scenario the law student hasn't signed off.
+CI: every PR runs `npm test`; unsigned golden scenarios are skipped, so the build stays green. Before submission, run `REQUIRE_LEGAL_SIGNOFF=true npm test` (a `release` workflow or by hand); it fails on any scenario not yet signed off, or while `legal-rules.md` is marked DRAFT.
 
 To run work packages in parallel, give each its own `git worktree` and its own Claude Code session, and merge only through reviewed PRs.
 
@@ -690,7 +691,7 @@ Submit by noon on 11 December with every item below ticked; anything unticked on
 | Item | Date | What happens at the skip |
 | --- | --- | --- |
 | Mama Wanjiku's 6D order | issued T | Deadline T+14; at T+15 `isOverdue` is true |
-| Brian's notice (officer-set 14-day window) | sent T−10, due T+4 | Reminders at 50% and 90% of the window (`APP_SETTINGS`); overdue by T+15 |
+| Brian's notice (10 working days) | served T−10, due T+4 when T is a Monday | Reminders at 50% and 90% of the window (`APP_SETTINGS`); overdue by T+15 |
 | Brian's IHADR instalments | due T+25, T+40, T+55 | At T+42 instalment 2 is missed, so the case reopens |
 
 Pick T as a Monday to Friday date in the seed script, so every deadline lands on a weekday and the demo doesn't depend on the Saturday question (Q5).

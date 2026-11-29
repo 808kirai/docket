@@ -1,6 +1,6 @@
 # Legal rules — ACC Withheld-Funds CMS
 
-Status: DRAFT — not signed off. Version: 2026-11-29-draft.2
+Status: Signed off 2026-11-29. Version: 2026-11-29-v1
 Primary source: Advocates Act Cap. 16, s.53 as consolidated 26 Apr 2024
 (Kenya Law). Quotes were checked against the Rev. 2017 text; no amendment to
 s.53 since then was found (Q6). Not legal advice.
@@ -110,14 +110,27 @@ Routes a, b, e and both redirects also need a written reason
 (at least 10 characters).
 Each route leads to one status: see ROUTE_TARGET_STATUS and
 ROUTE_ALLOWED_FROM in constants.ts.
+Calling for an answer (53_4_cd) can be chosen at preliminary enquiry, or from
+IHADR when an early reconciliation fails. Either way it starts a new answer
+period (R03). Nothing in s.53 rules out asking for an answer after
+reconciliation fails, and no source says either way.
 Tests: T-R02-*
 
 ### R03 — Advocate's answer period (STATUTE s.53(4)(c) and (d))
 The answer is due within "such reasonable period as shall be specified by
 the Commission". The Act gives NO fixed number of days.
-System: the officer sets the period in each notice.
-DEFAULT_ADVOCATE_RESPONSE_DAYS = 14 is an APP DEFAULT, shown as
+System: the officer sets the period in each notice, in working days.
+Saturdays, Sundays and public holidays are skipped, and the day the notice is
+served doesn't count. answerDeadline() works out the last day, and the notice
+states it.
+DEFAULT_ADVOCATE_RESPONSE_DAYS = 10 working days is an APP DEFAULT, shown as
 "default — officer may change". Never label it statutory.
+Public holidays come from the public_holidays table, including Sunday
+substitute days and holidays announced in the Gazette. When a holiday is added
+after a notice is served, the deadline is worked out again: it can only move
+later, and the advocate is told the new date.
+This differs from the fee-note period (R09), which the Act fixes at 14 days
+from the date of the order, so R09 stays in calendar days.
 When the period expires with no answer, s.53(4)(d) says the Commission
 "shall proceed to investigate the matter". System: the case moves
 awaiting_advocate -> overdue -> escalated -> ledger_review, and the officer
@@ -255,9 +268,12 @@ tribunal referral (R02 53_4_b), a surrender order (R07) or court (53_4_e)
 may fit better. Information only.
 Tests: T-R17-*
 
-### R22 — Version footer on orders (Q6)
+### R22 — Rules version on orders and decisions (Q6)
 System: every order draft footer shows RULES_VERSION and
-STATUTE_TEXT_VERSION ("s.53 as consolidated 26 Apr 2024").
+STATUTE_TEXT_VERSION ("s.53 as consolidated 26 Apr 2024"). Every route
+decision and every order also records the RULES_VERSION it was made under.
+RULES_VERSION in constants.ts always equals the Version above (tested), and a
+release build fails while this file is marked DRAFT.
 Risk: the draft Advocates Complaints Commission Bill 2022 would replace s.53
 with a standalone Act. No sign it was enacted (Q6). Re-check before any real
 deployment.
@@ -279,9 +295,8 @@ Route moves are a subset of status moves (test T-R02-7).
 Tests: T-R21-*
 
 ## Open questions (researched 29 Nov 2026; answers and defaults below)
-Answers below come from research notes by @Runie (2026-11-29). They are not
-a law-student sign-off. Every "still open" item keeps the safe default and
-must be checked before any real deployment.
+Answers below come from research on 29 Nov 2026. Every "still open" item
+keeps the safe default and must be checked before any real deployment.
 
 Q1 Any time limit for lodging an ACC complaint?
    Answered in part. None in s.53, L.N. 213/2003 or the ACC procedure page.
@@ -349,12 +364,16 @@ Q10 Does a withdrawn or decided civil suit still block 6B?
   https://statelaw.go.ke/wp-content/uploads/2022/05/Advocates-Complaints-Commission-Draft-Bill-2022.pdf
 
 ## Changes
+- v1 (2026-11-29): signed off. R02: calling for an answer is also allowed from
+  IHADR and starts a new answer period. R03: the answer period counts working
+  days, with a default of 10. R22: every route decision and order records the
+  rules version. All 15 golden scenarios agreed.
 - draft.2, WP20 (2026-11-29): R15 now states the R15_NOT_ON_ROLL flag on the
   police/LSK redirect, that firms and their members or employees are in
   scope with no flags, and that an advocate on the Roll with an unchecked
   certificate is in scope with R15_VERIFICATION_PENDING. R17 applies
-  whenever compensation is capped, including by earlier awards. Agreed by
-  @Runie; matches golden scenarios LS-07, LS-08 and LS-15.
+  whenever compensation is capped, including by earlier awards. Matches
+  golden scenarios LS-07, LS-08 and LS-15.
 - draft.2, round 2 (2026-11-29): G2 split into legal values (here and
   constants.ts) and product settings (web/lib/config/app-settings.ts).
   R07 counts admitted parts (partly_admitted lines); money trail with four
