@@ -23,12 +23,14 @@ make setup    # git hook, web packages, docsvc virtual env
 make test     # lint, typecheck and tests for web and docsvc, plus the secret-scan check
 ```
 
-Run the apps:
+Run the apps, each in its own terminal (Ctrl+C to stop):
 
 ```
-cd web && npm run dev                                      # http://localhost:3000
-cd docsvc && .venv/Scripts/python -m uvicorn main:app      # http://localhost:8000/health (Linux/macOS: .venv/bin/python)
+make dev-web       # http://localhost:3000
+make dev-docsvc    # http://localhost:8000/health
 ```
+
+The `make` commands work in any shell. Windows PowerShell 5.1 doesn't support `&&`, so when typing commands yourself there, put them on separate lines.
 
 Copy `.env.example` to `web/.env.local` and fill in your own keys. Never commit real values.
 

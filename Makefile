@@ -10,7 +10,7 @@ else
   VENV_PY := .venv/bin/python
 endif
 
-.PHONY: setup test test-web test-docsvc test-secrets seed eval e2e
+.PHONY: setup test test-web test-docsvc test-secrets dev-web dev-docsvc seed eval e2e
 
 ## One-time setup: git hook, web packages, Python virtual env for docsvc.
 setup:
@@ -33,6 +33,13 @@ test-docsvc:
 
 test-secrets:
 	$(PYTHON) scripts/check_secret_scan.py
+
+## Run the apps locally. Ctrl+C to stop.
+dev-web:
+	cd web && npm run dev
+
+dev-docsvc:
+	cd docsvc && "$(VENV_PY)" -m uvicorn main:app --reload
 
 seed:
 	@echo make seed is not built yet: WP2 adds the seed script, see issue 2 && exit 1
