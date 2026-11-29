@@ -1,7 +1,22 @@
 {
   "app.title": "ACC Withheld-Funds Case Management",
   "app.description": "Report an advocate who is holding your money, and follow your case.",
-  "banner.syntheticData": "Synthetic data only. This is a hackathon prototype, not an official service of the Advocates Complaints Commission.",
-  "home.heading": "Welcome",
-  "home.intro": "This prototype will let you report an advocate who is holding your money, and follow your case by web, USSD or SMS."
+  "app.shortName": "Withheld funds complaints",
+  "lang.label": "Language",
+  "lang.name.en": "English",
+  "lang.name.sw": "Kiswahili",
+  "banner.syntheticData": "Synthetic data only. Every name, case and amount here is made up.",
+  "home.title": "Report an advocate who is holding your money",
+  "home.lead": "File a complaint, show where the money went, and follow each step until it is resolved.",
+  "home.stepsTitle": "How a complaint moves",
+  "home.step1.title": "You file it",
+  "home.step1.body": "Answer a few questions in English or Kiswahili. You get a file number and a PIN.",
+  "home.step2.title": "The advocate answers",
+  "home.step2.body": "They accept or dispute each payment you list, and give reasons.",
+  "home.step3.title": "An officer reviews",
+  "home.step3.body": "A Commission officer checks the money trail and decides the next step.",
+  "home.step4.title": "Order or settlement",
+  "home.step4.body": "Money the advocate accepts can be ordered returned, or both sides can agree on instalments.",
+  "home.step5.title": "You follow it",
+  "home.step5.body": "Check your case any time on the web, by USSD or by SMS."
 }
