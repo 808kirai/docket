@@ -5,6 +5,8 @@
 /* Design system: docs/design.md. Colours from acc.go.ke, look and motion from the Rahah repo,
    type in Geist. Flat fills only: no gradients, no glows. */
 
+/* Light mode only. Keeping dark: tied to a .dark class that never exists stops shadcn's
+   dark: styles from following the operating system's dark mode. */
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -53,7 +55,13 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  /* Entering and leaving (Rahah; Emil Kowalski's is near identical) */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Moving or morphing on screen (Emil Kowalski) */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  /* Sheets sliding up on phones (Emil Kowalski, from Ionic) */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  /* Modals opening, with a small spring (Rahah) */
   --ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.1);
 }
 
@@ -105,37 +113,13 @@
     0 5px 8px rgb(42 44 56 / 0.03), 0 2px 4px rgb(42 44 56 / 0.03);
 }
 
-/* Dark theme, ready for a later toggle: slate page, cyan actions (6.8:1 with slate text). */
-.dark {
-  --background: #212529;
-  --foreground: #f8f9fa;
-  --card: #2a2c38;
-  --card-foreground: #f8f9fa;
-  --popover: #2a2c38;
-  --popover-foreground: #f8f9fa;
-  --primary: #28b8dc;
-  --primary-foreground: #212529;
-  --secondary: #343a40;
-  --secondary-foreground: #f8f9fa;
-  --muted: #343a40;
-  --muted-foreground: #ced4da;
-  --accent: #343a40;
-  --accent-foreground: #f8f9fa;
-  --destructive: #dc3545;
-  --border: #495057;
-  --input: #495057;
-  --ring: #28b8dc;
-  --card-shadow: none;
-  --float-shadow: 0 0 0 1px rgb(255 255 255 / 0.06), 0 24px 54px rgb(0 0 0 / 0.42),
-    0 10px 20px rgb(0 0 0 / 0.26), 0 2px 4px rgb(0 0 0 / 0.2);
-}
-
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
   html {
     @apply font-sans;
+    color-scheme: light;
     /* Rahah: a slightly smaller size on computers */
     font-size: 93.75%;
   }
@@ -149,12 +133,13 @@
   }
 }
 
-/* Motion (Rahah): everything eases out and plays once. Motion answers what someone does;
-   the only unprompted motion is a list of real items arriving, 60ms apart. */
+/* Motion: docs/design.md. Motion answers what someone does. The only unprompted motion is a
+   one-time entrance on rare, explanatory pages, choreographed per element with `enter`:
+   each element sets --delay (shrinking gaps, never uniform), --rise and --dur. */
 @keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(var(--rise, 8px));
   }
   to {
     opacity: 1;
@@ -162,35 +147,28 @@
   }
 }
 
-@keyframes pop-in {
+@keyframes fade {
   from {
     opacity: 0;
-    transform: translateY(-4px) scale(0.97);
   }
 }
 
-@utility stagger {
-  & > * {
-    animation: fade-up 0.6s var(--ease-out) backwards;
-    animation-delay: calc(var(--i, 0) * 60ms + 40ms);
-  }
-  & > :nth-child(2) { --i: 1; }
-  & > :nth-child(3) { --i: 2; }
-  & > :nth-child(4) { --i: 3; }
-  & > :nth-child(5) { --i: 4; }
-  & > :nth-child(n + 6) { --i: 5; }
+@utility enter {
+  animation: fade-up var(--dur, 500ms) var(--ease-out) var(--delay, 0ms) both;
 }
 
-@utility pop-in {
-  animation: pop-in 0.3s var(--ease-spring);
-}
-
+/* Reduced motion means gentler, not none (Emil Kowalski): keep fades and colour changes,
+   drop movement and delays, and let a group appear together. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation: none !important;
-    transition: none !important;
+    animation-delay: 0ms !important;
+    transition-property: opacity, color, background-color, border-color, outline-color !important;
     scroll-behavior: auto !important;
+  }
+  .enter {
+    animation-name: fade !important;
+    animation-duration: 200ms !important;
   }
 }

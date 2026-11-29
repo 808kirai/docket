@@ -41,12 +41,25 @@ describe("design rules (docs/design.md)", () => {
     expect(used.length).toBeGreaterThan(0);
     for (const colour of used) expect(PALETTE.has(colour), colour).toBe(true);
   });
+  it("is light mode only: no dark theme", () => {
+    expect(globals).not.toMatch(/^\s*\.dark\s*\{/m);
+    expect(globals).not.toMatch(/prefers-color-scheme:\s*dark/);
+    expect(globals).toMatch(/color-scheme:\s*light/);
+  });
   it("sets text in Geist", () => {
     expect(globals).toMatch(/--font-sans:\s*var\(--font-geist-sans\)/);
   });
-  it("turns off all animation and transitions for reduced motion", () => {
+  it("makes reduced motion gentler: no movement or delays, fades only", () => {
     const block = globals.match(/@media \(prefers-reduced-motion: reduce\)\s*\{[\s\S]*?\n\}/)?.[0] ?? "";
-    expect(block).toMatch(/animation:\s*none !important/);
-    expect(block).toMatch(/transition:\s*none !important/);
+    expect(block).toMatch(/animation-delay:\s*0ms !important/);
+    expect(block).toMatch(/\.enter\s*\{[^}]*animation-name:\s*fade !important/);
+    const transitions = block.match(/transition-property:\s*([^;]+);/)?.[1] ?? "";
+    expect(transitions).toMatch(/opacity/);
+    expect(transitions).not.toMatch(/transform|translate|scale|all/);
+  });
+  it("never transitions all properties at once", () => {
+    for (const file of sources) {
+      expect(file.text, file.path).not.toMatch(/transition:\s*all\b|\btransition-all\b/);
+    }
   });
 });

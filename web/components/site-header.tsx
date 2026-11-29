@@ -1,25 +1,46 @@
 import Link from "next/link";
-import { t, type Lang } from "@/lib/i18n";
+import { LANGS, t, type Lang, type MessageKey } from "@/lib/i18n";
 
 const HOME_FOR: Record<Lang, string> = { en: "/", sw: "/sw" };
 
 // The ACC-style slate top bar and the synthetic-data strip every page carries (M14).
+// Top right: a two-option language switch. The current language is the filled pill;
+// the other is a link to the same page in that language.
 export function SiteHeader({ lang }: { lang: Lang }) {
-  const other: Lang = lang === "en" ? "sw" : "en";
   return (
     <>
       <header className="bg-slate text-on-slate">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-4 px-6">
           <span className="truncate font-medium">{t(lang, "app.shortName")}</span>
-          <Link
-            href={HOME_FOR[other]}
-            hrefLang={other}
-            lang={other}
-            aria-label={t(lang, "lang.switchLabel")}
-            className="shrink-0 rounded-full border border-on-slate/25 px-3.5 py-1 text-sm text-on-slate-muted transition-colors duration-150 ease-out hover:border-on-slate/60 hover:text-on-slate focus-visible:outline-cyan"
+          <nav
+            aria-label={t(lang, "lang.label")}
+            className="flex shrink-0 rounded-full border border-on-slate/25 p-0.5 text-sm"
           >
-            {t(lang, "lang.switch")}
-          </Link>
+            {LANGS.map((option) => {
+              const name = t(lang, `lang.name.${option}` as MessageKey);
+              const pill = "rounded-full px-3 py-1 transition-colors duration-150 ease-out";
+              return option === lang ? (
+                <span
+                  key={option}
+                  lang={option}
+                  aria-current="page"
+                  className={`${pill} bg-on-slate font-medium text-slate`}
+                >
+                  {name}
+                </span>
+              ) : (
+                <Link
+                  key={option}
+                  href={HOME_FOR[option]}
+                  hrefLang={option}
+                  lang={option}
+                  className={`${pill} text-on-slate-muted hover:text-on-slate focus-visible:outline-cyan`}
+                >
+                  {name}
+                </Link>
+              );
+            })}
+          </nav>
         </div>
       </header>
       <div role="note" className="border-b border-border bg-muted">

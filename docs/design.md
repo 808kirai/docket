@@ -1,6 +1,6 @@
 # Design system
 
-Docket should look like a careful public service from the Advocates Complaints Commission, not a startup landing page. It uses ACC's own colours, the flat look and motion of the Rahah repo, Emil Kowalski's published guidance on interface motion, and Geist for all text. `web/lib/design-rules.test.ts` enforces the rules marked **(tested)**.
+Docket should look like a careful public service from the Advocates Complaints Commission, not a startup landing page. It uses ACC's own colours, the flat look and motion of the Rahah repo, Emil Kowalski's design-engineering skills for motion, and Geist for all text. `web/lib/design-rules.test.ts` enforces the rules marked **(tested)**.
 
 ## Sources
 
@@ -8,7 +8,7 @@ Docket should look like a careful public service from the Advocates Complaints C
 | --- | --- |
 | [acc.go.ke](https://www.acc.go.ke) stylesheets (read 29 Nov 2026) | The palette and what each colour is for |
 | Rahah repo: README "Look and feel" and `static/style.css` | Flat fills, light theme first, 12px cards, pill buttons, layered shadows, easing curves, the 60ms list stagger, reduced motion |
-| Emil Kowalski ([emilkowal.ski](https://emilkowal.ski)) | Interface motion: ease-out, short durations, scale from 0.97 not 0, animate only transform and opacity, no motion on constant actions |
+| Emil Kowalski's skills ([github.com/emilkowalski/skills](https://github.com/emilkowalski/skills): `emil-design-eng`, `choreograph`, `ui-cheatsheet.md`) | When to animate, easing and durations, press feedback, popover origin, choreographing a group, gentler reduced motion |
 
 ## Colour
 
@@ -26,7 +26,7 @@ Flat fills only: no gradients, no glows **(tested)**. Every colour in `web/app/g
 | `muted` | `#e9ecef` | Light fills | The synthetic-data strip, hover fills |
 | `destructive` | `#dc3545` | Errors | Errors only |
 
-The dark theme (`.dark` in `globals.css`) uses slate surfaces with cyan actions. Nothing switches to it yet.
+Light mode only: there is no dark theme and no theme switch **(tested)**.
 
 ## Type
 
@@ -39,6 +39,7 @@ The dark theme (`.dark` in `globals.css`) uses slate surfaces with cyan actions.
 ## Layout
 
 - A full-width slate top bar, then the synthetic-data strip, then content in a left-aligned column up to 64rem wide.
+- The top right of the bar holds the language switch: two pills, English and Kiswahili, each written in its own language, with the current one filled white. Each page shows one language only, never a translation underneath.
 - Cards have 12px corners and a hairline edge, with a soft shadow on the pale page. Only cards you can click lift (2px) on hover.
 - Buttons are pills. The primary button is brown with white text; the rest are outlined.
 - Popups, menus and toasts float on the layered `--float-shadow` over a softly blurred page.
@@ -46,21 +47,44 @@ The dark theme (`.dark` in `globals.css`) uses slate surfaces with cyan actions.
 
 ## Motion
 
-Motion answers what someone does. The only motion nobody triggers is a list of real items arriving on first load.
+Motion answers what someone does. Before animating anything, ask how often people will see it:
+
+| How often | Decision | Docket examples |
+| --- | --- | --- |
+| Many times a day | No animation | Officer queue, ledger rows, tabs, keyboard shortcuts, the language switch |
+| Occasionally | Standard motion | Menus, dialogs, sheets, toasts |
+| Rarely, or once | A choreographed entrance is allowed | The public home page |
 
 | Moment | Motion | Values |
 | --- | --- | --- |
-| A popup, menu or toast opens | Fades in from 4px and scale 0.97, growing from the control that opened it | 0.3s, spring `cubic-bezier(0.175, 0.885, 0.32, 1.1)` (`pop-in`) |
-| It closes | Fades out, a little faster | 0.2s, ease-out |
-| On phones, a popup opens | Slides up from the bottom | 0.3s, ease-out |
-| A button is pressed | Shrinks to 0.97 | 0.15s, ease-out |
-| Hover | Colour change only | 0.15s, ease-out |
-| A list of cases, ledger lines or steps loads | Each item fades up 10px, 60ms apart, capped at the sixth | 0.6s, ease-out `cubic-bezier(0.22, 1, 0.36, 1)` (`stagger`), once |
+| A menu or popover opens | Fades in from scale 0.97, growing from its trigger (`transform-origin: var(--transform-origin)` in Base UI) | 180ms `--ease-out`; closes in 140ms |
+| A dialog opens | Fades in from scale 0.97, centred | 300ms `--ease-spring` (Rahah's small spring); closes in 200ms `--ease-out` |
+| A sheet opens on a phone | Slides up from the bottom by its own height (`translateY(100%)`) | 300ms `--ease-drawer`; closes in 200ms |
+| A button or other pressable thing is pressed | Shrinks to 0.97 | 160ms `--ease-out` |
+| Hover | Colour change only | 150ms ease |
+| Something on screen moves or morphs | Moves | 200–300ms `--ease-in-out` |
 
-- Animate only `transform` and `opacity`.
-- Never ease-in. Never scale from 0.
-- No motion on actions people repeat constantly, such as typing, switching a tab or ticking a checkbox.
-- Reduced motion turns every animation and transition off **(tested)**.
+- Interface motion stays under 300ms, except dialogs and sheets (up to 500ms) and one-time entrances.
+- Ease-out for anything entering or leaving; never ease-in. Exits are faster than entrances. Never scale from 0.
+- Animate only `transform` and `opacity`, and name the properties: never `transition: all`.
+- Menus, dialogs and toasts use CSS transitions (Base UI's `data-starting-style` and `data-ending-style`), not keyframes, so they can be interrupted.
+- After the first tooltip in a group opens, the next ones open instantly.
+
+**One-time entrances** use the `enter` utility, with each element setting its own `--delay`, `--rise` and `--dur`:
+- One entrance per container. A card that holds animated items stays still itself.
+- The lead (usually the page title) moves first and furthest. Supporting items follow with delays that shrink, never evenly spaced.
+- Nothing waits for the animation to finish: everything can be clicked as soon as it shows.
+
+The home page timeline:
+
+| Element | Role | Starts | Duration | Motion |
+| --- | --- | --- | --- | --- |
+| Headline | Lead | 0ms | 600ms | Fade and 12px rise |
+| Lead sentence | Support | 80ms | 500ms | Fade and 8px rise |
+| Steps 1 to 5 | Support | 160, 260, 345, 415, 475ms | 500ms | Fade and rise: 8px for step 1, 6px for the rest |
+| Top bar, data strip, card, section heading | Static | | | None |
+
+**Reduced motion is gentler, not none (tested).** Movement and delays go; fades and colour changes stay; a group appears together in a 200ms fade. Pressed buttons don't shrink.
 
 ## Words
 
@@ -72,4 +96,4 @@ Motion answers what someone does. The only motion nobody triggers is a list of r
 
 ## Not allowed
 
-Gradients and glows, text heavier than 600, a typeface other than Geist, identical cards stacked as decoration, fade-ins on every section, capital-letter labels above headings, buttons that lead nowhere, and copying ACC's logo or crest.
+A dark theme or theme switch, a translation stacked under the original text, gradients and glows, text heavier than 600, a typeface other than Geist, identical cards stacked as decoration, fade-ins on every section, capital-letter labels above headings, buttons that lead nowhere, and copying ACC's logo or crest.

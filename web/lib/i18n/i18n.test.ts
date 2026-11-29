@@ -4,8 +4,9 @@ import sw from './sw.json';
 import { LANGS, t, type MessageKey } from './index';
 
 const ALL = { en, sw } as const;
-// Keys whose text is genuinely the same in both languages (a brand name, say). Empty for now.
-const SAME_IN_BOTH: readonly string[] = [];
+// Keys whose text is genuinely the same in both languages. Language names in the switch are
+// written in their own language ("English", "Kiswahili"), whichever page you are on.
+const SAME_IN_BOTH: readonly string[] = ["lang.name.en", "lang.name.sw"];
 
 describe('i18n: every user-facing string exists in English and Kiswahili', () => {
   it('en.json and sw.json have exactly the same keys', () => {
