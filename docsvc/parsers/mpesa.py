@@ -28,10 +28,12 @@ from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
 import pdfplumber
+from pdfminer.psexceptions import PSException
+from pdfplumber.utils.exceptions import MalformedPDFException, PdfminerException
 from pydantic import ValidationError
 
 from parsers.common import ParseResult, StatementRow, reconcile
-from parsers.errors import LayoutNotRecognised, NoTextLayer
+from parsers.errors import LayoutNotRecognised, NotAPdf, NoTextLayer
 from parsers.money import MoneyError, parse_amount_cents, parse_cents
 from parsers.pdf import decrypt_pdf
 
@@ -70,6 +72,9 @@ _RECEIPT = re.compile(r"[A-Z0-9]{8,12}")
 _SUMMARY_AMOUNT = re.compile(r"-?[0-9,]+\.[0-9]{2}")
 _TIME_OF_DAY = re.compile(r"(?P<h>[0-9]{1,2}):(?P<mi>[0-9]{2})(?::(?P<s>[0-9]{2}))?")
 _MONEY_COLUMNS = ("paid_in", "withdrawn", "balance")
+# Cells that are read once, on the row's own line. Text in one of them on a line under the row is
+# something we cannot place, and a receipt number or an amount is evidence: never drop it.
+_ONE_LINE_CELLS = ("receipt", "status", *_MONEY_COLUMNS)
 _TIME_FORMATS = (
     re.compile(
         r"(?P<y>[0-9]{4})-(?P<mo>[0-9]{2})-(?P<d>[0-9]{2})"
@@ -230,9 +235,9 @@ def _nairobi_to_utc(day: date, hour: str, minute: str, second: str | None) -> da
         local = datetime(
             day.year, day.month, day.day, int(hour), int(minute), int(second or 0), tzinfo=NAIROBI
         )
-    except ValueError:
+        return local.astimezone(UTC)
+    except (ValueError, OverflowError):  # 31 February, 25:99, or a year too early to convert
         return None
-    return local.astimezone(UTC)
 
 
 def _parse_time(text: str) -> tuple[date, datetime | None] | None:
@@ -293,9 +298,10 @@ def _read_page_rows(lines: list[_Line], columns: list[_Column], reading: _Readin
             continue  # Not close under a row: a footer, a page number, a stray note.
 
         # A line close under a row belongs to that row. Read what we can, and stop on anything we
-        # cannot place rather than drop it: an amount or a time lost here changes the money trail.
+        # cannot place rather than drop it: an amount, a time or a receipt number lost here
+        # changes the money trail. Only Details (and a wrapped time) may continue on a second line.
         present = {name: text for name, text in cells.items() if text}
-        if any(name in present for name in _MONEY_COLUMNS):
+        if any(name in present for name in _ONE_LINE_CELLS):
             raise LayoutNotRecognised(row_no=current.row_no)
         if "time" in present and not _join_wrapped_time(current, present["time"]):
             raise LayoutNotRecognised(row_no=current.row_no)
@@ -308,28 +314,33 @@ def _read_page_rows(lines: list[_Line], columns: list[_Column], reading: _Readin
 def _read_statement(pdf_bytes: bytes) -> _Reading:
     reading = _Reading()
     columns: list[_Column] | None = None
-    with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
-        for page in pdf.pages:
-            words = [
-                _Word(w["text"], w["x0"], w["x1"], w["top"], w["bottom"])
-                for w in page.extract_words()
-            ]
-            reading.words_seen += len(words)
-            lines = _group_lines(words)
-            header = _find_header(lines)
-            if header is not None:
-                first, last, columns = header
-                reading.header_seen = True
-                if reading.rows == []:
-                    reading.preamble.extend(lines[:first])
-                data = lines[last + 1 :]
-            else:
-                data = lines
-                if columns is None:
-                    reading.preamble.extend(lines)
-                    continue
-            assert columns is not None
-            _read_page_rows(data, columns, reading)
+    try:
+        with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
+            for page in pdf.pages:
+                words = [
+                    _Word(w["text"], w["x0"], w["x1"], w["top"], w["bottom"])
+                    for w in page.extract_words()
+                ]
+                reading.words_seen += len(words)
+                lines = _group_lines(words)
+                header = _find_header(lines)
+                if header is not None:
+                    first, last, columns = header
+                    reading.header_seen = True
+                    if reading.rows == []:
+                        reading.preamble.extend(lines[:first])
+                    data = lines[last + 1 :]
+                else:
+                    data = lines
+                    if columns is None:
+                        reading.preamble.extend(lines)
+                        continue
+                assert columns is not None
+                _read_page_rows(data, columns, reading)
+    except (PdfminerException, MalformedPDFException, PSException):
+        # pikepdf opened the file, but its pages cannot be decoded (a damaged stream, say). That
+        # will not change on a retry, so it is a file we cannot read, not an internal error.
+        raise NotAPdf from None
     return reading
 
 
@@ -355,11 +366,17 @@ def _summary_totals(lines: list[_Line]) -> tuple[int, int] | None:
         if at_in is not None and at_out is not None:
             paid_in_first = at_in < at_out
         if tokens and tokens[0].startswith("total"):
-            amounts = [
-                abs(parse_cents(word.text))
-                for word in line.words
-                if _SUMMARY_AMOUNT.fullmatch(word.text)
-            ]
+            try:
+                amounts = [
+                    abs(parse_cents(word.text))
+                    for word in line.words
+                    if _SUMMARY_AMOUNT.fullmatch(word.text)
+                ]
+            except MoneyError:
+                # The summary is only a cross-check. A figure we cannot read means the totals are
+                # unknown (totals_match None), not that the statement itself cannot be read.
+                totals = None
+                continue
             if len(amounts) >= 2:
                 first, second = amounts[-2], amounts[-1]
                 totals = (first, second) if paid_in_first else (second, first)

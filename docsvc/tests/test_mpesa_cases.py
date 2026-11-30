@@ -6,9 +6,9 @@ from datetime import UTC, date, datetime
 
 import pytest
 from golden import EXPECTED_ROWS, PRINTED, SUMMARY
-from pdfmaker import blank_pdf, build_statement_pdf, text_pdf
+from pdfmaker import blank_pdf, build_statement_pdf, text_pdf, undecodable_pdf
 
-from parsers.errors import LayoutNotRecognised, NoTextLayer
+from parsers.errors import LayoutNotRecognised, NotAPdf, NoTextLayer
 from parsers.mpesa import parse_mpesa_pdf
 
 # PRINTED, newest first. Positions: 0 = row 1 ... 5 = row 6 (the oldest).
@@ -94,6 +94,50 @@ def test_an_amount_on_a_line_we_cannot_place_stops_the_parse() -> None:
     with pytest.raises(LayoutNotRecognised) as info:
         parse(PRINTED, extra_line_under_row=(B, {"withdrawn": "50.00"}))
     assert info.value.row_no == 2
+
+
+def test_a_receipt_number_that_wraps_onto_a_second_line_is_not_kept_cut_short() -> None:
+    # "ABCDEFGH" then "IJ" on the line below. Storing ABCDEFGH would store a wrong receipt number,
+    # and a receipt number is evidence, so the parse stops and names the row.
+    with pytest.raises(LayoutNotRecognised) as info:
+        parse(with_change(B, receipt="ABCDEFGH"), extra_line_under_row=(B, {"receipt": "IJ"}))
+    assert info.value.row_no == 2
+
+
+@pytest.mark.parametrize("column", ["receipt", "status"])
+def test_text_in_the_receipt_or_status_cell_under_a_row_is_never_dropped(column: str) -> None:
+    with pytest.raises(LayoutNotRecognised) as info:
+        parse(PRINTED, extra_line_under_row=(D, {column: "Completed"}))
+    assert info.value.row_no == 4
+
+
+def test_a_footer_further_below_the_last_row_is_still_ignored() -> None:
+    # The footer ("Page 1", "This statement is for information only.") sits in the receipt and
+    # status columns too, but well below the rows, so it is not part of any row.
+    assert parse(PRINTED, footer=True).rows == EXPECTED_ROWS
+
+
+# ---- things that must never end as an unexplained internal error --------------------------------
+
+
+@pytest.mark.parametrize("time", ["0001-01-01 00:00:00", "01/01/0001 02:00:00"])
+def test_a_date_so_early_that_it_cannot_be_held_stops_the_parse_and_names_the_row(
+    time: str,
+) -> None:
+    with pytest.raises(LayoutNotRecognised) as info:
+        parse(with_change(A, time=time))
+    assert info.value.row_no == 1
+
+
+def test_a_wrapped_time_on_a_date_so_early_that_it_cannot_be_held_stops_the_parse() -> None:
+    with pytest.raises(LayoutNotRecognised) as info:
+        parse(with_change(A, time="0001-01-01 00:00:00"), wrap_time=True)
+    assert info.value.row_no == 1
+
+
+def test_a_pdf_that_opens_but_whose_page_cannot_be_decoded_is_not_a_pdf_we_can_read() -> None:
+    with pytest.raises(NotAPdf):
+        parse_mpesa_pdf(undecodable_pdf(), None)
 
 
 # ---- the time of day ----------------------------------------------------------------------------
@@ -259,6 +303,23 @@ def test_summary_columns_in_the_other_order_are_read_by_their_labels() -> None:
     result = parse(PRINTED, summary=("320,105.00", "855,000.00"), summary_in_first=False)
 
     assert result.totals_match is True
+
+
+@pytest.mark.parametrize(
+    "figure",
+    # bad grouping, bad grouping, no digits, too big to hold
+    ["12,34.00", "1,2345.00", ",,,.00", "99,999,999,999,999,999.00"],
+)
+def test_a_summary_figure_we_cannot_read_leaves_totals_unknown_and_the_rows_still_parse(
+    figure: str,
+) -> None:
+    # The summary is only a cross-check. A garbled one must not take the statement down with it.
+    for summary in ((figure, "320,105.00"), ("855,000.00", figure)):
+        result = parse(PRINTED, summary=summary)
+
+        assert result.totals_match is None
+        assert result.rows == EXPECTED_ROWS
+        assert result.reconciled is True
 
 
 def test_summary_totals_are_checked_against_completed_rows_only() -> None:
