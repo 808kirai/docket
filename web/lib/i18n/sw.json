@@ -19,13 +19,13 @@
   "home.step4.body": "Pesa ambazo wakili anakubali zinaweza kuamriwa zirudishwe, au pande zote mbili zikubaliane kulipa kwa awamu.",
   "home.step5.title": "Unafuatilia",
   "home.step5.body": "Angalia kesi yako wakati wowote mtandaoni, kwa USSD au kwa SMS.",
-  "statement.error.password_needed": "Taarifa hii ina nenosiri. Weka nenosiri ili kuendelea.",
-  "statement.error.wrong_password": "Nenosiri hilo halikufungua taarifa. Liangalie kisha ujaribu tena.",
-  "statement.error.not_a_pdf": "Hatukuweza kusoma faili hii kama PDF. Pakia taarifa kama faili ya PDF.",
+  "statement.error.password_needed": "Taarifa hii ya miamala ina nenosiri. Weka nenosiri ili kuendelea.",
+  "statement.error.wrong_password": "Nenosiri hilo halikufungua taarifa ya miamala. Liangalie kisha ujaribu tena.",
+  "statement.error.not_a_pdf": "Hatukuweza kusoma faili hii kama PDF. Pakia taarifa ya miamala kama faili ya PDF.",
   "statement.error.file_too_large": "Faili hii ni kubwa mno. Pakia PDF ndogo zaidi.",
-  "statement.error.too_many_pages": "Taarifa hii ina kurasa nyingi mno. Pakia kipindi kifupi zaidi.",
+  "statement.error.too_many_pages": "Taarifa hii ya miamala ina kurasa nyingi mno. Pakia kipindi kifupi zaidi.",
   "statement.error.no_text_layer": "PDF hii haina maandishi tunayoweza kusoma, huenda ni picha iliyochanganuliwa. Weka miamala wewe mwenyewe badala yake.",
-  "statement.error.layout_not_recognised": "Hatukuweza kusoma miamala katika taarifa hii. Iweke wewe mwenyewe badala yake.",
-  "statement.error.parse_timeout": "Kusoma taarifa hii kumechukua muda mrefu sana, kwa hiyo tumesimamisha. Jaribu kipindi kifupi zaidi, au weka miamala wewe mwenyewe.",
-  "statement.error.internal_error": "Hitilafu imetokea wakati wa kusoma taarifa. Jaribu tena."
+  "statement.error.layout_not_recognised": "Hatukuweza kusoma taarifa hii ya miamala. Weka miamala wewe mwenyewe badala yake.",
+  "statement.error.parse_timeout": "Kusoma taarifa hii ya miamala kumechukua muda mrefu sana, kwa hiyo tumesimamisha. Jaribu kipindi kifupi zaidi, au weka miamala wewe mwenyewe.",
+  "statement.error.internal_error": "Hitilafu imetokea wakati wa kusoma taarifa ya miamala. Jaribu tena."
 }
