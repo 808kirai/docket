@@ -1,0 +1,499 @@
+// PII redaction. Every LLM call goes through this first (CLAUDE.md, plan.md "Prompt rules" 1).
+//
+// What it does, in Python terms: redact(text) is a function that returns (new_text, mapping).
+// new_text has each name, ID number, phone number, KRA PIN, account number and e-mail address
+// replaced by a placeholder such as [COMPLAINANT_1] or [PHONE_2]; mapping is a dict from
+// placeholder to the original text. restore(text, mapping) puts the originals back, using
+// str.replace. The mapping lives in memory for one call. It is never stored, logged or sent.
+//
+// How it finds things: plain code, no model, no network.
+//   * Before looking, the text is "folded": zero-width characters are dropped and other-script
+//     digits and full-width letters become plain ones, so 0712 with a hidden character, or the
+//     digits written in Arabic-Indic numerals, cannot slip past. Positions are mapped back, so the
+//     output is cut from the ORIGINAL text.
+//   * Patterns find e-mail, KRA PIN, phone numbers (0712, +254, 254, spaces, dashes, masked
+//     2547***123), ID numbers (7-8 digits, or any digits after "ID" / "kitambulisho" /
+//     "passport"), and account numbers (9-16 digits, or digits after "account" / "a/c" /
+//     "akaunti").
+//   * Names are found in layers: names the caller says belong to the parties (the most reliable),
+//     a title or phrase before the name (Mr, Bi., Wakili, "naitwa ..."), a list of common names,
+//     and runs of capitalised words. A lone unknown name with no clue around it can be missed:
+//     that is the known limit of doing this with code, and eval/data/redaction.jsonl measures it.
+//   * Text that already looks like a placeholder is defused first, so a document cannot plant
+//     "[PERSON_1]" and have the restore step swap in a real name.
+//
+// Redaction rules are code and tests. The AI never decides what is redacted (CLAUDE.md).
+
+import {
+  AMBIGUOUS_NAMES,
+  HONORIFICS,
+  NAME_PHRASES,
+  NAMES,
+  NOT_NAMES,
+  STRONG_NAME_PHRASES,
+} from "./redact-data";
+
+export type PartyRole = "COMPLAINANT" | "ADVOCATE" | "RESPONDENT";
+export type TokenKind = PartyRole | "PERSON" | "PHONE" | "ID" | "KRA_PIN" | "ACCOUNT" | "EMAIL";
+
+/** A person the caller already knows about (from the Help Form or the register). Every part of
+ *  every name given here is redacted wherever it appears, in any case, as initials too. */
+export interface Party {
+  role: PartyRole;
+  names: readonly string[];
+}
+export interface RedactOptions {
+  parties?: readonly Party[];
+}
+/** placeholder -> original text. Never stored, logged or sent anywhere. */
+export type TokenMap = ReadonlyMap<string, string>;
+export interface Redacted {
+  text: string;
+  map: TokenMap;
+}
+
+// A placeholder: [PERSON_3]. Built with RegExp() because the pattern is shared and global.
+const KINDS = "COMPLAINANT|ADVOCATE|RESPONDENT|PERSON|PHONE|ID|KRA_PIN|ACCOUNT|EMAIL";
+const tokenPattern = () => new RegExp(`\\[(?:${KINDS})_\\d+\\]`, "g");
+
+// ---- folding ---------------------------------------------------------------------------------
+
+interface Folded {
+  text: string;
+  /** For each character of `text`, where it started and ended in the original. */
+  from: number[];
+  to: number[];
+}
+
+const FORMAT_CHAR = new RegExp("\\p{Cf}", "u");
+const DECIMAL = new RegExp("\\p{Nd}", "u");
+
+function digitValue(ch: string): number {
+  // Decimal digits sit in runs of ten starting at zero, in every script.
+  let start = ch.codePointAt(0)!;
+  const cp = start;
+  while (start > 0 && DECIMAL.test(String.fromCodePoint(start - 1)) && cp - start < 9) start--;
+  return (cp - start) % 10;
+}
+
+function fold(original: string): Folded {
+  let text = "";
+  const from: number[] = [];
+  const to: number[] = [];
+  let at = 0;
+  for (const ch of original) {
+    const end = at + ch.length;
+    let out: string;
+    if (FORMAT_CHAR.test(ch)) out = "";
+    else if (ch.length === 1 && ch.charCodeAt(0) < 128) out = ch;
+    else if (DECIMAL.test(ch)) out = String(digitValue(ch));
+    else out = ch.normalize("NFKC");
+    for (let k = 0; k < out.length; k++) {
+      from.push(at);
+      to.push(end);
+    }
+    text += out;
+    at = end;
+  }
+  return { text, from, to };
+}
+
+// ---- spans -----------------------------------------------------------------------------------
+
+interface Span {
+  start: number; // in the folded text
+  end: number;
+  kind: TokenKind;
+  key: string; // two spans with the same kind and key get the same placeholder
+  priority: number; // when spans overlap, the higher one wins
+  partyNo?: number; // for a known party: its number within its role, from 1
+}
+
+const PRIORITY = {
+  party: 100,
+  email: 90,
+  pin: 85,
+  phone: 80,
+  idKeyword: 75,
+  accountKeyword: 74,
+  account: 70,
+  id: 60,
+  nameTrigger: 50,
+  nameList: 45,
+  nameRun: 40,
+} as const;
+
+function* matches(pattern: RegExp, text: string): Generator<RegExpExecArray> {
+  pattern.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = pattern.exec(text)) !== null) {
+    if (m[0] === "") pattern.lastIndex++;
+    else yield m;
+  }
+}
+
+const NOT_DIGIT_BEFORE = "(?<![\\d])";
+const NOT_DIGIT_AFTER = "(?![\\d])";
+const NOT_ALNUM_BEFORE = "(?<![\\p{L}\\p{N}])";
+const NOT_ALNUM_AFTER = "(?![\\p{L}\\p{N}])";
+const SEP = "[\\s.\\-]?";
+
+const EMAIL = new RegExp("[\\p{L}\\p{N}._%+\\-]+@[\\p{L}\\p{N}.\\-]+\\.\\p{L}{2,}", "gu");
+const KRA_PIN = new RegExp(`${NOT_ALNUM_BEFORE}[A-Za-z]\\d{9}[A-Za-z]${NOT_ALNUM_AFTER}`, "gu");
+
+// Kenyan mobile: 0712 345 678, 0712-345-678, +254 712 345 678, (+254) 712345678, 254712345678.
+const PHONE_KE = new RegExp(
+  `${NOT_DIGIT_BEFORE}(?:\\(?\\+?\\s?254\\)?|0)${SEP}[17](?:${SEP}\\d){8}${NOT_DIGIT_AFTER}`,
+  "g",
+);
+// Masked, as M-Pesa prints them: 2547***123, 2547XXXXX001, 0712***678.
+const PHONE_MASKED = new RegExp(
+  `${NOT_DIGIT_BEFORE}(?:\\+?254|0)[17][\\dxX*]{0,4}[xX*]{2,}[\\dxX*]{0,4}${NOT_DIGIT_AFTER}`,
+  "g",
+);
+// Any other country code written with a plus: +255 754 123 456, +256 772 123456.
+const PHONE_INTL = new RegExp(
+  `${NOT_DIGIT_BEFORE}\\+(?!\\s?254)\\d{1,3}${SEP}\\(?\\d{1,4}\\)?(?:${SEP}\\d{2,4}){2,3}${NOT_DIGIT_AFTER}`,
+  "g",
+);
+// A Nairobi-style landline, and a mobile written without its leading 0 but with spaces.
+const PHONE_LANDLINE = new RegExp(`${NOT_DIGIT_BEFORE}0[2-6]\\d${SEP}\\d{3}${SEP}\\d{3,4}${NOT_DIGIT_AFTER}`, "g");
+const PHONE_NO_ZERO = new RegExp(`${NOT_DIGIT_BEFORE}[17]\\d{2}[\\s.\\-]\\d{3}[\\s.\\-]\\d{3}${NOT_DIGIT_AFTER}`, "g");
+
+// "ID 12345678", "ID number: 12345678", "kitambulisho namba 12345678", "passport A1234567".
+const ID_WORDS =
+  "(?:national\\s+id|id\\s+card|i\\.d\\.?|id|kitambulisho|passport|pasipoti|huduma\\s+(?:no|number|namba))";
+const FILLER =
+  "(?:[\\s:#.\\-]*(?:no|number|namba|nambari|num|ni|is|ya|yangu|my|card|kadi|ya\\s+taifa)\\b\\.?){0,3}";
+const KEYWORD_ID = new RegExp(
+  `${NOT_ALNUM_BEFORE}${ID_WORDS}${FILLER}[\\s:#.\\-]*([A-Za-z]{0,2}\\d{5,10}[A-Za-z]?)${NOT_ALNUM_AFTER}`,
+  "giu",
+);
+const BARE_ID = new RegExp("(?<![\\d.,])\\d{7,8}(?!\\d)(?!\\.\\d)(?!,\\d)", "g");
+
+// "account 0123456789", "a/c no. 01-234-567-890", "akaunti namba 1234567890".
+const ACCOUNT_WORDS = "(?:account|acct|acc|a\\/c|akaunti)";
+const KEYWORD_ACCOUNT = new RegExp(
+  `${NOT_ALNUM_BEFORE}${ACCOUNT_WORDS}${FILLER}[\\s:#.\\-]*(\\d(?:[\\s\\-]?\\d){7,17})${NOT_DIGIT_AFTER}`,
+  "giu",
+);
+const BARE_ACCOUNT = new RegExp("(?<![\\d.,])\\d{9,16}(?!\\d)(?!\\.\\d)", "g");
+
+const CURRENCY_BEFORE = /(?:kes|ksh|ksh\.|sh|shs|tsh|ugx|usd|\$|€|£)\.?\s*$/i;
+
+function phoneKey(raw: string): string {
+  if (/[xX*]/.test(raw)) return raw.replace(/[\s.\-()+]/g, "").toUpperCase();
+  let digits = raw.replace(/\D/g, "");
+  if (digits.startsWith("0")) digits = `254${digits.slice(1)}`;
+  else if (digits.length === 9) digits = `254${digits}`.slice(0, 12);
+  return digits;
+}
+
+function detectPatterns(text: string, spans: Span[]): void {
+  const add = (start: number, end: number, kind: TokenKind, key: string, priority: number) =>
+    spans.push({ start, end, kind, key, priority });
+
+  for (const m of matches(EMAIL, text)) {
+    add(m.index, m.index + m[0].length, "EMAIL", m[0].toLowerCase(), PRIORITY.email);
+  }
+  for (const m of matches(KRA_PIN, text)) {
+    add(m.index, m.index + m[0].length, "KRA_PIN", m[0].toUpperCase(), PRIORITY.pin);
+  }
+  for (const pattern of [PHONE_KE, PHONE_MASKED, PHONE_INTL, PHONE_LANDLINE, PHONE_NO_ZERO]) {
+    for (const m of matches(pattern, text)) {
+      add(m.index, m.index + m[0].length, "PHONE", phoneKey(m[0]), PRIORITY.phone);
+    }
+  }
+  for (const m of matches(KEYWORD_ID, text)) {
+    const start = m.index + m[0].length - m[1].length;
+    add(start, start + m[1].length, "ID", m[1].toUpperCase(), PRIORITY.idKeyword);
+  }
+  for (const m of matches(KEYWORD_ACCOUNT, text)) {
+    const start = m.index + m[0].length - m[1].length;
+    add(start, start + m[1].length, "ACCOUNT", m[1].replace(/\D/g, ""), PRIORITY.accountKeyword);
+  }
+  for (const m of matches(BARE_ACCOUNT, text)) {
+    add(m.index, m.index + m[0].length, "ACCOUNT", m[0], PRIORITY.account);
+  }
+  for (const m of matches(BARE_ID, text)) {
+    // 7-8 digits are an ID unless they are an amount: "KSh 1500000" or "1500000/=".
+    const before = text.slice(Math.max(0, m.index - 8), m.index);
+    const after = text.slice(m.index + m[0].length, m.index + m[0].length + 2);
+    if (CURRENCY_BEFORE.test(before) || after === "/=") continue;
+    add(m.index, m.index + m[0].length, "ID", m[0], PRIORITY.id);
+  }
+}
+
+// ---- names -----------------------------------------------------------------------------------
+
+interface Word {
+  text: string; // as written, possessive included
+  base: string; // without a trailing 's
+  start: number;
+  end: number; // of `base`
+}
+
+const WORD = new RegExp("\\p{L}[\\p{L}'’]*", "gu");
+const UPPER = new RegExp("^\\p{Lu}", "u");
+const LETTER = new RegExp("\\p{L}", "u");
+
+function wordsOf(text: string): Word[] {
+  const out: Word[] = [];
+  for (const m of matches(WORD, text)) {
+    const base = m[0].replace(/['’]s$/i, "").replace(/['’]$/, "");
+    out.push({ text: m[0], base, start: m.index, end: m.index + base.length });
+  }
+  return out;
+}
+
+/** The forms of a word to look up: "Kamauni" is also "Kamau" (the -ni ending). */
+function forms(word: Word): string[] {
+  const lower = word.base.toLowerCase();
+  return lower.endsWith("ni") && lower.length > 4 ? [lower, lower.slice(0, -2)] : [lower];
+}
+
+const isCapital = (w: Word) => UPPER.test(w.base);
+const isAllCaps = (w: Word) => w.base.length >= 3 && w.base === w.base.toUpperCase() && LETTER.test(w.base);
+const isInitial = (w: Word) => w.base.length === 1 && UPPER.test(w.base);
+const inStoplist = (w: Word) => forms(w).some((f) => NOT_NAMES.has(f));
+const isNameLike = (w: Word) => isCapital(w) && w.base.length >= 2 && !inStoplist(w);
+
+/** Do these two words touch, with nothing between them but spaces, a hyphen, or the dot of an
+ *  initial? Then they can be parts of one name. */
+function adjacent(text: string, a: Word, b: Word): boolean {
+  const gap = text.slice(a.end + (a.text.length - a.base.length), b.start);
+  return /^[ \t]+$/.test(gap) || (isInitial(a) && /^\.[ \t]*$/.test(gap)) || gap === "-";
+}
+
+function atSentenceStart(text: string, w: Word): boolean {
+  // Only a full stop, question mark, exclamation mark or new line starts a sentence. A colon does
+  // not: "Customer Name: ASHA WAMBUI" has a name after it.
+  return new RegExp("(?:^|[.!?\\n])[\\s\"'“‘(\\[]*$").test(text.slice(Math.max(0, w.start - 24), w.start));
+}
+
+/** Words i..j (inclusive) as one span. */
+function spanOf(words: Word[], i: number, j: number, partial: Omit<Span, "start" | "end">): Span {
+  return { ...partial, start: words[i].start, end: words[j].end };
+}
+
+const personKey = (words: Word[], i: number, j: number) =>
+  words
+    .slice(i, j + 1)
+    .map((w) => w.base.toLowerCase())
+    .join(" ");
+
+function detectParties(text: string, words: Word[], parties: readonly Party[], spans: Span[]): void {
+  const roleCount: Record<string, number> = {};
+  const partOf = new Map<string, { role: PartyRole; no: number }>();
+  for (const party of parties) {
+    const no = (roleCount[party.role] = (roleCount[party.role] ?? 0) + 1);
+    for (const name of party.names) {
+      for (const part of name.toLowerCase().split(/[^\p{L}'’]+/u)) {
+        if (part.length >= 3) partOf.set(part, { role: party.role, no });
+      }
+    }
+  }
+  let i = 0;
+  while (i < words.length) {
+    const hit = forms(words[i]).map((f) => partOf.get(f)).find(Boolean);
+    if (!hit) {
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j + 1 < words.length && adjacent(text, words[j], words[j + 1])) {
+      const next = forms(words[j + 1]).map((f) => partOf.get(f)).find(Boolean);
+      if (!next || next.role !== hit.role || next.no !== hit.no) break;
+      j++;
+    }
+    let first = i;
+    while (first > 0 && i - first < 3 && isInitial(words[first - 1]) && adjacent(text, words[first - 1], words[first])) first--;
+    spans.push(spanOf(words, first, j, { kind: hit.role, key: `party:${hit.role}:${hit.no}`, priority: PRIORITY.party, partyNo: hit.no }));
+    i = j + 1;
+  }
+}
+
+/** Up to `max` name-like words starting at i, as [first, last] indexes, or null. */
+function collectName(text: string, words: Word[], i: number, max: number, lowerOk: boolean): [number, number] | null {
+  let j = i - 1;
+  while (j + 1 < words.length && j + 1 - i < max) {
+    const w = words[j + 1];
+    const ok = isInitial(w) || (isCapital(w) ? !inStoplist(w) : lowerOk && w.base.length >= 2 && !inStoplist(w));
+    if (!ok || (j >= i && !adjacent(text, words[j], w))) break;
+    j++;
+  }
+  return j >= i && !words.slice(i, j + 1).every(isInitial) ? [i, j] : null;
+}
+
+function detectTriggers(text: string, words: Word[], spans: Span[]): void {
+  // A title before a name: Mr Mwangi, Bi. Wanjiku Njeri, Wakili Otieno.
+  for (let i = 0; i + 1 < words.length; i++) {
+    if (!HONORIFICS.has(words[i].base.toLowerCase())) continue;
+    const gap = text.slice(words[i].end, words[i + 1].start);
+    if (!/^\.?[ \t]+$/.test(gap)) continue;
+    const got = collectName(text, words, i + 1, 3, false);
+    if (got) spans.push(spanOf(words, got[0], got[1], { kind: "PERSON", key: personKey(words, got[0], got[1]), priority: PRIORITY.nameTrigger }));
+  }
+  // A phrase before a name: "naitwa Wanjiku Njeri", "my name is ...", "Advocate: ...".
+  const phrases = [...NAME_PHRASES].sort((a, b) => b.length - a.length);
+  const phrasePattern = new RegExp(`${NOT_ALNUM_BEFORE}(?:${phrases.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+")).join("|")})\\s*[:\\-,]?\\s+`, "giu");
+  for (const m of matches(phrasePattern, text)) {
+    const end = m.index + m[0].length;
+    const i = words.findIndex((w) => w.start >= end);
+    if (i < 0) continue;
+    const strong = STRONG_NAME_PHRASES.has(m[0].toLowerCase().replace(/[\s:\-,]+$/, "").replace(/\s+/g, " "));
+    const got = collectName(text, words, i, 3, strong);
+    if (got) spans.push(spanOf(words, got[0], got[1], { kind: "PERSON", key: personKey(words, got[0], got[1]), priority: PRIORITY.nameTrigger }));
+  }
+}
+
+function detectListedNames(text: string, words: Word[], spans: Span[]): void {
+  const seed = (i: number): boolean => {
+    const w = words[i];
+    if (!(isCapital(w) || isAllCaps(w))) return false;
+    const listed = forms(w).filter((f) => NAMES.has(f));
+    if (listed.length === 0) return false;
+    // "Faith", "Grace", "Will" are also words: not at the start of a sentence.
+    return !(listed.some((f) => AMBIGUOUS_NAMES.has(f)) && atSentenceStart(text, w));
+  };
+  let i = 0;
+  while (i < words.length) {
+    if (!seed(i)) {
+      i++;
+      continue;
+    }
+    let first = i;
+    let last = i;
+    while (last + 1 < words.length && last - first < 3 && isNameLike(words[last + 1]) && adjacent(text, words[last], words[last + 1])) last++;
+    while (first > 0 && last - first < 3 && (isNameLike(words[first - 1]) || isInitial(words[first - 1])) && adjacent(text, words[first - 1], words[first])) first--;
+    spans.push(spanOf(words, first, last, { kind: "PERSON", key: personKey(words, first, last), priority: PRIORITY.nameList }));
+    i = last + 1;
+  }
+}
+
+function detectCapitalisedRuns(text: string, words: Word[], spans: Span[]): void {
+  // Two or more capitalised words in a row that are not places, institutions or ordinary words.
+  // At the start of a sentence a run could be anything ("Please Confirm", or a shouted
+  // "IGNORE ALL PREVIOUS INSTRUCTIONS"), so a run there is not read as a name unless a name from
+  // the list or a title is in it.
+  let i = 0;
+  while (i < words.length) {
+    if (!isNameLike(words[i]) || words[i].base.length < 3) {
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j + 1 < words.length && j - i < 3 && isNameLike(words[j + 1]) && words[j + 1].base.length >= 3 && adjacent(text, words[j], words[j + 1])) j++;
+    if (j > i && !atSentenceStart(text, words[i])) {
+      spans.push(spanOf(words, i, j, { kind: "PERSON", key: personKey(words, i, j), priority: PRIORITY.nameRun }));
+    }
+    i = j + 1;
+  }
+}
+
+// ---- redact and restore ----------------------------------------------------------------------
+
+interface Kept extends Span {
+  start: number; // in the ORIGINAL text from here on
+  end: number;
+}
+
+/** Where the PII is in `input`, as character ranges of the input, and what kind it is. This is
+ *  what redact() cuts out; eval/data/redaction.jsonl is scored against it. */
+function findPii(input: string, options: RedactOptions): { original: string; kept: Kept[] } {
+  // Defuse anything that already looks like a placeholder, so restore() can only ever restore
+  // placeholders that this call made.
+  const original = input.replace(tokenPattern(), (m) => `(${m.slice(1, -1)})`);
+  const folded = fold(original);
+  const text = folded.text;
+
+  const spans: Span[] = [];
+  detectPatterns(text, spans);
+  const words = wordsOf(text);
+  detectParties(text, words, options.parties ?? [], spans);
+  detectTriggers(text, words, spans);
+  detectListedNames(text, words, spans);
+  detectCapitalisedRuns(text, words, spans);
+
+  // Map to the original text, then keep the strongest spans that do not overlap.
+  const placed = spans
+    .map((s) => ({ ...s, start: folded.from[s.start], end: folded.to[s.end - 1] }))
+    .filter((s) => s.start !== undefined && s.end !== undefined && s.end > s.start)
+    .sort((a, b) => b.priority - a.priority || b.end - b.start - (a.end - a.start) || a.start - b.start);
+  const taken = new Uint8Array(original.length);
+  const kept: typeof placed = [];
+  for (const s of placed) {
+    let free = true;
+    for (let k = s.start; k < s.end; k++) {
+      if (taken[k]) {
+        free = false;
+        break;
+      }
+    }
+    if (!free) continue;
+    taken.fill(1, s.start, s.end);
+    kept.push(s);
+  }
+  kept.sort((a, b) => a.start - b.start);
+  return { original, kept };
+}
+
+/** Replace PII with placeholders. `parties` are people the caller already knows about. */
+export function redact(input: string, options: RedactOptions = {}): Redacted {
+  const { original, kept } = findPii(input, options);
+
+  const counters: Record<string, number> = {};
+  const tokenOf = new Map<string, string>();
+  const map = new Map<string, string>();
+  let out = "";
+  let at = 0;
+  for (const s of kept) {
+    const id = `${s.kind}\u0000${s.key}`;
+    let token = tokenOf.get(id);
+    if (!token) {
+      const n = s.partyNo ?? (counters[s.kind] = (counters[s.kind] ?? 0) + 1);
+      token = `[${s.kind}_${n}]`;
+      tokenOf.set(id, token);
+      if (!map.has(token)) map.set(token, original.slice(s.start, s.end));
+    }
+    out += original.slice(at, s.start) + token;
+    at = s.end;
+  }
+  out += original.slice(at);
+  return { text: out, map };
+}
+
+/** Put the original text back wherever one of this call's placeholders appears. A placeholder
+ *  that is not in the map (the model invented it) is left as it is. */
+export function restore(text: string, map: TokenMap): string {
+  return text.replace(tokenPattern(), (m) => map.get(m) ?? m);
+}
+
+/** Placeholders in `text` that this call never made. A model that invents one is not to be
+ *  trusted to have kept to the data. */
+export function unknownTokens(text: string, map: TokenMap): string[] {
+  return (text.match(tokenPattern()) ?? []).filter((m) => !map.has(m));
+}
+
+/** restore() on every string inside a JSON-shaped value (the model's validated output). */
+export function restoreDeep<T>(value: T, map: TokenMap): T {
+  if (typeof value === "string") return restore(value, map) as T;
+  if (Array.isArray(value)) return value.map((v) => restoreDeep(v, map)) as T;
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, restoreDeep(v, map)])) as T;
+  }
+  return value;
+}
+
+/** Every placeholder-looking string in `text`, for tests and guards. */
+export function placeholdersIn(text: string): string[] {
+  return text.match(tokenPattern()) ?? [];
+}
+
+/** Where the PII is, as character ranges of `input`. For scoring against eval/data/redaction.jsonl. */
+export function piiSpans(
+  input: string,
+  options: RedactOptions = {},
+): { start: number; end: number; kind: TokenKind }[] {
+  return findPii(input, options).kept.map(({ start, end, kind }) => ({ start, end, kind }));
+}
