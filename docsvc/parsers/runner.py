@@ -92,6 +92,10 @@ def _load_parser(kind: str) -> Callable[[bytes, str | None], ParseResult]:
         from parsers.mpesa import parse_mpesa_pdf
 
         return parse_mpesa_pdf
+    if kind == "bank":
+        from parsers.bank import parse_bank_pdf
+
+        return parse_bank_pdf
     raise ValueError("unknown parser")
 
 

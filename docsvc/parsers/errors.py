@@ -64,6 +64,20 @@ class ParseTimeout(DocsvcError):
     http_status = 422
 
 
+class InvalidEntry(DocsvcError):
+    """A row typed by hand (manual entry) cannot be used: a bad date, amount or balance."""
+
+    code = "invalid_entry"
+    http_status = 422
+
+
+class InvalidLedgerRow(DocsvcError):
+    """A statement row cannot become a ledger row: both or neither amount, or a bad direction."""
+
+    code = "invalid_ledger_row"
+    http_status = 422
+
+
 class Unauthorized(DocsvcError):
     code = "unauthorized"
     http_status = 401
@@ -84,5 +98,7 @@ USER_FACING_CODES: tuple[str, ...] = (
     NoTextLayer.code,
     LayoutNotRecognised.code,
     ParseTimeout.code,
+    InvalidEntry.code,
+    InvalidLedgerRow.code,
     DocsvcError.code,
 )
