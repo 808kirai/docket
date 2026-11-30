@@ -190,6 +190,17 @@ def text_pdf(lines: Sequence[str]) -> bytes:
     return buffer.getvalue()
 
 
+def undecodable_pdf() -> bytes:
+    """A PDF that opens and has a page, but whose page content cannot be decoded (bad ASCII85)."""
+    out = io.BytesIO()
+    with pikepdf.open(io.BytesIO(text_pdf(["Dear Sir,"]))) as pdf:
+        pdf.pages[0].Contents.write(
+            b"\x1d\x1d this is not ascii85 \x1d~>", filter=pikepdf.Name.ASCII85Decode
+        )
+        pdf.save(out)
+    return out.getvalue()
+
+
 def encrypt(data: bytes, password: str, *, r: int = 6, owner: str | None = None) -> bytes:
     """Password-protect a PDF. R=6 is AES-256, R=4 is AES-128."""
     out = io.BytesIO()
