@@ -90,7 +90,7 @@ describe('the database agrees with the rules engine on amounts and dates', () =>
       const stored = await insert.then(() => true, () => false);
       expect(stored, JSON.stringify(line)).toBe(ok);
       if (ok) accepted += 1;
-    }), { numRuns: 500 });
+    }), { numRuns: 2000 });
     expect(accepted).toBeGreaterThan(50);
   });
 
