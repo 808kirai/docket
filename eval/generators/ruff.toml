@@ -1,0 +1,2 @@
+# Same lint rules as docsvc, so `cd docsvc && ruff check . ../eval/generators` checks both.
+extend = "../../docsvc/pyproject.toml"
