@@ -473,10 +473,16 @@ make test | make seed | make eval SUITE=<name> SPLIT=dev | make e2e
 - Run make test before saying a task is done.
 
 ## Workflow
-- One work package (WP) at a time, on its own branch. Don't touch files
-  outside its scope.
+- Each work package (WP) has its own branch. Don't touch files outside its
+  scope. WPs run side by side only when the user starts them that way, each in
+  its own git worktree; docs/plan.md "Depends on" sets the merge order.
 - Plan first: list the files you will change and the tests you will add,
-  then wait for approval.
+  then wait for approval. If the user has put one session in charge of several
+  WPs, that session may approve a plan that keeps to this file, docs/plan.md
+  and docs/legal-rules.md. It can't approve a legal-rule change, a weaker or
+  changed test, a merge, or anything a permission prompt asks about. Those go
+  to the user.
+- The user reviews and merges every PR. Sessions never merge.
 - Finish with: what changed, how to test it by hand, known gaps.
 ```
 
