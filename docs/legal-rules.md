@@ -1,6 +1,6 @@
 # Legal rules — ACC Withheld-Funds CMS
 
-Status: Signed off 2026-11-29. Version: 2026-11-29-v1
+Status: Signed off 2026-11-29; R15 clarified 2026-11-30. Version: 2026-11-30-v1.1
 Primary source: Advocates Act Cap. 16, s.53 as consolidated 26 Apr 2024
 (Kenya Law). Quotes were checked against the Rev. 2017 text; no amendment to
 s.53 since then was found (Q6). Not legal advice.
@@ -80,13 +80,15 @@ System:
   certificate is not current -> in scope + flag R15_NO_CURRENT_PC. If the
   certificate has not been checked yet -> in scope + flag
   R15_VERIFICATION_PENDING.
-- Not on the Roll BUT a member or employee of a firm of advocates -> in
-  scope (s.53(4) covers members and employees) + flag R15_NOT_ON_ROLL.
+- Recorded as type advocate, not on the Roll, but linked to a firm as a
+  member or employee -> in scope (s.53(4) covers members and employees) +
+  flag R15_NOT_ON_ROLL.
 - Not on the Roll and not linked to a firm -> flag R15_NOT_ON_ROLL and
   suggest a redirect to the National Police Service and the Law Society of
   Kenya; officer confirms.
-- The respondent is a firm of advocates, or a member or employee of one
-  (s.53(4)) -> in scope, no flags, whether or not they are on the Roll.
+- Recorded as type firm or firm_employee (s.53(4)) -> in scope, no flags,
+  whether or not they are on the Roll. This applies only to those two
+  recorded types: being linked to a firm isn't enough on its own.
 - Not verified yet -> officer review + flag R15_VERIFICATION_PENDING.
 Tests: T-R15-*
 
@@ -364,6 +366,10 @@ Q10 Does a withdrawn or decided civil suit still block 6B?
   https://statelaw.go.ke/wp-content/uploads/2022/05/Advocates-Complaints-Commission-Draft-Bill-2022.pdf
 
 ## Changes
+- v1.1 (2026-11-30): R15 wording clarified. The no-flags line applies only
+  to respondents recorded as type firm or firm_employee. The v1 text also
+  named members and employees, which contradicted the R15_NOT_ON_ROLL line.
+  No change in behaviour.
 - v1 (2026-11-29): signed off. R02: calling for an answer is also allowed from
   IHADR and starts a new answer period. R03: the answer period counts working
   days, with a default of 10. R22: every route decision and order records the

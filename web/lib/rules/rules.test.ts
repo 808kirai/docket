@@ -281,6 +281,24 @@ describe('R14/R15 screenRespondent', () => {
       expect(screenRespondent({ type, onRoll: null, linkedToFirm: true, practisingCertificateCurrent: null }).outcome).toBe('in_scope');
     }
   });
+  it('T-R15-7 recorded as firm or firm_employee: in scope with no flags, on the Roll or not', () => {
+    for (const type of ['firm', 'firm_employee'] as const) {
+      for (const onRoll of [true, false, null]) {
+        expect(screenRespondent({ type, onRoll, linkedToFirm: true, practisingCertificateCurrent: null }))
+          .toEqual({ outcome: 'in_scope', redirectTo: [], flags: [], requiresOfficerConfirmation: false });
+      }
+    }
+  });
+  it('T-R15-8 recorded as advocate and only linked to a firm: in scope, but flagged not on the Roll', () => {
+    expect(screenRespondent({ ...adv, onRoll: false, linkedToFirm: true, practisingCertificateCurrent: null }))
+      .toEqual({ outcome: 'in_scope', redirectTo: [], flags: ['R15_NOT_ON_ROLL'], requiresOfficerConfirmation: false });
+  });
+  it('P (R15): an advocate not on the Roll is always flagged, linked to a firm or not', () => {
+    fc.assert(fc.property(fc.boolean(), fc.constantFrom<boolean | null>(true, false, null), (linkedToFirm, pc) => {
+      const r = screenRespondent({ type: 'advocate', onRoll: false, linkedToFirm, practisingCertificateCurrent: pc });
+      expect(r.flags).toContain('R15_NOT_ON_ROLL');
+    }));
+  });
   it('P (R01/G1): anything not in scope needs an officer; in-scope never redirects', () => {
     fc.assert(fc.property(
       fc.record({
