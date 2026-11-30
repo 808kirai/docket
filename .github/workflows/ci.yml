@@ -42,6 +42,34 @@ jobs:
       - run: ruff check .
       - run: pytest -q
 
+  db:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: db
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust # a throwaway server, reachable only from this job
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: db/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Test on the in-process Postgres that make test uses
+        run: npm test
+      - name: Test on Postgres 17, the version Supabase runs
+        run: npm test
+        env:
+          TEST_DATABASE_URL: postgres://postgres@localhost:5432/postgres
+
   secrets:
     runs-on: ubuntu-latest
     steps:
