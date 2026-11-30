@@ -17,3 +17,4 @@ known-first-party = ["generators"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = [".", "../eval"]  # "../eval" lets tests `import generators`
+filterwarnings = ["ignore:A password was provided:UserWarning"]
