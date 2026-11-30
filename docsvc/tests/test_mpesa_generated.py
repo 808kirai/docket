@@ -105,6 +105,7 @@ def test_balances_reconcile_unless_the_statement_was_tampered_with(
     assert result.reconciled is (statement_id not in TAMPERED)
     # The first row whose balance does not follow, as printed: the tampered row or the one after.
     assert result.first_mismatch_row_no == (min(breaks) if breaks else None)
+    assert result.broken_row_nos == sorted(breaks)  # every broken link, as the truth lists them
     assert result.order == truth["print_order"]
 
 

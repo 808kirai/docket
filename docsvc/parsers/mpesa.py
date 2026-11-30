@@ -429,6 +429,7 @@ def parse_mpesa_pdf(data: bytes, password: str | None) -> ParseResult:
         order=check.order,
         reconciled=check.reconciled,
         first_mismatch_row_no=check.first_mismatch_row_no,
+        broken_row_nos=check.broken_row_nos,
         checked_links=check.checked_links,
         totals_match=totals_match,
     )

@@ -115,6 +115,7 @@ def test_a_good_statement_returns_rows_as_json(client: TestClient, statement: by
     assert body["order"] == "newest_first"
     assert body["reconciled"] is True
     assert body["first_mismatch_row_no"] is None
+    assert body["broken_row_nos"] == []
     assert body["checked_links"] == 4
     assert body["totals_match"] is True
     assert [row["row_no"] for row in body["rows"]] == [1, 2, 4, 5, 6]

@@ -50,7 +50,11 @@ class StatementRow(BaseModel):
 class Reconciliation(BaseModel):
     order: Order | None
     reconciled: bool
+    # The first inconsistent link as printed (the lowest row number in broken_row_nos). The mistake
+    # may be on that row or on its neighbour in time: one wrong balance breaks two links.
     first_mismatch_row_no: int | None
+    # Every inconsistent link, as the row number of the later row of the pair, lowest first.
+    broken_row_nos: list[int] = Field(default_factory=list)
     # How many neighbouring pairs of rows were checked. 0 means there was nothing to compare,
     # so "reconciled" says nothing.
     checked_links: int
@@ -65,7 +69,10 @@ class ParseResult(BaseModel):
     # True means "no break found", not "verified". With checked_links == 0 (a statement of one
     # row) nothing was compared, so show that row as unchecked.
     reconciled: bool
+    # The first inconsistent link as printed. The mistake may be on that row or on its neighbour.
     first_mismatch_row_no: int | None
+    # Every inconsistent link: the row number of the later row of each pair, lowest first.
+    broken_row_nos: list[int] = Field(default_factory=list)
     checked_links: int
     # Do the statement's own totals agree with the rows? None when it prints no totals.
     totals_match: bool | None
@@ -106,7 +113,9 @@ def reconcile(rows: Sequence[StatementRow]) -> Reconciliation:
 
     Statements list rows newest first or oldest first. Both directions are tried and the one with
     fewer breaks wins; a tie is settled by the dates. A break is reported as "inconsistent" with
-    the row number, never as a verdict on the document.
+    row numbers, never as a verdict on the document. One wrong balance breaks two links (into it
+    and out of it), so the report points at where the figures stop agreeing, not at which of the
+    two rows is wrong.
     """
     ordered = sorted(rows, key=lambda row: row.row_no)
     if len(ordered) < 2:
@@ -128,5 +137,6 @@ def reconcile(rows: Sequence[StatementRow]) -> Reconciliation:
         order=order,
         reconciled=not broken,
         first_mismatch_row_no=min(broken) if broken else None,
+        broken_row_nos=sorted(broken),
         checked_links=len(ordered) - 1,
     )

@@ -203,7 +203,10 @@ def test_a_wrong_balance_in_the_middle_is_flagged_with_the_row_number() -> None:
     result = parse(with_change(B, balance="542,245.00"))
 
     assert result.reconciled is False
-    assert result.first_mismatch_row_no == 1  # row 1 no longer follows from row 2
+    # Row 2 is the one that was changed, yet row 1 is named first: both links around it break, so
+    # the report says where the figures stop agreeing, not which of the two rows is wrong.
+    assert result.first_mismatch_row_no == 1
+    assert result.broken_row_nos == [1, 2]
     assert result.order == "newest_first"
 
 
@@ -212,6 +215,7 @@ def test_a_wrong_balance_on_the_oldest_row_is_flagged() -> None:
 
     assert result.reconciled is False
     assert result.first_mismatch_row_no == 5
+    assert result.broken_row_nos == [5]  # the oldest row has no neighbour after it in time
 
 
 def test_a_missing_row_shows_up_as_a_balance_that_does_not_reconcile() -> None:

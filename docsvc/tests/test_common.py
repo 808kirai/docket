@@ -94,6 +94,7 @@ def test_nothing_to_compare_is_visible_as_zero_links_checked() -> None:
         assert result.reconciled is True  # nothing broke, but nothing was checked either
         assert result.order is None
         assert result.first_mismatch_row_no is None
+        assert result.broken_row_nos == []
 
 
 def test_a_missing_balance_cannot_be_verified_so_it_counts_as_a_break() -> None:
@@ -156,6 +157,7 @@ def test_an_honest_statement_reconciles_either_way_round(start: int, steps: list
     assert forward.checked_links == backward.checked_links == len(steps) - 1
     assert forward.first_mismatch_row_no is None
     assert backward.first_mismatch_row_no is None
+    assert forward.broken_row_nos == backward.broken_row_nos == []
 
 
 @given(
@@ -191,6 +193,13 @@ def test_one_wrong_balance_is_always_found_and_named(
         expected_row_no = at if at > 0 else 1
     else:
         expected_row_no = at + 1 if at > 0 else 2
+    # One wrong balance breaks two links, so two rows are named, except at either end.
+    last = len(rows) - 1
+    if newest_first:
+        named = ([at] if at > 0 else []) + ([at + 1] if at < last else [])
+    else:
+        named = ([at + 1] if at > 0 else []) + ([at + 2] if at < last else [])
     assert result.reconciled is False
     assert result.first_mismatch_row_no == expected_row_no
+    assert result.broken_row_nos == named
     assert result.order == ("newest_first" if newest_first else "oldest_first")
