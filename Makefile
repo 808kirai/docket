@@ -10,17 +10,18 @@ else
   VENV_PY := .venv/bin/python
 endif
 
-.PHONY: setup test test-web test-docsvc test-secrets dev-web dev-docsvc seed eval e2e
+.PHONY: setup test test-web test-docsvc test-db test-secrets dev-web dev-docsvc seed migrate eval e2e
 
-## One-time setup: git hook, web packages, Python virtual env for docsvc.
+## One-time setup: git hook, web and db packages, Python virtual env for docsvc.
 setup:
 	git config core.hooksPath .githooks
 	cd web && npm ci
+	cd db && npm ci
 	cd docsvc && $(PYTHON) -m venv .venv
 	cd docsvc && "$(VENV_PY)" -m pip install -r requirements-dev.txt
 
 ## Everything CI runs. Run this before saying a task is done.
-test: test-web test-docsvc test-secrets
+test: test-web test-docsvc test-db test-secrets
 
 test-web:
 	cd web && npm run lint
@@ -30,6 +31,11 @@ test-web:
 test-docsvc:
 	cd docsvc && "$(VENV_PY)" -m ruff check .
 	cd docsvc && "$(VENV_PY)" -m pytest -q
+
+## Needs no database server: the tests start their own Postgres inside Node.
+test-db:
+	cd db && npm run typecheck
+	cd db && npm test
 
 test-secrets:
 	$(PYTHON) scripts/check_secret_scan.py
@@ -41,8 +47,13 @@ dev-web:
 dev-docsvc:
 	cd docsvc && "$(VENV_PY)" -m uvicorn main:app --reload
 
+## Wipes the hosted demo database and rebuilds it. make seed DEMO_DATE=2026-12-14 picks the demo day.
 seed:
-	@echo make seed is not built yet: WP2 adds the seed script, see issue 2 && exit 1
+	cd db && npm run seed -- $(DEMO_DATE)
+
+## Applies new migrations to the hosted demo database and keeps its data.
+migrate:
+	cd db && npm run migrate
 
 eval:
 	@echo make eval is not built yet: the eval harness is issue 21 && exit 1
