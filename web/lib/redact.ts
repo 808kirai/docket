@@ -30,6 +30,7 @@ import {
   NAME_PHRASES,
   NAMES,
   NOT_NAMES,
+  plain,
   STRONG_NAME_PHRASES,
 } from "./redact-data";
 
@@ -157,6 +158,15 @@ const PHONE_INTL = new RegExp(
   `${NOT_DIGIT_BEFORE}\\+(?!\\s?254)\\d{1,3}${SEP}\\(?\\d{1,4}\\)?(?:${SEP}\\d{2,4}){2,3}${NOT_DIGIT_AFTER}`,
   "g",
 );
+// The code in brackets: (0712) 345 678, (0712)345678, (020) 222 2222.
+const PHONE_BRACKET = new RegExp(
+  `${NOT_DIGIT_BEFORE}\\(0[17]\\d{2}\\)${SEP}\\d{3}${SEP}\\d{3}${NOT_DIGIT_AFTER}`,
+  "g",
+);
+const PHONE_BRACKET_LANDLINE = new RegExp(
+  `${NOT_DIGIT_BEFORE}\\(0[2-6]\\d\\)${SEP}\\d{3}${SEP}\\d{3,4}${NOT_DIGIT_AFTER}`,
+  "g",
+);
 // A Nairobi-style landline, and a mobile written without its leading 0 but with spaces.
 const PHONE_LANDLINE = new RegExp(`${NOT_DIGIT_BEFORE}0[2-6]\\d${SEP}\\d{3}${SEP}\\d{3,4}${NOT_DIGIT_AFTER}`, "g");
 const PHONE_NO_ZERO = new RegExp(`${NOT_DIGIT_BEFORE}[17]\\d{2}[\\s.\\-]\\d{3}[\\s.\\-]\\d{3}${NOT_DIGIT_AFTER}`, "g");
@@ -167,10 +177,13 @@ const ID_WORDS =
 const FILLER =
   "(?:[\\s:#.\\-]*(?:no|number|namba|nambari|num|ni|is|ya|yangu|my|card|kadi|ya\\s+taifa)\\b\\.?){0,3}";
 const KEYWORD_ID = new RegExp(
-  `${NOT_ALNUM_BEFORE}${ID_WORDS}${FILLER}[\\s:#.\\-]*([A-Za-z]{0,2}\\d{5,10}[A-Za-z]?)${NOT_ALNUM_AFTER}`,
+  `${NOT_ALNUM_BEFORE}${ID_WORDS}${FILLER}[\\s:#.\\-]*([A-Za-z]{0,2} ?\\d(?:[ \\-]?\\d){4,9}[A-Za-z]?)${NOT_ALNUM_AFTER}`,
   "giu",
 );
 const BARE_ID = new RegExp("(?<![\\d.,])\\d{7,8}(?!\\d)(?!\\.\\d)(?!,\\d)", "g");
+// The same ID written with spaces: 12 345 678, 1 234 567. Two groups ("12 345", "2023 2024") are
+// never taken for one: dates, years and plot numbers look like that.
+const BARE_ID_SPACED = new RegExp("(?<![\\d.,])\\d{1,2} \\d{3} \\d{3}(?!\\d)(?! \\d)(?!\\.\\d)(?!,\\d)", "g");
 
 // "account 0123456789", "a/c no. 01-234-567-890", "akaunti namba 1234567890".
 const ACCOUNT_WORDS = "(?:account|acct|acc|a\\/c|akaunti)";
@@ -181,6 +194,7 @@ const KEYWORD_ACCOUNT = new RegExp(
 const BARE_ACCOUNT = new RegExp("(?<![\\d.,])\\d{9,16}(?!\\d)(?!\\.\\d)", "g");
 
 const CURRENCY_BEFORE = /(?:kes|ksh|ksh\.|sh|shs|tsh|ugx|usd|\$|€|£)\.?\s*$/i;
+const CURRENCY_AFTER = /^(?:\/=|\s*(?:shillings|shilingi|kes|ksh|bob)\b)/i;
 
 function phoneKey(raw: string): string {
   if (/[xX*]/.test(raw)) return raw.replace(/[\s.\-()+]/g, "").toUpperCase();
@@ -200,7 +214,16 @@ function detectPatterns(text: string, spans: Span[]): void {
   for (const m of matches(KRA_PIN, text)) {
     add(m.index, m.index + m[0].length, "KRA_PIN", m[0].toUpperCase(), PRIORITY.pin);
   }
-  for (const pattern of [PHONE_KE, PHONE_MASKED, PHONE_INTL, PHONE_LANDLINE, PHONE_NO_ZERO]) {
+  const phonePatterns = [
+    PHONE_KE,
+    PHONE_BRACKET,
+    PHONE_BRACKET_LANDLINE,
+    PHONE_MASKED,
+    PHONE_INTL,
+    PHONE_LANDLINE,
+    PHONE_NO_ZERO,
+  ];
+  for (const pattern of phonePatterns) {
     for (const m of matches(pattern, text)) {
       add(m.index, m.index + m[0].length, "PHONE", phoneKey(m[0]), PRIORITY.phone);
     }
@@ -216,12 +239,14 @@ function detectPatterns(text: string, spans: Span[]): void {
   for (const m of matches(BARE_ACCOUNT, text)) {
     add(m.index, m.index + m[0].length, "ACCOUNT", m[0], PRIORITY.account);
   }
-  for (const m of matches(BARE_ID, text)) {
-    // 7-8 digits are an ID unless they are an amount: "KSh 1500000" or "1500000/=".
-    const before = text.slice(Math.max(0, m.index - 8), m.index);
-    const after = text.slice(m.index + m[0].length, m.index + m[0].length + 2);
-    if (CURRENCY_BEFORE.test(before) || after === "/=") continue;
-    add(m.index, m.index + m[0].length, "ID", m[0], PRIORITY.id);
+  for (const pattern of [BARE_ID, BARE_ID_SPACED]) {
+    for (const m of matches(pattern, text)) {
+      // 7-8 digits are an ID unless they are an amount: "KSh 1500000" or "1500000/=".
+      const before = text.slice(Math.max(0, m.index - 8), m.index);
+      const after = text.slice(m.index + m[0].length, m.index + m[0].length + 12);
+      if (CURRENCY_BEFORE.test(before) || CURRENCY_AFTER.test(after)) continue;
+      add(m.index, m.index + m[0].length, "ID", m[0].replace(/\D/g, ""), PRIORITY.id);
+    }
   }
 }
 
@@ -249,7 +274,7 @@ function wordsOf(text: string): Word[] {
 
 /** The forms of a word to look up: "Kamauni" is also "Kamau" (the -ni ending). */
 function forms(word: Word): string[] {
-  const lower = word.base.toLowerCase();
+  const lower = plain(word.base);
   return lower.endsWith("ni") && lower.length > 4 ? [lower, lower.slice(0, -2)] : [lower];
 }
 
@@ -257,7 +282,9 @@ const isCapital = (w: Word) => UPPER.test(w.base);
 const isAllCaps = (w: Word) => w.base.length >= 3 && w.base === w.base.toUpperCase() && LETTER.test(w.base);
 const isInitial = (w: Word) => w.base.length === 1 && UPPER.test(w.base);
 const inStoplist = (w: Word) => forms(w).some((f) => NOT_NAMES.has(f));
-const isNameLike = (w: Word) => isCapital(w) && w.base.length >= 2 && !inStoplist(w);
+// A title ("Mr", "Bi", "Wakili") is not part of a name: the name starts after it.
+const isTitle = (w: Word) => HONORIFICS.has(plain(w.base));
+const isNameLike = (w: Word) => isCapital(w) && w.base.length >= 2 && !inStoplist(w) && !isTitle(w);
 
 /** Do these two words touch, with nothing between them but spaces, a hyphen, or the dot of an
  *  initial? Then they can be parts of one name. */
@@ -348,15 +375,31 @@ function detectTriggers(text: string, words: Word[], spans: Span[]): void {
   }
 }
 
+/** Is this word a name from the list, written in lower case, that is not also an ordinary word?
+ *  People type "wanjiru alinipigia" on a phone, so a listed name counts in any case, unless it is
+ *  one of the exceptions (AMBIGUOUS_NAMES: "baraka", "faith"...) or a very short word. */
+function isLowerListedName(w: Word): boolean {
+  const listed = forms(w).filter((f) => NAMES.has(f));
+  return (
+    listed.length > 0 &&
+    w.base.length >= 4 &&
+    !listed.some((f) => AMBIGUOUS_NAMES.has(f) || NOT_NAMES.has(f))
+  );
+}
+
 function detectListedNames(text: string, words: Word[], spans: Span[]): void {
   const seed = (i: number): boolean => {
     const w = words[i];
-    if (!(isCapital(w) || isAllCaps(w))) return false;
+    if (!(isCapital(w) || isAllCaps(w))) return isLowerListedName(w);
     const listed = forms(w).filter((f) => NAMES.has(f));
     if (listed.length === 0) return false;
-    // "Faith", "Grace", "Will" are also words: not at the start of a sentence.
-    return !(listed.some((f) => AMBIGUOUS_NAMES.has(f)) && atSentenceStart(text, w));
+    // "Faith", "Grace", "Will", "Juma" are also words: as a name only away from the start of a
+    // sentence, where a capital letter says nothing.
+    const ordinary = listed.some((f) => AMBIGUOUS_NAMES.has(f) || NOT_NAMES.has(f));
+    return !(ordinary && atSentenceStart(text, w));
   };
+  // A neighbour that can be part of the same name: a capitalised word, or another listed name.
+  const nameish = (w: Word) => isNameLike(w) || (!isCapital(w) && isLowerListedName(w));
   let i = 0;
   while (i < words.length) {
     if (!seed(i)) {
@@ -365,18 +408,18 @@ function detectListedNames(text: string, words: Word[], spans: Span[]): void {
     }
     let first = i;
     let last = i;
-    while (last + 1 < words.length && last - first < 3 && isNameLike(words[last + 1]) && adjacent(text, words[last], words[last + 1])) last++;
-    while (first > 0 && last - first < 3 && (isNameLike(words[first - 1]) || isInitial(words[first - 1])) && adjacent(text, words[first - 1], words[first])) first--;
+    while (last + 1 < words.length && last - first < 3 && nameish(words[last + 1]) && adjacent(text, words[last], words[last + 1])) last++;
+    while (first > 0 && last - first < 3 && (nameish(words[first - 1]) || isInitial(words[first - 1])) && adjacent(text, words[first - 1], words[first])) first--;
     spans.push(spanOf(words, first, last, { kind: "PERSON", key: personKey(words, first, last), priority: PRIORITY.nameList }));
     i = last + 1;
   }
 }
 
 function detectCapitalisedRuns(text: string, words: Word[], spans: Span[]): void {
-  // Two or more capitalised words in a row that are not places, institutions or ordinary words.
-  // At the start of a sentence a run could be anything ("Please Confirm", or a shouted
-  // "IGNORE ALL PREVIOUS INSTRUCTIONS"), so a run there is not read as a name unless a name from
-  // the list or a title is in it.
+  // Two or more capitalised words in a row that are not places, institutions or ordinary words
+  // (NOT_NAMES), wherever they stand, the start of a sentence included: a name is a name there too.
+  // A run of ordinary words that starts a sentence ("Please Confirm", "Good Morning", a shouted
+  // "IGNORE ALL PREVIOUS INSTRUCTIONS", "Law Society") survives because its words are in NOT_NAMES.
   let i = 0;
   while (i < words.length) {
     if (!isNameLike(words[i]) || words[i].base.length < 3) {
@@ -385,7 +428,7 @@ function detectCapitalisedRuns(text: string, words: Word[], spans: Span[]): void
     }
     let j = i;
     while (j + 1 < words.length && j - i < 3 && isNameLike(words[j + 1]) && words[j + 1].base.length >= 3 && adjacent(text, words[j], words[j + 1])) j++;
-    if (j > i && !atSentenceStart(text, words[i])) {
+    if (j > i) {
       spans.push(spanOf(words, i, j, { kind: "PERSON", key: personKey(words, i, j), priority: PRIORITY.nameRun }));
     }
     i = j + 1;
