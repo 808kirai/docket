@@ -1,2 +1,9 @@
 fastapi==0.165.0
 uvicorn[standard]==0.55.0
+pikepdf==10.18.3
+pdfplumber==0.11.11
+# pdfplumber pulls this in. Pinned so we never fall back below 20251230, which fixes
+# CVE-2025-64512 and CVE-2025-70559 (code execution through crafted PDFs).
+pdfminer.six==20260107
+python-multipart==0.0.34
+tzdata==2026.6
