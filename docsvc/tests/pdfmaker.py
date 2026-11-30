@@ -69,14 +69,25 @@ def build_statement_pdf(
     summary_in_first: bool = True,
     rows_per_page: int | None = None,
     extra_line_under_row: tuple[int, dict[str, str]] | None = None,
+    header_align: str = "left",  # "left", or "centre": headers centred over their columns
+    rules: str | None = None,  # None, or the ruled grid as "lines", "rects" or "cells"
+    widths: dict[str, float] | None = None,  # column widths, instead of WIDTHS
+    left: float = LEFT,
+    total_label: str = "TOTAL:",
+    page_number_top: bool = False,
+    disclaimer: bool = False,
 ) -> bytes:
     """`rows` hold the text exactly as printed: receipt, time, details, status, paid_in,
     withdrawn, balance. A column missing from `column_order` is simply not printed."""
+    wide = {**WIDTHS, **(widths or {})}
     x_of: dict[str, float] = {}
-    x = LEFT
+    x = left
     for name in column_order:
         x_of[name] = x
-        x += WIDTHS[name]
+        x += wide[name]
+    right = x
+    table_top = 0.0
+    last_bottom = 0.0
 
     buffer = io.BytesIO()
     pdf = canvas.Canvas(buffer, pagesize=(PAGE_W, PAGE_H))
@@ -86,24 +97,32 @@ def build_statement_pdf(
     def text(at_x: float, at_y: float, value: str) -> None:
         pdf.drawString(at_x, at_y, value)
 
+    def head(name: str, at_y: float, label: str) -> None:
+        if header_align == "centre":
+            pdf.drawCentredString(x_of[name] + wide[name] / 2, at_y, label)
+        else:
+            text(x_of[name] + 3, at_y, label)
+
     def header(y: float) -> float:
+        nonlocal table_top
+        table_top = y + SIZE + 2
         for name in column_order:
             label = HEADERS[name]
             if wrap_headers is None:
-                text(x_of[name] + 3, y, label)
+                head(name, y, label)
                 continue
             first, _, second = label.partition(" ")  # "Transaction" over "Status"
             if second:
-                text(x_of[name] + 3, y, first)
-                text(x_of[name] + 3, y - LEADING, second)
+                head(name, y, first)
+                head(name, y - LEADING, second)
             else:  # a one-word header sits on the top line or the bottom line
-                text(x_of[name] + 3, y if wrap_headers == "top" else y - LEADING, first)
+                head(name, y if wrap_headers == "top" else y - LEADING, first)
         lines = 1 if wrap_headers is None else 2
         return y - lines * LEADING - ROW_GAP
 
     def cell(name: str, x0: float, y: float, value: str) -> None:
         if name in NUMBER_COLUMNS and numbers == "right":
-            pdf.drawRightString(x0 + WIDTHS[name] - 3, y, value)
+            pdf.drawRightString(x0 + wide[name] - 3, y, value)
         else:
             text(x0 + 3, y, value)
 
@@ -111,6 +130,8 @@ def build_statement_pdf(
         nonlocal page_no
         page_no += 1
         pdf.setFont(FONT, SIZE)
+        if page_number_top:
+            text(PAGE_W - 70, 825, f"Page {page_no}")
         if first:
             text(LEFT, 800, "MPESA FULL STATEMENT")
             text(LEFT, 790, "Customer Name: ASHA WAMBUI KAMAU")
@@ -124,7 +145,7 @@ def build_statement_pdf(
                 text(LEFT, 736, "Send Money")
                 text(300, 736, "0.00")
                 text(400, 736, "1.00")
-                text(LEFT, 724, "TOTAL:")
+                text(LEFT, 724, total_label)
                 text(300, 724, summary[0])
                 text(400, 724, summary[1])
             text(LEFT, 712, "DETAILED STATEMENT")
@@ -133,10 +154,21 @@ def build_statement_pdf(
             y = header(y)
         return y
 
+    def grid(top: float, bottom: float) -> None:
+        """The ruled lines of the table on this page: a line between every pair of columns and
+        under every row. Drawn as lines, as thin filled rectangles, or (cells) with the rows."""
+        if rules not in ("lines", "rects") or bottom >= top:
+            return
+        for x_line in [*x_of.values(), right]:
+            if rules == "lines":
+                pdf.line(x_line, top, x_line, bottom)
+            else:
+                pdf.rect(x_line - 0.25, bottom, 0.5, top - bottom, stroke=0, fill=1)
+
     y = new_page(first=True)
     on_page = 0
     for index, row in enumerate(rows):
-        details = _wrap(row.get("details", ""), WIDTHS["details"]) if "details" in x_of else [""]
+        details = _wrap(row.get("details", ""), wide["details"]) if "details" in x_of else [""]
         time_lines = row.get("time", "").split(" ", 1) if wrap_time else [row.get("time", "")]
         extra = {}
         if extra_line_under_row is not None and extra_line_under_row[0] == index:
@@ -144,6 +176,7 @@ def build_statement_pdf(
         height = max(len(details), len(time_lines)) + (1 if extra else 0)
         too_low = y - height * LEADING < BOTTOM
         if too_low or (rows_per_page is not None and on_page >= rows_per_page):
+            grid(table_top, last_bottom)
             if footer:
                 text(280, 40, f"Page {page_no}")
             pdf.showPage()
@@ -160,8 +193,16 @@ def build_statement_pdf(
                 cell(name, x_of[name], y, row[name])
         for name, value in extra.items():
             cell(name, x_of[name], y - (height - 1) * LEADING, value)
+        last_bottom = y - (height - 1) * LEADING - 2.5
+        if rules == "cells":
+            for name in column_order:  # every cell has its own border
+                pdf.rect(x_of[name], last_bottom, wide[name], y + SIZE + 1.5 - last_bottom)
         y -= height * LEADING + ROW_GAP
         on_page += 1
+    grid(table_top, last_bottom)
+    if disclaimer:  # a full-width paragraph under the table, as printed statements have
+        text(left, y - 16, "Disclaimer: This statement is a record of the transactions on the")
+        text(left, y - 25, "account named above and is issued for information only.")
     if footer:
         text(280, 40, f"Page {page_no}")
         text(LEFT, 28, "This statement is for information only.")
