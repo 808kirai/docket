@@ -117,27 +117,27 @@ There are 22 Postgres tables in Supabase. Money is stored as integer cents (`amo
 
 | Table | Key fields | Notes |
 | --- | --- | --- |
-| `users` | role (complainant, officer, senior\_officer, commissioner, advocate, admin), phone, preferred\_language | Advocates log in by magic link only |
-| `complainants` | name, id\_number (encrypted), phone, county, language, acting\_for\_other, authorisation\_doc\_id | Lets the system redact real PII before LLM calls |
-| `advocates` | full\_name, admission\_no, firm, practising\_status, verification\_source, verified\_by\_officer\_id, verified\_at | Seeded from the mock register |
+| `users` | role (complainant, officer, senior\_officer, commissioner, advocate, admin), full\_name, phone, preferred\_language | Advocates log in by magic link only |
+| `complainants` | user\_id (null), name, id\_number (encrypted), phone, county, language, acting\_for\_other, authorisation\_doc\_id | Lets the system redact real PII before LLM calls |
+| `advocates` | user\_id (null), full\_name, admission\_no, firm, on\_roll (null), practising\_status (active, inactive, unknown), verification\_source, verified\_by\_officer\_id, verified\_at | Seeded from the mock register |
 | `verification_records` | advocate\_id, query, adapter (mock, lsk\_manual, judiciary\_manual), result, raw\_snapshot, officer\_confirmed | Keeps what was checked and when |
-| `cases` | file\_ref, tracking\_pin\_hash, status, category, complainant\_id, advocate\_id, assigned\_officer\_id, civil\_suit\_filed (bool), civil\_suit\_case\_no (null), civil\_suit\_status (pending, withdrawn, decided, unknown; null), language, channel | `file_ref` format: ACC/2026/000123 |
+| `cases` | file\_ref, tracking\_pin\_hash, status, category, complainant\_id, advocate\_id, assigned\_officer\_id, respondent\_type, respondent\_name, respondent\_linked\_to\_firm, events\_date, civil\_suit\_filed (bool; null until asked), civil\_suit\_case\_no (null), civil\_suit\_status (pending, withdrawn, decided, unknown; null), language, channel | `file_ref` format: ACC/2026/000123 |
 | `help_forms` | case\_id, all Help Form sections as JSON, completed\_at, pdf\_doc\_id | Mirrors the official form field for field |
-| `case_events` | case\_id, from\_status, to\_status, actor\_id, reason, route (null), rules\_version, at | The status timeline; written only by the transition function. `rules_version` records the rules a route decision was made under |
+| `case_events` | case\_id, from\_status, to\_status, actor\_type, actor\_id, reason, route (null), rules\_version, at | The status timeline; written only by the transition function. `rules_version` records the rules a route decision was made under |
 | `documents` | case\_id, uploader\_role, type, detected\_type, confidence, storage\_path, readable (bool), sha256 | The hash detects duplicate uploads |
-| `extracted_transactions` | document\_id, receipt\_no, completed\_at, details, paid\_in, withdrawn, balance, counterparty | Raw rows parsed from M-Pesa or bank statements |
+| `extracted_transactions` | case\_id, document\_id, row\_no, receipt\_no, occurred\_on (Nairobi date), completed\_at (null when the statement has no time), details, paid\_in, withdrawn, balance, counterparty | Raw rows parsed from M-Pesa or bank statements |
 | `money_movements` | case\_id, transaction\_id (null for manual entry), direction (client\_to\_advocate, third\_party\_to\_advocate, advocate\_to\_client, advocate\_to\_third\_party), amount\_cents (bigint, > 0), occurred\_on (date), source\_ref, entered\_by | The money trail: what moved and which way. The sign comes from the direction, never the amount |
 | `ledger_lines` | case\_id, transaction\_id (nullable), description, amount, status (claimed, admitted, partly\_admitted, disputed, unanswered), admitted\_cents (null), not\_admitted\_reason (fees\_claimed, already\_paid\_to\_client, paid\_to\_third\_party, never\_received, other; null), source\_ref | The claim lines of the two-sided ledger; only these feed s.53(6B). Check constraints follow the `LedgerLine` rules in web/lib/rules/types.ts |
 | `advocate_responses` | case\_id, advocate\_id, submitted\_at, late (bool), statement, documents | One per round of correspondence |
-| `response_lines` | response\_id, ledger\_line\_id, position (admit, admit\_part, dispute), admitted\_cents, reason\_code, reason (free text), evidence\_doc\_id | Line-by-line answers |
-| `deadlines` | case\_id, kind (advocate\_response, fee\_note\_6d, instalment, reminder), due\_at, served\_at (null), status, rule\_ref | `due_at` is the expiry instant from `deadlineExpiresAt()`. `served_at` is information only. Checked by a cron job every hour |
+| `response_lines` | case\_id, response\_id, ledger\_line\_id, position (admit, admit\_part, dispute), admitted\_cents, reason\_code, reason (free text), evidence\_doc\_id | Line-by-line answers |
+| `deadlines` | case\_id, kind (advocate\_response, fee\_note\_6d, instalment, reminder), starts\_on, working\_days, last\_day, due\_at, served\_at (null), status, rule\_ref | `due_at` is the expiry instant from `deadlineExpiresAt()`. `served_at` is information only. Checked by a cron job every hour |
 | `ai_suggestions` | case\_id, kind (route, checklist, summary, draft), model, prompt\_hash, redacted\_input, output\_json, citations, confidence | Stored whether or not anyone accepts it |
 | `review_decisions` | suggestion\_id, officer\_id, action (accept, edit, override), reason, final\_value | Override rate comes from here |
 | `drafts` | case\_id, kind (call\_for\_answer, fee\_note\_order, surrender\_order, compensation\_rec, referral, summary), body, version, approved\_by\_1, approved\_by\_2, rules\_version, status | Watermarked until two officers approve |
 | `settlements` | case\_id, terms, total, agreed\_at, mediator\_id | IHADR outcomes |
 | `instalments` | settlement\_id, due\_at, amount, paid\_at, proof\_doc\_id | A missed instalment reopens the case |
 | `public_holidays` | date, name, kind (fixed, substitute, gazetted), gazette\_ref (null) | Feeds `answerDeadline()` and `feeNoteDeadline()`. Includes Sunday substitute days and holidays announced in the Gazette |
-| `notifications` + `audit_log` | channel (sms, ussd, web, email), template, sent\_at, status / actor, action, entity, before, after, at | `audit_log` is append-only |
+| `notifications` + `audit_log` | recipient\_id, channel (sms, ussd, web, email), template, sent\_at, status / actor, action, entity, before, after, at | `audit_log` is append-only |
 
 **Case statuses and the allowed moves between them:**
 
@@ -157,7 +157,7 @@ There are 22 Postgres tables in Supabase. Money is stored as integer cents (`amo
 
 The source of truth is `TRANSITIONS` in web/lib/rules/constants.ts; this table mirrors it. Which status each route leads to is in `ROUTE_TARGET_STATUS` and `ROUTE_ALLOWED_FROM` there.
 
-The database enforces these moves in a single `transition_case()` function. Any other move is refused. The final statuses `rejected_no_substance`, `advised_to_court` and `referred_tribunal` each need a named officer and a written reason.
+The database enforces these moves in a single `transition_case()` function. Any other move is refused. Officers make every move except four: the timer marks a case overdue, the advocate (or the portal for them) moves awaiting\_advocate or overdue to advocate\_responded, and the timer or an officer reopens a settlement after a missed instalment. The final statuses `rejected_no_substance`, `advised_to_court` and `referred_tribunal` each need a named officer and a written reason.
 
 ## Legal rules engine
 
@@ -570,6 +570,9 @@ Set up the accounts, the reference documents and the demo personas on Day 1. Age
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=        # server only, never in the browser
+SUPABASE_DB_HOST=                 # make seed
+SUPABASE_DB_USER=                 # make seed
+SUPABASE_DB_PASSWORD=             # make seed
 LLM_PROVIDER=gemini               # gemini | ollama | backup
 GEMINI_API_KEY=
 GEMINI_MODEL=                     # pin the exact version string
@@ -584,6 +587,7 @@ AT_USSD_CODE=
 MAGIC_LINK_SECRET=
 DEMO_MODE=true                    # turns on the demo clock and the synthetic-data banner
 DEMO_CLOCK_OFFSET_DAYS=0
+DEMO_USER_PASSWORD=               # make seed
 ```
 
 ### Demo personas (all fictional)
@@ -700,7 +704,7 @@ Submit by noon on 11 December with every item below ticked; anything unticked on
 | Brian's notice (10 working days) | served T−10, due T+4 when T is a Monday | Reminders at 50% and 90% of the window (`APP_SETTINGS`); overdue by T+15 |
 | Brian's IHADR instalments | due T+25, T+40, T+55 | At T+42 instalment 2 is missed, so the case reopens |
 
-Pick T as a Monday to Friday date in the seed script, so every deadline lands on a weekday and the demo doesn't depend on the Saturday question (Q5).
+Pick T as a Monday to Friday date in the seed script, so every deadline lands on a weekday and the demo doesn't depend on the Saturday question (Q5). Not 11 or 18 December 2026: T+14 is then a public holiday, the 6D deadline moves to T+17, and the +15 step fails. The seed refuses such dates and defaults to 10 December.
 
 **Pitch structure (about 5 minutes):**
 

@@ -2,3 +2,6 @@
 httpx2==2.16.2
 pytest==9.2.0
 ruff==0.17.6
+hypothesis==6.170.26
+reportlab==5.1.2
+pypdf==7.2.0
