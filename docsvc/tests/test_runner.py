@@ -9,6 +9,7 @@ import sys
 import threading
 import time
 
+import fake_entries as entries
 import fake_workers as fake
 import pytest
 from golden import EXPECTED_ROWS, PASSWORD, PRINTED, SUMMARY
@@ -147,6 +148,125 @@ def test_on_linux_the_child_gets_an_address_space_limit() -> None:
     answer = runner._run_in_child("mpesa", b"x", None, 20.0, fake.reports_its_memory_limit)
 
     assert int(answer) == runner.CHILD_MEMORY_LIMIT_BYTES
+
+
+# ---- READY: nothing is sent to a child before it says it has started ----------------------------
+#
+# Found after WP3 merged: on Windows, a child killed BEFORE it has taken over its end of the pipe
+# leaves the parent's send_bytes of a big upload blocked for good, and the request kept one of the
+# 2 slots forever. The parent now waits for the child's READY byte before it sends anything, and
+# the whole run (start-up, READY, send, parse) is under the one time limit.
+# These tests run the call in a thread with a join timeout, so a hang fails instead of freezing
+# the suite, and they use their own slots so a leak cannot starve the tests after them.
+
+
+@pytest.fixture
+def own_slots(monkeypatch: pytest.MonkeyPatch) -> threading.BoundedSemaphore:
+    slots = threading.BoundedSemaphore(MAX_PARALLEL_PARSES)
+    monkeypatch.setattr(runner, "_slots", slots)
+    return slots
+
+
+def run_with_a_deadline(call, wait_seconds: float = 25.0) -> BaseException | bytes:
+    """What `call()` returned or raised. A call that has not finished by the deadline fails."""
+    outcome: dict[str, object] = {}
+
+    def target() -> None:
+        try:
+            outcome["value"] = call()
+        except BaseException as exc:  # noqa: BLE001 - the test inspects whatever it was
+            outcome["error"] = exc
+
+    thread = threading.Thread(target=target, daemon=True)
+    thread.start()
+    thread.join(wait_seconds)
+    assert not thread.is_alive(), f"hung: no answer after {wait_seconds} seconds"
+    return outcome["error"] if "error" in outcome else outcome["value"]  # type: ignore[return-value]
+
+
+def test_a_child_killed_before_it_starts_does_not_leave_a_big_upload_hanging(
+    own_slots: threading.BoundedSemaphore,
+) -> None:
+    # A timeout far shorter than the child's start-up: it is killed before it has even begun.
+    result = run_with_a_deadline(
+        lambda: runner._run_in_child("mpesa", b"\0" * 5_000_000, None, 0.05, fake.sleeps_forever)
+    )
+
+    assert isinstance(result, ParseTimeout)
+    assert no_child_is_left()
+
+
+@pytest.mark.parametrize(
+    ("entry", "worker", "expected"),
+    [
+        (entries.hangs_before_ready, fake.answers_ok_after_reading, "parse_timeout"),
+        (entries.dies_before_ready, fake.answers_ok_after_reading, "internal_error"),
+        (None, fake.sleeps_forever, "parse_timeout"),  # never answers, after READY
+        (None, fake.crashes, "internal_error"),  # crashes, after READY
+    ],
+    ids=["hangs-before-ready", "dies-before-ready", "hangs-after-ready", "dies-after-ready"],
+)
+def test_a_child_that_never_answers_or_crashes_is_an_error_before_and_after_ready(
+    own_slots: threading.BoundedSemaphore,
+    monkeypatch: pytest.MonkeyPatch,
+    entry,
+    worker,
+    expected: str,
+) -> None:
+    if entry is not None:  # None: the real entry, so the child says READY before it goes wrong
+        monkeypatch.setattr(runner, "_child_entry", entry)
+    started = time.monotonic()
+
+    result = run_with_a_deadline(
+        lambda: run_isolated("mpesa", b"\0" * 5_000_000, "pw", timeout=6.0, worker=worker)
+    )
+
+    assert isinstance(result, DocsvcError)
+    assert result.code == expected
+    assert time.monotonic() - started < 20  # a dead child is noticed, not waited out
+    assert no_child_is_left()
+
+
+def test_a_slow_start_is_waited_for_and_then_the_request_and_file_arrive(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(runner, "_child_entry", entries.says_ready_late)
+
+    answer = runner._run_in_child("mpesa", b"x" * 1000, "pw", 30.0, fake.answers_ok_after_reading)
+
+    assert answer == b"ok"
+
+
+def test_the_slot_is_given_back_on_every_way_a_parse_can_fail(
+    own_slots: threading.BoundedSemaphore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    good_entry = runner._child_entry
+    failures = [
+        (good_entry, fake.sleeps_forever, 0.05),  # timed out before it started
+        (entries.hangs_before_ready, fake.sleeps_forever, 1.0),  # never says READY
+        (entries.dies_before_ready, fake.sleeps_forever, 20.0),  # crashes before READY
+        (good_entry, fake.crashes, 20.0),  # crashes after READY
+        (good_entry, fake.says_garbage, 20.0),  # answers nonsense
+    ]
+    assert len(failures) > MAX_PARALLEL_PARSES  # more failures than slots: a leak would show
+
+    for entry, worker, timeout in failures:
+        monkeypatch.setattr(runner, "_child_entry", entry)
+        result = run_with_a_deadline(
+            lambda worker=worker, timeout=timeout: run_isolated(
+                "mpesa", b"\0" * 1_000_000, None, timeout=timeout, worker=worker
+            )
+        )
+        assert isinstance(result, DocsvcError)  # an error, not a hang and not a success
+
+    monkeypatch.setattr(runner, "_child_entry", good_entry)
+    good = run_with_a_deadline(
+        lambda: runner._run_in_child("mpesa", b"x", None, 30.0, fake.answers_ok_after_reading)
+    )
+    assert good == b"ok"
+    assert [own_slots.acquire(blocking=False) for _ in range(MAX_PARALLEL_PARSES)] == [True, True]
+    assert own_slots.acquire(blocking=False) is False  # and no more than the two
+    assert no_child_is_left()
 
 
 # ---- how many run at once -----------------------------------------------------------------------

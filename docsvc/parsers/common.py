@@ -78,26 +78,116 @@ class ParseResult(BaseModel):
     totals_match: bool | None
 
 
+# Rows that share a receipt number AND a completion time are one event that the statement split
+# into several lines (an overdraft transfer: the transfer, the overdraft top-up, the fee). They are
+# not printed in balance order, so inside such a group ONLY, any order whose balances add up is
+# accepted. This weakens the check slightly: a wrong figure inside a group goes unseen if the
+# figures happen to add up in some order. Links between groups, and every row outside a group,
+# stay strict. A group bigger than MAX_GROUP is not searched and stays strict too.
+MAX_GROUP = 6
+# The search follows each balance, so it is small; this stops a crafted file from making it large.
+_SEARCH_STEPS = 500
+_MAX_CHAINS = 4
+
+
+def _follows(earlier_balance: int | None, row: StatementRow) -> bool:
+    """Does this row's balance follow from the balance before it? A missing balance cannot be
+    verified, so it never follows."""
+    return (
+        earlier_balance is not None
+        and row.balance_cents is not None
+        and row.balance_cents == earlier_balance + row.paid_in_cents - row.withdrawn_cents
+    )
+
+
+def _groups(sequence: Sequence[StatementRow]) -> list[list[StatementRow]]:
+    """Split rows (in time order) into runs that share a receipt and a time. A row with no receipt
+    or no time of day is never grouped: it is a run of its own."""
+    runs: list[tuple[tuple[str, datetime] | None, list[StatementRow]]] = []
+    for row in sequence:
+        key = None
+        if row.receipt_no is not None and row.completed_at is not None:
+            key = (row.receipt_no, row.completed_at)
+        if key is not None and runs and runs[-1][0] == key:
+            runs[-1][1].append(row)
+        else:
+            runs.append((key, [row]))
+    return [members for _, members in runs]
+
+
+def _exact_orders(members: list[StatementRow], entry: int | None) -> list[list[StatementRow]]:
+    """Orders of `members` in which every balance follows from the one before, starting from the
+    balance `entry` (or, if None, from any member). A few at most, found by following each balance
+    rather than trying every order, and cut off after _SEARCH_STEPS steps."""
+    found: list[list[StatementRow]] = []
+    steps = 0
+
+    def walk(order: list[StatementRow], left: list[int], balance: int | None) -> None:
+        nonlocal steps
+        steps += 1
+        if steps > _SEARCH_STEPS or len(found) >= _MAX_CHAINS:
+            return
+        if not left:
+            found.append(order)
+            return
+        for i in left:
+            if _follows(balance, members[i]):
+                rest = [j for j in left if j != i]
+                walk([*order, members[i]], rest, members[i].balance_cents)
+
+    everyone = list(range(len(members)))
+    if entry is not None:
+        walk([], everyone, entry)
+    else:
+        for i in everyone:
+            walk([members[i]], [j for j in everyone if j != i], members[i].balance_cents)
+    return found
+
+
+def _lay_out(sequence: Sequence[StatementRow]) -> list[StatementRow]:
+    """The rows in time order, with each small group put in an order that adds up if one exists
+    (otherwise as printed, so the break is reported where it is)."""
+    groups = _groups(sequence)
+    laid: list[StatementRow] = []
+    for position, members in enumerate(groups):
+        if len(members) == 1 or len(members) > MAX_GROUP:
+            laid.extend(members)
+            continue
+        entry = laid[-1].balance_cents if laid else None
+        # Best: an order that adds up from the row before the group. Next best: one that adds up
+        # inside the group, which leaves the link into the group as the break.
+        options = _exact_orders(members, entry) if entry is not None else []
+        options = options or _exact_orders(members, None)
+        if not options:
+            laid.extend(members)
+            continue
+        following: list[StatementRow] = []
+        if position + 1 < len(groups):
+            ahead = groups[position + 1]
+            following = ahead if len(ahead) <= MAX_GROUP else ahead[:1]  # a big group is strict
+        # If several orders add up, prefer the one the next row follows from.
+        chosen = next(
+            (o for o in options if any(_follows(o[-1].balance_cents, r) for r in following)),
+            options[0],
+        )
+        laid.extend(chosen)
+    return laid
+
+
 def _broken_links(rows: Sequence[StatementRow], order: Order) -> list[int]:
     """Row numbers whose balance does not follow from the row before it in time.
 
     A row follows when: balance == earlier balance + paid in - withdrawn. A missing balance
-    cannot be verified, so it counts as broken.
+    cannot be verified, so it counts as broken. Rows that share a receipt and a time are checked
+    as a group: see MAX_GROUP.
     """
-    if order == "oldest_first":
-        pairs = [(rows[i - 1], rows[i]) for i in range(1, len(rows))]
-    else:
-        pairs = [(rows[i + 1], rows[i]) for i in range(len(rows) - 1)]
-    broken = []
-    for earlier, later in pairs:
-        if (
-            earlier.balance_cents is None
-            or later.balance_cents is None
-            or later.balance_cents
-            != earlier.balance_cents + later.paid_in_cents - later.withdrawn_cents
-        ):
-            broken.append(later.row_no)
-    return broken
+    in_time_order = list(rows) if order == "oldest_first" else list(reversed(rows))
+    laid = _lay_out(in_time_order)
+    return [
+        later.row_no
+        for earlier, later in zip(laid, laid[1:], strict=False)
+        if not _follows(earlier.balance_cents, later)
+    ]
 
 
 def _order_from_dates(first: StatementRow, last: StatementRow) -> Order | None:
