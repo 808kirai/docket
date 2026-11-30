@@ -26,21 +26,18 @@ table above it.
 
 from __future__ import annotations
 
-import io
 import re
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
 import pdfplumber
-from pdfminer.psexceptions import PSException
-from pdfplumber.utils.exceptions import MalformedPDFException, PdfminerException
 from pydantic import ValidationError
 
 from parsers.common import ParseResult, StatementRow, reconcile
-from parsers.errors import LayoutNotRecognised, NotAPdf, NoTextLayer
+from parsers.errors import LayoutNotRecognised, NoTextLayer
 from parsers.money import MoneyError, parse_amount_cents, parse_cents
-from parsers.pdf import decrypt_pdf
+from parsers.pdf import decrypt_pdf, read_pages
 
 NAIROBI = ZoneInfo("Africa/Nairobi")
 
@@ -477,51 +474,51 @@ def _same_columns(a: list[_Column], b: list[_Column]) -> bool:
     )
 
 
+def _extract_page(page: pdfplumber.page.Page) -> tuple[list[_Word], list[_Rule]]:
+    """The only place the PDF library is called for a page: its words and its vertical rules."""
+    words = [
+        _Word(w["text"], w["x0"], w["x1"], w["top"], w["bottom"]) for w in page.extract_words()
+    ]
+    rules = [
+        _Rule((edge["x0"] + edge["x1"]) / 2, edge["top"], edge["bottom"])
+        for edge in page.vertical_edges
+    ]
+    return words, rules
+
+
 def _read_statement(pdf_bytes: bytes) -> _Reading:
     reading = _Reading()
     tables: list[_Table] = []
     rows_started = False
-    try:
-        with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
-            for page in pdf.pages:
-                words = [
-                    _Word(w["text"], w["x0"], w["x1"], w["top"], w["bottom"])
-                    for w in page.extract_words()
-                ]
-                reading.words_seen += len(words)
-                lines = _group_lines(words)
-                header = _find_header(lines)
-                if header is not None:
-                    first, last, columns = header
-                    reading.header_seen = True
-                    if not rows_started:
-                        reading.preamble.extend(lines[:first])
-                    data = lines[last + 1 :]
-                    if tables and _same_columns(tables[-1].columns, columns):
-                        table = tables[-1]
-                    else:
-                        rules = [
-                            _Rule((edge["x0"] + edge["x1"]) / 2, edge["top"], edge["bottom"])
-                            for edge in page.vertical_edges
-                        ]
-                        table = _Table(columns, rules, lines[last].bottom, data)
-                        tables.append(table)
-                else:
-                    data = lines
-                    if not tables:
-                        reading.preamble.extend(lines)
-                        continue
-                    table = tables[-1]  # a page with no header carries on the table before it
-                table.pages.append(data)
-                rows_started = rows_started or bool(_row_lines(data))
-        for table in tables:
-            edges = _column_edges(table)
-            for data in table.pages:
-                _read_page_rows(data, table.columns, edges, reading)
-    except (PdfminerException, MalformedPDFException, PSException):
-        # pikepdf opened the file, but its pages cannot be decoded (a damaged stream, say). That
-        # will not change on a retry, so it is a file we cannot read, not an internal error.
-        raise NotAPdf from None
+    # The library is used in this one call (a damaged page is not_a_pdf, see read_pages). The rest
+    # is our own code, so a bug in it is an internal error and is not hidden.
+    for words, rules in read_pages(pdf_bytes, _extract_page):
+        reading.words_seen += len(words)
+        lines = _group_lines(words)
+        header = _find_header(lines)
+        if header is not None:
+            first, last, columns = header
+            reading.header_seen = True
+            if not rows_started:
+                reading.preamble.extend(lines[:first])
+            data = lines[last + 1 :]
+            if tables and _same_columns(tables[-1].columns, columns):
+                table = tables[-1]
+            else:
+                table = _Table(columns, rules, lines[last].bottom, data)
+                tables.append(table)
+        else:
+            data = lines
+            if not tables:
+                reading.preamble.extend(lines)
+                continue
+            table = tables[-1]  # a page with no header carries on the table before it
+        table.pages.append(data)
+        rows_started = rows_started or bool(_row_lines(data))
+    for table in tables:
+        edges = _column_edges(table)
+        for data in table.pages:
+            _read_page_rows(data, table.columns, edges, reading)
     return reading
 
 
