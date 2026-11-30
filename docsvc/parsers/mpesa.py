@@ -6,6 +6,10 @@ How it reads (public sources all warn that the layout drifts, so nothing depends
     Position is what tells a blank Paid In from a blank Withdrawn. A header cell may wrap over two
     lines ("Transaction" above "Status"). Every column but Receipt No. must be found, Status
     included: without it a Failed payment would look like money that moved.
+  * Where a column ENDS is not read from its header, which may be left-aligned or centred over a
+    column of left- or right-aligned text. The table's ruled lines are used when there are some;
+    otherwise the gaps between the blocks of text in the rows, each block given to the header it
+    lies under; otherwise the old left-aligned-header rule. The first that cuts no word in two.
   * A row starts on the line whose Completion Time cell is a date. Lines that follow with text
     only in the Details column are the rest of a wrapped Details cell.
   * The header repeats on every page. Anything that is not a row (titles, footers) is ignored,
@@ -15,8 +19,9 @@ How it reads (public sources all warn that the layout drifts, so nothing depends
 
 Text from the PDF is data. It is only ever read as text and numbers, never run or followed.
 
-Assumptions, checked against the format notes but not yet against a real statement: headers are
-left-aligned over their columns, rows are top-aligned, times are Africa/Nairobi.
+Assumptions, checked against the format notes and a description of one real layout, not yet against
+real files: rows are top-aligned, times are Africa/Nairobi, and a page with no header carries on the
+table above it.
 """
 
 from __future__ import annotations
@@ -41,8 +46,19 @@ NAIROBI = ZoneInfo("Africa/Nairobi")
 
 # Words whose tops are within this many points share a line.
 _LINE_TOLERANCE = 3.0
-# A column ends this far left of the next column's header.
+# When the headers are left-aligned over their columns, a column ends this far left of the next
+# column's header.
 _COLUMN_EDGE_PAD = 3.0
+# Two vertical rules this close are one line (a thick border is often drawn twice).
+_RULE_MERGE = 1.5
+# A rule is a column border only if it runs down at least this share of the table body.
+_RULE_COVERAGE = 0.6
+# Words closer than this are one block of text. A space is about 2 to 3 points wide.
+_GUTTER = 3.0
+# A column edge "cuts" a word if it runs through it, further than this from either end.
+_CUT_MARGIN = 1.0
+# A word that is a date: it marks the lines that are rows of the table.
+_DATE_WORD = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{1,2}[-/.][0-9]{1,2}[-/.][0-9]{4}")
 # A wrapped Details line sits this close under the line above (as a share of the line's height).
 _WRAP_GAP = 0.8
 
@@ -111,9 +127,32 @@ class _Line:
 
 @dataclass(frozen=True)
 class _Column:
+    """A column, with where its HEADER sits. The header may be left-aligned or centred over the
+    column, so its position says which column it is, not where the column's edges are."""
+
     name: str
     x0: float
     x1: float
+
+
+@dataclass(frozen=True)
+class _Rule:
+    """A vertical ruled line, or the vertical side of a ruled box, on the page."""
+
+    x: float
+    top: float
+    bottom: float
+
+
+@dataclass
+class _Table:
+    """One table: a header, and every page under it until the header changes."""
+
+    columns: list[_Column]
+    rules: list[_Rule]  # the vertical ruled lines of its first page
+    top: float  # where the body starts on its first page
+    first_page: list[_Line]  # the first page's lines under the header
+    pages: list[list[_Line]] = field(default_factory=list)  # every page's lines under the header
 
 
 @dataclass
@@ -192,9 +231,7 @@ def _match_header(cells: list[list[_Word]]) -> list[_Column] | None:
             if tuple(text for text, _ in tokens[i : i + size]) == alias:
                 words = [word for _, word in tokens[i : i + size]]
                 if name not in found:
-                    found[name] = _Column(
-                        name, min(w.x0 for w in words), max(w.x1 for w in words)
-                    )
+                    found[name] = _Column(name, min(w.x0 for w in words), max(w.x1 for w in words))
                 i += size
                 break
         else:
@@ -219,9 +256,129 @@ def _find_header(lines: list[_Line]) -> tuple[int, int, list[_Column]] | None:
     return None
 
 
-def _split_cells(line: _Line, columns: list[_Column]) -> dict[str, str]:
-    """Put each word in the column it sits in: a column runs up to just before the next header."""
-    edges = [column.x0 - _COLUMN_EDGE_PAD for column in columns[1:]]
+def _row_lines(lines: list[_Line]) -> list[_Line]:
+    """The lines that are rows of the table: they hold a date. Titles, page numbers and
+    disclaimers (which can be as wide as the page) are left out."""
+    return [line for line in lines if any(_DATE_WORD.fullmatch(w.text) for w in line.words)]
+
+
+def _cut_words(rows: list[_Line], edges: list[float]) -> int:
+    """How many words a set of column edges would cut in two. Right edges cut none."""
+    return sum(
+        1
+        for line in rows
+        for word in line.words
+        for edge in edges
+        if word.x0 + _CUT_MARGIN < edge < word.x1 - _CUT_MARGIN
+    )
+
+
+def _ruled_edges(
+    columns: list[_Column], rules: list[_Rule], top: float, bottom: float
+) -> list[float] | None:
+    """Column edges taken from the table's ruled lines, or None if the lines do not give exactly
+    one border between each pair of neighbouring headers."""
+    height = bottom - top
+    if height <= 0:
+        return None
+    groups: list[list[_Rule]] = []
+    for rule in sorted(rules, key=lambda r: r.x):
+        if groups and rule.x - groups[-1][-1].x <= _RULE_MERGE:
+            groups[-1].append(rule)
+        else:
+            groups.append([rule])
+    borders: list[float] = []
+    for group in groups:
+        covered, reached = 0.0, top
+        for a, b in sorted((max(r.top, top), min(r.bottom, bottom)) for r in group):
+            if b > reached:
+                covered += b - max(a, reached)
+                reached = b
+        if covered >= _RULE_COVERAGE * height:
+            borders.append(sum(r.x for r in group) / len(group))
+    centres = [(column.x0 + column.x1) / 2 for column in columns]
+    edges = []
+    for left, right in zip(centres, centres[1:], strict=False):
+        between = [x for x in borders if left < x < right]
+        if len(between) != 1:
+            return None
+        edges.append(between[0])
+    return edges
+
+
+def _gap_edges(columns: list[_Column], rows: list[_Line]) -> list[float] | None:
+    """Column edges worked out from where the text of the rows sits: blocks of text with a gutter
+    between them, each given to the header it lies under. Works whether the headers are left
+    aligned, centred or right aligned, because it uses the cells' own positions."""
+    blocks: list[list[float]] = []
+    for word in sorted((w for line in rows for w in line.words), key=lambda w: w.x0):
+        if blocks and word.x0 - blocks[-1][1] < _GUTTER:
+            blocks[-1][1] = max(blocks[-1][1], word.x1)
+        else:
+            blocks.append([word.x0, word.x1])
+    owners: list[int] = []
+    for x0, x1 in blocks:
+        under = [i for i, c in enumerate(columns) if min(x1, c.x1) - max(x0, c.x0) > 0]
+        if len(under) > 1:
+            return None  # one block of text runs under two headers: it cannot be split by gaps
+        if under:
+            owners.append(under[0])
+        else:  # under no header: the nearest one
+            owners.append(min(range(len(columns)), key=lambda i: _distance(x0, x1, columns[i])))
+    if any(later < earlier for earlier, later in zip(owners, owners[1:], strict=False)):
+        return None
+    edges = []
+    for j in range(len(columns) - 1):
+        left = [block for block, owner in zip(blocks, owners, strict=True) if owner <= j]
+        right = [block for block, owner in zip(blocks, owners, strict=True) if owner > j]
+        if left and right:
+            edges.append((left[-1][1] + right[0][0]) / 2)
+        elif right:
+            edges.append(right[0][0] - 1.0)
+        elif left:
+            edges.append(left[-1][1] + 1.0)
+        else:
+            return None
+    return edges
+
+
+def _distance(x0: float, x1: float, column: _Column) -> float:
+    return max(column.x0 - x1, x0 - column.x1, 0.0)
+
+
+def _column_edges(table: _Table) -> list[float]:
+    """Where each column ends: the x of the edge between each column and the next.
+
+    Three readings, best first: the table's ruled lines; the left-aligned header layout (a column
+    ends just before the next header); and the gaps between blocks of text. The first that cuts no
+    word in two is used; if none does, the one that cuts fewest. Headers are often CENTRED over
+    columns whose text is left- or right-aligned, so a header's x is not the column's edge.
+
+    The text of every page under the header is used, not one page: a column that is empty on one
+    page (no withdrawals, say) is not empty on the next.
+    """
+    columns = table.columns
+    rows = _row_lines([line for page in table.pages for line in page])
+    header_based = [column.x0 - _COLUMN_EDGE_PAD for column in columns[1:]]
+    if not rows:
+        return header_based
+    candidates = []
+    first_rows = _row_lines(table.first_page)
+    if first_rows:
+        ruled = _ruled_edges(
+            columns, table.rules, table.top, max(line.bottom for line in first_rows)
+        )
+        if ruled is not None:
+            candidates.append(ruled)
+    candidates.append(header_based)
+    gaps = _gap_edges(columns, rows)
+    if gaps is not None:
+        candidates.append(gaps)
+    return min(candidates, key=lambda edges: _cut_words(rows, edges))  # first of equals wins
+
+
+def _split_cells(line: _Line, columns: list[_Column], edges: list[float]) -> dict[str, str]:
+    """Put each word in the column it sits in, using the edges between the columns."""
     cells: dict[str, list[str]] = {column.name: [] for column in columns}
     for word in line.words:
         centre = (word.x0 + word.x1) / 2
@@ -271,10 +428,12 @@ def _join_wrapped_time(row: _RawRow, text: str) -> bool:
     return True
 
 
-def _read_page_rows(lines: list[_Line], columns: list[_Column], reading: _Reading) -> None:
+def _read_page_rows(
+    lines: list[_Line], columns: list[_Column], edges: list[float], reading: _Reading
+) -> None:
     current: _RawRow | None = None
     for line in lines:
-        cells = _split_cells(line, columns)
+        cells = _split_cells(line, columns, edges)
         when = _parse_time(cells["time"])
         receipt = cells.get("receipt", "")
         if when is not None:
@@ -311,9 +470,17 @@ def _read_page_rows(lines: list[_Line], columns: list[_Column], reading: _Readin
             current.bottom = line.bottom
 
 
+def _same_columns(a: list[_Column], b: list[_Column]) -> bool:
+    """The same header again (a repeated header sits at the same place on every page)."""
+    return [c.name for c in a] == [c.name for c in b] and all(
+        abs(x.x0 - y.x0) <= 2.0 and abs(x.x1 - y.x1) <= 2.0 for x, y in zip(a, b, strict=True)
+    )
+
+
 def _read_statement(pdf_bytes: bytes) -> _Reading:
     reading = _Reading()
-    columns: list[_Column] | None = None
+    tables: list[_Table] = []
+    rows_started = False
     try:
         with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
             for page in pdf.pages:
@@ -327,16 +494,30 @@ def _read_statement(pdf_bytes: bytes) -> _Reading:
                 if header is not None:
                     first, last, columns = header
                     reading.header_seen = True
-                    if reading.rows == []:
+                    if not rows_started:
                         reading.preamble.extend(lines[:first])
                     data = lines[last + 1 :]
+                    if tables and _same_columns(tables[-1].columns, columns):
+                        table = tables[-1]
+                    else:
+                        rules = [
+                            _Rule((edge["x0"] + edge["x1"]) / 2, edge["top"], edge["bottom"])
+                            for edge in page.vertical_edges
+                        ]
+                        table = _Table(columns, rules, lines[last].bottom, data)
+                        tables.append(table)
                 else:
                     data = lines
-                    if columns is None:
+                    if not tables:
                         reading.preamble.extend(lines)
                         continue
-                assert columns is not None
-                _read_page_rows(data, columns, reading)
+                    table = tables[-1]  # a page with no header carries on the table before it
+                table.pages.append(data)
+                rows_started = rows_started or bool(_row_lines(data))
+        for table in tables:
+            edges = _column_edges(table)
+            for data in table.pages:
+                _read_page_rows(data, table.columns, edges, reading)
     except (PdfminerException, MalformedPDFException, PSException):
         # pikepdf opened the file, but its pages cannot be decoded (a damaged stream, say). That
         # will not change on a retry, so it is a file we cannot read, not an internal error.
