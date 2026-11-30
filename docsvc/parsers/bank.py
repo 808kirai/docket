@@ -14,20 +14,19 @@ neighbouring rows:
 A wrong number is reported as "inconsistent" with a row number, never as a verdict on the file.
 
 Cells that cannot be read raise LayoutNotRecognised with the row number, and the web app offers
-manual entry instead. A PDF with no text raises NoTextLayer. No AI.
+manual entry instead. So does a table with text and a different number of columns that follows
+the header: it is not ignored, because it could hold transactions. A PDF with no text raises
+NoTextLayer. No AI.
 """
 
 from __future__ import annotations
 
-import io
 from collections.abc import Sequence
-
-import pdfplumber
 
 from parsers.bank_cells import CellError, clean, parse_balance, read_row
 from parsers.common import ParseResult, StatementRow, reconcile
 from parsers.errors import LayoutNotRecognised, NoTextLayer
-from parsers.pdf import decrypt_pdf
+from parsers.pdf import decrypt_pdf, read_pages
 
 HEADER = ("date", "value date", "description", "reference", "debit", "credit", "balance")
 _OPENING = ("balance brought forward", "opening balance")
@@ -66,6 +65,11 @@ def parse_bank_tables(tables: Tables) -> ParseResult:
         # A table is part of the statement if it starts with the header, or if the header was
         # seen already and it has the same number of columns (a page that does not repeat it).
         if not _is_header(first) and not (seen_header and len(first) == len(HEADER)):
+            # Before the header this is a title or account box, and is ignored. After it, a table
+            # with text in it and another shape could be transactions we cannot place, and
+            # ignoring it would drop them without a word. Say so instead.
+            if seen_header and any(clean(cell) for row in table for cell in row):
+                raise LayoutNotRecognised(row_no=len(rows) + 1)
             continue
         seen_header = True
         for raw in table:
@@ -138,11 +142,9 @@ def _result(rows: list[StatementRow], opening: int | None, closing: int | None) 
 
 def parse_bank_pdf(data: bytes, password: str | None) -> ParseResult:
     """Open the PDF (with the password, if it has one) and read its transaction table."""
-    pdf_bytes = decrypt_pdf(data, password)
-    tables: list[list[list[str | None]]] = []
-    with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
-        if not any(page.chars for page in pdf.pages):
-            raise NoTextLayer
-        for page in pdf.pages:
-            tables.extend(page.extract_tables())
-    return parse_bank_tables(tables)
+    pages = read_pages(
+        decrypt_pdf(data, password), lambda page: (bool(page.chars), page.extract_tables())
+    )
+    if not any(has_text for has_text, _ in pages):
+        raise NoTextLayer
+    return parse_bank_tables([table for _, tables in pages for table in tables])

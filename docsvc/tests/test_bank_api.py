@@ -236,11 +236,7 @@ def test_a_bad_row_comes_back_with_its_row_number_and_none_of_its_text(
         {"entries": []},
         {},
         {"entries": "nope"},
-        {"entries": [{"date": "02-Jan-2026"}]},  # no description
-        {"entries": [{"date": "02-Jan-2026", "description": "X", "surprise": "field"}]},
-        {"entries": [{"date": "02-Jan-2026", "description": "X" * 301}]},
         {"entries": [{"date": "02-Jan-2026", "description": "X"}] * (MAX_MANUAL_ENTRIES + 1)},
-        {"entries": [{"date": 20260102, "description": "X"}]},  # a number, not text
         {"entries": [{"date": "02-Jan-2026", "description": "X"}], "extra": 1},
         [],
     ],
@@ -251,6 +247,26 @@ def test_a_malformed_manual_request_is_our_error_not_a_stack_of_details(
     response = post_manual(client, body)
     assert response.status_code == 422
     assert response.json() == {"error": {"code": "invalid_entry"}}
+
+
+@pytest.mark.parametrize(
+    "bad_entry",
+    [
+        {"date": "02-Jan-2026"},  # no description
+        {"date": "02-Jan-2026", "description": "SECRET-NARRATIVE-4471", "surprise": "field"},
+        {"date": "02-Jan-2026", "description": "SECRET-NARRATIVE-4471" + "X" * 300},
+        {"date": 20260102, "description": "SECRET-NARRATIVE-4471"},  # a number, not text
+        "SECRET-NARRATIVE-4471",  # not an entry at all
+    ],
+)
+def test_a_malformed_entry_names_its_row_and_none_of_its_text(
+    client: TestClient, bad_entry: Any
+) -> None:
+    fine = {"date": "02-Jan-2026", "description": "FINE", "debit": "5.00"}
+    response = post_manual(client, {"entries": [fine, fine, bad_entry]})
+    assert response.status_code == 422
+    assert response.json() == {"error": {"code": "invalid_entry", "row_no": 3}}
+    assert "SECRET-NARRATIVE-4471" not in response.text
 
 
 def test_text_that_is_not_json_is_our_error_too(client: TestClient) -> None:

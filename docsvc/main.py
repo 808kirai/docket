@@ -16,7 +16,7 @@ import os
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException
@@ -150,9 +150,21 @@ async def manual_rows(request: Request) -> ManualResult:
         raise
     try:
         payload = ManualRequest.model_validate_json(raw)
-    except ValueError:  # pydantic's ValidationError is a ValueError
+    except ValidationError as exc:
+        raise InvalidEntry(row_no=_entry_row_no(exc)) from None
+    except ValueError:  # not JSON at all
         raise InvalidEntry from None
     return rows_from_manual(payload.entries)
+
+
+def _entry_row_no(exc: ValidationError) -> int | None:
+    """The first typed line (counting from 1) that failed the request's shape, if one did. Only
+    the position is taken: the error's input text is left out, so typed text is never echoed."""
+    for error in exc.errors(include_input=False, include_url=False, include_context=False):
+        location = error["loc"]
+        if len(location) > 1 and location[0] == "entries" and isinstance(location[1], int):
+            return location[1] + 1
+    return None
 
 
 async def _parse_upload(request: Request, kind: str) -> ParseResult:
