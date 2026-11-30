@@ -18,3 +18,4 @@ known-first-party = ["generators"]
 testpaths = ["tests"]
 pythonpath = [".", "../eval"]  # "../eval" lets tests `import generators`
 filterwarnings = ["ignore:A password was provided:UserWarning"]
+markers = ["real_process: runs the parser in a real child process (slower)"]

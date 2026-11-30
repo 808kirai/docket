@@ -26,5 +26,6 @@
   "statement.error.too_many_pages": "This statement has too many pages. Upload a shorter period.",
   "statement.error.no_text_layer": "This PDF has no text we can read, so it may be a scan. Enter the transactions by hand instead.",
   "statement.error.layout_not_recognised": "We could not read the transactions in this statement. Enter them by hand instead.",
+  "statement.error.parse_timeout": "Reading this statement took too long, so we stopped. Try a shorter period, or enter the transactions by hand.",
   "statement.error.internal_error": "Something went wrong while reading the statement. Try again."
 }

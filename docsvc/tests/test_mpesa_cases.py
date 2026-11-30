@@ -50,6 +50,23 @@ def test_a_row_with_a_date_we_cannot_read_stops_the_parse_and_names_the_row() ->
     assert info.value.row_no == 2
 
 
+def test_a_receipt_number_made_only_of_letters_is_a_receipt() -> None:
+    # Found by the generated statements: ZZSJDGDJAV has no digit, and was once dropped silently.
+    result = parse(with_change(B, receipt="SKABCDEFGH"))
+
+    assert [row.receipt_no for row in result.rows][1] == "SKABCDEFGH"
+    assert result.reconciled is True
+
+
+@pytest.mark.parametrize("receipt", ["sk-12", "SHORT", "SK12345678901"])  # lower case, 5, 13
+def test_a_row_with_a_date_but_a_receipt_we_do_not_recognise_stops_the_parse(
+    receipt: str,
+) -> None:
+    with pytest.raises(LayoutNotRecognised) as info:
+        parse(with_change(B, receipt=receipt))
+    assert info.value.row_no == 2
+
+
 def test_an_amount_we_cannot_read_stops_the_parse_and_names_the_row() -> None:
     with pytest.raises(LayoutNotRecognised) as info:
         parse(with_change(D, withdrawn="1O5.00"))  # a letter O for a zero

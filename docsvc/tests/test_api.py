@@ -2,19 +2,41 @@
 
 from __future__ import annotations
 
+import functools
 import logging
+import multiprocessing
 import secrets
+from collections.abc import Iterator
 
+import fake_workers
 import pytest
 from fastapi.testclient import TestClient
 from golden import PASSWORD, PRINTED, SUMMARY
 from pdfmaker import build_statement_pdf, encrypt
 
 import main
-from main import app
+from main import MAX_BODY_BYTES, app
+from parsers.mpesa import parse_mpesa_pdf
 from parsers.pdf import MAX_UPLOAD_BYTES
+from parsers.runner import run_isolated
 
 SECRET = "test-shared-secret-value"
+
+
+@pytest.fixture(autouse=True)
+def parse_in_this_process(
+    monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
+) -> None:
+    """Starting a child process takes a second or two, so most tests parse in this process.
+    The ones marked real_process use the real thing (test_runner.py covers it in depth)."""
+    if request.node.get_closest_marker("real_process"):
+        return
+
+    def direct(kind: str, data: bytes, password: str | None):
+        assert kind == "mpesa"
+        return parse_mpesa_pdf(data, password)
+
+    monkeypatch.setattr(main, "run_isolated", direct)
 
 
 @pytest.fixture
@@ -189,10 +211,10 @@ def test_an_unexpected_failure_logs_only_its_type_and_returns_a_plain_error(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    def boom(data: bytes, password: str | None) -> None:
+    def boom(kind: str, data: bytes, password: str | None) -> None:
         raise RuntimeError("row says PETER MAINA and the password is hunter2")
 
-    monkeypatch.setattr(main, "parse_mpesa_pdf", boom)
+    monkeypatch.setattr(main, "run_isolated", boom)
     caplog.set_level(logging.DEBUG)
 
     response = post(client, statement, password="hunter2")
@@ -202,3 +224,125 @@ def test_an_unexpected_failure_logs_only_its_type_and_returns_a_plain_error(
     assert "RuntimeError" in caplog.text
     assert "PETER MAINA" not in caplog.text
     assert "hunter2" not in caplog.text
+
+
+# ---- the body limit: the server counts the bytes itself -----------------------------------------
+
+
+def multipart_body(pdf: bytes, password: str | None = None) -> tuple[bytes, str]:
+    boundary = "docsvc-test-boundary"
+    head = f"--{boundary}\r\n"
+    parts = []
+    if password is not None:
+        parts.append(f'{head}Content-Disposition: form-data; name="password"\r\n\r\n{password}\r\n')
+    parts.append(
+        f'{head}Content-Disposition: form-data; name="file"; filename="s.pdf"\r\n'
+        "Content-Type: application/pdf\r\n\r\n"
+    )
+    body = b"".join(part.encode() for part in parts) + pdf + f"\r\n--{boundary}--\r\n".encode()
+    return body, f"multipart/form-data; boundary={boundary}"
+
+
+def in_chunks(body: bytes, size: int = 64 * 1024) -> Iterator[bytes]:
+    for start in range(0, len(body), size):
+        yield body[start : start + size]
+
+
+def post_chunked(client: TestClient, body: bytes, content_type: str):
+    headers = {"X-Docsvc-Secret": SECRET, "Content-Type": content_type}
+    return client.post("/parse/mpesa", content=in_chunks(body), headers=headers)
+
+
+def test_a_chunked_upload_with_no_content_length_is_read_normally(
+    client: TestClient, statement: bytes
+) -> None:
+    body, content_type = multipart_body(statement)
+
+    response = post_chunked(client, body, content_type)
+
+    assert "content-length" not in response.request.headers
+    assert response.status_code == 200
+    assert response.json()["reconciled"] is True
+
+
+def test_a_chunked_upload_over_the_limit_is_stopped_with_no_content_length_to_go_on(
+    client: TestClient,
+) -> None:
+    body, content_type = multipart_body(b"\0" * (MAX_BODY_BYTES + 1_000_000))
+
+    response = post_chunked(client, body, content_type)
+
+    assert "content-length" not in response.request.headers  # nothing to check up front
+    assert response.status_code == 413
+    assert response.json() == {"error": {"code": "file_too_large"}}
+
+
+def test_a_content_length_that_lies_does_not_get_a_big_body_through(client: TestClient) -> None:
+    body, content_type = multipart_body(b"\0" * (MAX_BODY_BYTES + 1_000_000))
+    headers = {"X-Docsvc-Secret": SECRET, "Content-Type": content_type, "Content-Length": "1000"}
+
+    response = client.post("/parse/mpesa", content=body, headers=headers)
+
+    assert response.status_code == 413
+    assert response.json() == {"error": {"code": "file_too_large"}}
+
+
+def test_a_file_a_little_over_the_limit_but_inside_the_envelope_is_still_too_large(
+    client: TestClient,
+) -> None:
+    response = post(client, b"\0" * (MAX_UPLOAD_BYTES + 10))
+
+    assert response.status_code == 413
+    assert response.json() == {"error": {"code": "file_too_large"}}
+
+
+# ---- through a real child process ---------------------------------------------------------------
+
+
+@pytest.mark.real_process
+def test_through_a_real_child_process_a_statement_parses(
+    client: TestClient, statement: bytes
+) -> None:
+    response = post(client, encrypt(statement, PASSWORD), password=PASSWORD)
+
+    assert response.status_code == 200
+    assert response.json()["reconciled"] is True
+    assert multiprocessing.active_children() == []
+
+
+@pytest.mark.real_process
+def test_through_a_real_child_process_a_wrong_password_is_still_wrong_password(
+    client: TestClient, statement: bytes
+) -> None:
+    response = post(client, encrypt(statement, PASSWORD), password="000000")
+
+    assert response.status_code == 422
+    assert response.json() == {"error": {"code": "wrong_password"}}
+
+
+@pytest.mark.real_process
+def test_a_parse_that_takes_too_long_comes_back_as_parse_timeout(
+    client: TestClient, statement: bytes, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    slow = functools.partial(run_isolated, timeout=1.0, worker=fake_workers.sleeps_forever)
+    monkeypatch.setattr(main, "run_isolated", slow)
+
+    response = post(client, statement)
+
+    assert response.status_code == 422
+    assert response.json() == {"error": {"code": "parse_timeout"}}
+    assert multiprocessing.active_children() == []
+
+
+@pytest.mark.real_process
+def test_a_child_that_crashes_comes_back_as_internal_error(
+    client: TestClient, statement: bytes, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    broken = functools.partial(run_isolated, timeout=20.0, worker=fake_workers.crashes)
+    monkeypatch.setattr(main, "run_isolated", broken)
+
+    response = post(client, statement)
+
+    assert response.status_code == 500
+    assert response.json() == {"error": {"code": "internal_error"}}
+    assert multiprocessing.active_children() == []

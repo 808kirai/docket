@@ -57,6 +57,13 @@ class LayoutNotRecognised(DocsvcError):
     http_status = 422
 
 
+class ParseTimeout(DocsvcError):
+    """Reading the file took longer than the limit, so the process was stopped."""
+
+    code = "parse_timeout"
+    http_status = 422
+
+
 class Unauthorized(DocsvcError):
     code = "unauthorized"
     http_status = 401
@@ -76,5 +83,6 @@ USER_FACING_CODES: tuple[str, ...] = (
     TooManyPages.code,
     NoTextLayer.code,
     LayoutNotRecognised.code,
+    ParseTimeout.code,
     DocsvcError.code,
 )

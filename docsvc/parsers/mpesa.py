@@ -65,7 +65,8 @@ _HEADER_WORDS = frozenset(token for aliases in _ALIASES.values() for a in aliase
 # this close under the first, and holds nothing but header words.
 _HEADER_WRAP_GAP = 1.5
 
-_RECEIPT = re.compile(r"(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{8,12}")
+# A receipt number: 8 to 12 capital letters and digits. Letters only is allowed: real ones can be.
+_RECEIPT = re.compile(r"[A-Z0-9]{8,12}")
 _SUMMARY_AMOUNT = re.compile(r"-?[0-9,]+\.[0-9]{2}")
 _TIME_OF_DAY = re.compile(r"(?P<h>[0-9]{1,2}):(?P<mi>[0-9]{2})(?::(?P<s>[0-9]{2}))?")
 _MONEY_COLUMNS = ("paid_in", "withdrawn", "balance")
@@ -271,7 +272,10 @@ def _read_page_rows(lines: list[_Line], columns: list[_Column], reading: _Readin
         cells = _split_cells(line, columns)
         when = _parse_time(cells["time"])
         receipt = cells.get("receipt", "")
-        if when is not None and (not receipt or _RECEIPT.fullmatch(receipt)):
+        if when is not None:
+            if receipt and not _RECEIPT.fullmatch(receipt):
+                # A date, but a receipt we do not recognise. Stop rather than drop the row.
+                raise LayoutNotRecognised(row_no=len(reading.rows) + 1)
             current = _RawRow(
                 row_no=len(reading.rows) + 1,
                 cells=cells,
@@ -281,7 +285,7 @@ def _read_page_rows(lines: list[_Line], columns: list[_Column], reading: _Readin
             )
             reading.rows.append(current)
             continue
-        if cells["time"] and receipt and _RECEIPT.fullmatch(receipt):
+        if any(char.isdigit() for char in cells["time"]) and _RECEIPT.fullmatch(receipt):
             # Looks like a transaction, but the date is in a form we do not read. Better to stop
             # than to leave a row out of someone's money trail.
             raise LayoutNotRecognised(row_no=len(reading.rows) + 1)
