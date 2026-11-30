@@ -107,6 +107,7 @@ interface Span {
   key: string; // two spans with the same kind and key get the same placeholder
   priority: number; // when spans overlap, the higher one wins
   partyNo?: number; // for a known party: its number within its role, from 1
+  canonical?: string; // for a known party: the name to put back, as the caller wrote it
 }
 
 const PRIORITY = {
@@ -284,12 +285,12 @@ const personKey = (words: Word[], i: number, j: number) =>
 
 function detectParties(text: string, words: Word[], parties: readonly Party[], spans: Span[]): void {
   const roleCount: Record<string, number> = {};
-  const partOf = new Map<string, { role: PartyRole; no: number }>();
+  const partOf = new Map<string, { role: PartyRole; no: number; canonical: string }>();
   for (const party of parties) {
     const no = (roleCount[party.role] = (roleCount[party.role] ?? 0) + 1);
     for (const name of party.names) {
       for (const part of name.toLowerCase().split(/[^\p{L}'’]+/u)) {
-        if (part.length >= 3) partOf.set(part, { role: party.role, no });
+        if (part.length >= 3) partOf.set(part, { role: party.role, no, canonical: party.names[0] });
       }
     }
   }
@@ -308,7 +309,7 @@ function detectParties(text: string, words: Word[], parties: readonly Party[], s
     }
     let first = i;
     while (first > 0 && i - first < 3 && isInitial(words[first - 1]) && adjacent(text, words[first - 1], words[first])) first--;
-    spans.push(spanOf(words, first, j, { kind: hit.role, key: `party:${hit.role}:${hit.no}`, priority: PRIORITY.party, partyNo: hit.no }));
+    spans.push(spanOf(words, first, j, { kind: hit.role, key: `party:${hit.role}:${hit.no}`, priority: PRIORITY.party, partyNo: hit.no, canonical: hit.canonical }));
     i = j + 1;
   }
 }
@@ -438,29 +439,40 @@ function findPii(input: string, options: RedactOptions): { original: string; kep
   return { original, kept };
 }
 
-/** Replace PII with placeholders. `parties` are people the caller already knows about. */
-export function redact(input: string, options: RedactOptions = {}): Redacted {
-  const { original, kept } = findPii(input, options);
-
+/** Redact several texts together. They share one placeholder numbering and one map, so
+ *  [PERSON_1] is the same person in every text. */
+export function redactMany(
+  inputs: readonly string[],
+  options: RedactOptions = {},
+): { texts: string[]; map: TokenMap } {
   const counters: Record<string, number> = {};
   const tokenOf = new Map<string, string>();
   const map = new Map<string, string>();
-  let out = "";
-  let at = 0;
-  for (const s of kept) {
-    const id = `${s.kind}\u0000${s.key}`;
-    let token = tokenOf.get(id);
-    if (!token) {
-      const n = s.partyNo ?? (counters[s.kind] = (counters[s.kind] ?? 0) + 1);
-      token = `[${s.kind}_${n}]`;
-      tokenOf.set(id, token);
-      if (!map.has(token)) map.set(token, original.slice(s.start, s.end));
+  const texts = inputs.map((input) => {
+    const { original, kept } = findPii(input, options);
+    let out = "";
+    let at = 0;
+    for (const s of kept) {
+      const id = `${s.kind}\u0000${s.key}`;
+      let token = tokenOf.get(id);
+      if (!token) {
+        const n = s.partyNo ?? (counters[s.kind] = (counters[s.kind] ?? 0) + 1);
+        token = `[${s.kind}_${n}]`;
+        tokenOf.set(id, token);
+        if (!map.has(token)) map.set(token, s.canonical ?? original.slice(s.start, s.end));
+      }
+      out += original.slice(at, s.start) + token;
+      at = s.end;
     }
-    out += original.slice(at, s.start) + token;
-    at = s.end;
-  }
-  out += original.slice(at);
-  return { text: out, map };
+    return out + original.slice(at);
+  });
+  return { texts, map };
+}
+
+/** Replace PII with placeholders. `parties` are people the caller already knows about. */
+export function redact(input: string, options: RedactOptions = {}): Redacted {
+  const { texts, map } = redactMany([input], options);
+  return { text: texts[0], map };
 }
 
 /** Put the original text back wherever one of this call's placeholders appears. A placeholder

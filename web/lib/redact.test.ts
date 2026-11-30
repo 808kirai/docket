@@ -293,3 +293,12 @@ describe("mixed English, Kiswahili and Sheng", () => {
     noLeak(text, secrets);
   });
 });
+
+describe("known parties restore to the name as the caller wrote it", () => {
+  it("puts back the full name, not the part that happened to appear", () => {
+    const parties: Party[] = [{ role: "COMPLAINANT", names: ["Wanjiku Njeri Kamau"] }];
+    const { text, map } = redact("It was wanjiku who called.", { parties });
+    expect(text).toBe("It was [COMPLAINANT_1] who called.");
+    expect(restore(text, map)).toBe("It was Wanjiku Njeri Kamau who called.");
+  });
+});
