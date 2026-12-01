@@ -120,6 +120,9 @@ describe("known parties: a part of a name shared by two people", () => {
     fc.assert(
       fc.property(part, part, part, (f1, f2, shared) => {
         fc.pre(new Set([f1, f2, shared]).size === 3);
+        // The words of the text and the placeholders stay in the output on purpose: a name part
+        // that is a piece of them ("paid", "then", "wrote") is not generated.
+        fc.pre(![f1, f2, shared].some((p) => "paid then wrote [complainant_1] [advocate_1] [person_1]".includes(p)));
         const parts: Party[] = [party("COMPLAINANT", `${title(f1)} ${title(shared)}`), party("ADVOCATE", `${title(f2)} ${title(shared)}`)];
         const text = `${title(f1)} ${title(shared)} paid ${title(f2)} ${title(shared)}, then ${title(shared)} wrote.`;
         const { text: out, map } = redact(text, { parties: parts });
