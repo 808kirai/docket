@@ -1,7 +1,7 @@
 // The officer's confirmation (G1: AI never decides, and neither does code). A lookup only lists
 // candidates. This turns an officer's explicit choice into the rows to store and the R15 screening.
 // It does not write to a database: the caller (intake, WP7, or the officer workspace, WP12) does.
-import { screenRespondent } from '../rules';
+import { practisingCertificateCurrent, screenRespondent } from '../rules';
 import type { Actor, RespondentType, ScreenResult } from '../rules/types';
 import { admissionKey } from './normalize';
 import type {
@@ -15,8 +15,8 @@ export interface Respondent { type: RespondentType; linkedToFirm: boolean }
 /**
  * The officer's explicit choice. There is no "accept the only match" shortcut: they name it.
  * `certificateCurrent` is the officer's own answer on the practising certificate after looking at the
- * official pages: true, false, or null / left out for "not checked". A register's status is shown
- * and stored, but it is never read as that answer.
+ * official pages: true, false, or null / left out for "not checked". A register's status is
+ * shown and stored, never recorded as that answer. R15 decides what "inactive" means without one.
  */
 export type Choice =
   | { kind: 'match'; admissionNo: string; certificateCurrent?: boolean | null } // one of the lookup's candidates
@@ -71,9 +71,12 @@ export interface Confirmation {
 const isNamedOfficer = (actor: Actor): actor is Actor & { type: 'officer'; id: string } =>
   actor.type === 'officer' && typeof actor.id === 'string' && actor.id.trim() !== '';
 
-/** The rule's input as the officer gave it. Anything not known stays null: R15 asks for review. */
-const screen = (respondent: Respondent, onRoll: boolean | null, certificateCurrent: boolean | null): ScreenResult =>
-  screenRespondent({ type: respondent.type, onRoll, linkedToFirm: respondent.linkedToFirm, practisingCertificateCurrent: certificateCurrent });
+/** The rule's input: the officer's answer and the status shown. Anything not known stays null: R15 asks for review. */
+const screen = (respondent: Respondent, onRoll: boolean | null, answer: boolean | null, status: PractisingStatus): ScreenResult =>
+  screenRespondent({
+    type: respondent.type, onRoll, linkedToFirm: respondent.linkedToFirm,
+    practisingCertificateCurrent: onRoll === true ? practisingCertificateCurrent(status, answer) : null,
+  });
 
 /** The certificate answer counts only for someone on the Roll. */
 const answerFor = (onRoll: boolean | null, answer: boolean | null | undefined): boolean | null =>
@@ -113,7 +116,7 @@ function decide(lookup: Lookup, choice: Choice, respondent: Respondent): Decisio
       nameDiffers: false, admissionNoDiffers: false, candidateCount: candidates.length,
     },
     rawSnapshot: { checkedAt: lookup.checkedAt, candidates: candidates.map(describe) },
-    screening: screen(respondent, onRoll, null),
+    screening: screen(respondent, onRoll, null, 'unknown'),
   });
   if (choice.kind === 'none_of_these') return unmatched('none_of_these', null);
   if (choice.kind === 'not_on_roll') return unmatched('not_on_roll', false);
@@ -134,7 +137,7 @@ function decide(lookup: Lookup, choice: Choice, respondent: Respondent): Decisio
       admissionNoDiffers: picked.admissionNoDiffers, candidateCount: candidates.length,
     },
     rawSnapshot: { checkedAt: lookup.checkedAt, entry: describeEntry(entry) },
-    screening: screen(respondent, entry.onRoll, certificateCurrent),
+    screening: screen(respondent, entry.onRoll, certificateCurrent, entry.practisingStatus),
   };
 }
 
@@ -155,7 +158,7 @@ function fromFinding(adapter: AdapterId, finding: ManualFinding, respondent: Res
       certificateCurrent, admissionNo, nameDiffers: false, admissionNoDiffers: false, candidateCount: 0,
     },
     rawSnapshot: { finding: { ...finding, admissionNo } },
-    screening: screen(respondent, finding.onRoll, certificateCurrent),
+    screening: screen(respondent, finding.onRoll, certificateCurrent, finding.practisingStatus),
   };
 }
 
@@ -171,7 +174,7 @@ export function previewScreening(
   choice?: Choice,
 ): { current: ScreenResult; ifConfirmed: ScreenResult | null } {
   return {
-    current: screen(respondent, null, null),
+    current: screen(respondent, null, null, 'unknown'),
     ifConfirmed: choice === undefined ? null : decide(lookup, choice, respondent).screening,
   };
 }

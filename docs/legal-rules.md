@@ -1,6 +1,6 @@
 # Legal rules — ACC Withheld-Funds CMS
 
-Status: Signed off 2026-11-29; R15 clarified 2026-11-30. Version: 2026-11-30-v1.1
+Status: Signed off 2026-11-29; R15 clarified 2026-11-30; R15 updated 2026-12-01. Version: 2026-12-01-v1.2
 Primary source: Advocates Act Cap. 16, s.53 as consolidated 26 Apr 2024
 (Kenya Law). Quotes were checked against the Rev. 2017 text; no amendment to
 s.53 since then was found (Q6). Not legal advice.
@@ -80,6 +80,10 @@ System:
   certificate is not current -> in scope + flag R15_NO_CURRENT_PC. If the
   certificate has not been checked yet -> in scope + flag
   R15_VERIFICATION_PENDING.
+- A register status of "inactive", for an advocate on the Roll, means the
+  practising certificate is not current for the practising year (1 January to
+  31 December) -> in scope + flag R15_NO_CURRENT_PC. An officer's explicit
+  answer that the certificate is current takes precedence.
 - Recorded as type advocate, not on the Roll, but linked to a firm as a
   member or employee -> in scope (s.53(4) covers members and employees) +
   flag R15_NOT_ON_ROLL.
@@ -366,6 +370,9 @@ Q10 Does a withdrawn or decided civil suit still block 6B?
   https://statelaw.go.ke/wp-content/uploads/2022/05/Advocates-Complaints-Commission-Draft-Bill-2022.pdf
 
 ## Changes
+- v1.2 (2026-12-01): R15 now says what a register status of "inactive" means
+  for an advocate on the Roll. Before, it stayed R15_VERIFICATION_PENDING
+  until an officer answered. The complaint is in scope either way.
 - v1.1 (2026-11-30): R15 wording clarified. The no-flags line applies only
   to respondents recorded as type firm or firm_employee. The v1 text also
   named members and employees, which contradicted the R15_NOT_ON_ROLL line.
