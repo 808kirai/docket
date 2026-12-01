@@ -43,16 +43,12 @@ export function duplicateSources(movements: ReadonlyArray<Pick<MoneyMovement, 'i
  * does not fit its status, rows from more than one case, or a total outside the safe integer range.
  */
 export function ledgerSummary(movementRows: MovementRow[], lineRows: LineRow[]): LedgerSummary {
-  assertOneCase(movementRows);
-  assertOneCase(lineRows);
-  if (movementRows.length > 0 && lineRows.length > 0 && movementRows[0].case_id !== lineRows[0].case_id) {
-    throw new RangeError('Rows from more than one case');
-  }
+  assertOneCase([...movementRows, ...lineRows]);
 
   const movements = movementRows.map(toRuleMovement);
-  const lines = lineRows.map(toRuleLine);
+  const pairs = lineRows.map((row) => ({ row, line: toRuleLine(row) }));
 
-  const claim = ledgerTotals(lines);
+  const claim = ledgerTotals(pairs.map((p) => p.line));
   return {
     trail: {
       inCents: netHeldCents(movements.filter((m) => INTO.has(m.direction))),
@@ -61,12 +57,12 @@ export function ledgerSummary(movementRows: MovementRow[], lineRows: LineRow[]):
     },
     claim,
     undisputedCents: claim.admittedCents,
-    lines: lineRows.map((row, i) => ({
+    lines: pairs.map(({ row, line }) => ({
       id: row.id,
       description: row.description,
       status: row.status,
       sourceRef: row.source_ref,
-      totals: ledgerTotals([lines[i]]),
+      totals: ledgerTotals([line]),
     })),
     movements: movements.map((m) => ({
       id: m.id, direction: m.direction, amountCents: m.amountCents, occurredOn: m.occurredOn, sourceRef: m.sourceRef,

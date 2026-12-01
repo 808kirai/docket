@@ -43,8 +43,9 @@ export function parseSourceRef(text: string): SourceRef | null {
   if (typeof text !== 'string') return null;
   const doc = DOC_REF.exec(text);
   if (doc) {
-    const rowNo = Number(doc[2]);
-    return Number.isSafeInteger(rowNo) ? { kind: 'doc', documentId: doc[1], rowNo } : null;
+    const [, documentId, row] = doc;
+    const rowNo = Number(row);
+    return documentId !== undefined && Number.isSafeInteger(rowNo) ? { kind: 'doc', documentId, rowNo } : null;
   }
   if (text.startsWith('manual:')) {
     const by = text.slice('manual:'.length);

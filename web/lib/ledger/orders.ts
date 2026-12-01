@@ -38,14 +38,18 @@ export function surrenderOrder(input: {
   lines: LineRow[];
 }): SurrenderOrderResult {
   assertOneCase(input.lines);
-  const ruleLines = input.lines.map(toRuleLine);
-  const result = checkSurrenderOrder({ matter: input.matter, civilSuitFiled: input.civilSuitFiled, lines: ruleLines });
+  const pairs = input.lines.map((row) => ({ row, line: toRuleLine(row) }));
+  const result = checkSurrenderOrder({
+    matter: input.matter,
+    civilSuitFiled: input.civilSuitFiled,
+    lines: pairs.map((p) => p.line),
+  });
   return {
     allowed: result.allowed,
     amountCents: result.amountCents,
     reasons: result.reasons,
-    lines: input.lines.flatMap((row, i) => {
-      const admittedCents = ledgerTotals([ruleLines[i]]).admittedCents;
+    lines: pairs.flatMap(({ row, line }) => {
+      const admittedCents = ledgerTotals([line]).admittedCents;
       return admittedCents > 0
         ? [{ id: row.id, description: row.description, admittedCents, sourceRef: row.source_ref }]
         : [];

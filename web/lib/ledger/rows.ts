@@ -68,8 +68,10 @@ export function isIsoDate(text: string): boolean {
 
 /** Throws RangeError if the rows are from more than one case, so one case's figures never mix with another's. */
 export function assertOneCase(rows: ReadonlyArray<{ case_id: string }>): void {
+  const first = rows[0];
+  if (!first) return;
   for (const row of rows) {
-    if (row.case_id !== rows[0].case_id) throw new RangeError('Rows from more than one case');
+    if (row.case_id !== first.case_id) throw new RangeError('Rows from more than one case');
   }
 }
 
