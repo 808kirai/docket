@@ -141,8 +141,9 @@ Gazette notice, not the date it is entered in the system.
   counts, whenever it is entered.
 - Announced after the last day: it does not move the deadline, whether or not
   the case is already marked overdue.
-- Fixed holidays (kind fixed) always count. Any other holiday with no
-  announcement date goes to an officer to check; nothing moves automatically.
+- Fixed and substitute holidays (kind fixed or substitute) always count. A
+  gazetted holiday with no announcement date goes to an officer to check;
+  nothing moves automatically.
 - If the case is already marked overdue when a holiday that counts is entered,
   the last day is corrected and the advocate is told. The status stays overdue,
   with a note for the officer. No status move is added.
@@ -238,8 +239,9 @@ not from service or receipt. Record served_at for information only.
   never acts a day early. Keep it configurable.
 - Public holidays come from a config list, never hard-coded in logic.
 - When a public holiday that counts under R03 falls on the last day, the
-  deadline is worked out again. It can only move later. A holiday announced
-  after the last day does not move it.
+  deadline is worked out again. It can only move later, and the advocate and
+  the officer are told the new date. A holiday announced after the last day
+  does not move it.
 - After the deadline: SUGGEST "Commission may assess the fee". An officer
   decides.
 - A deadline date is a Nairobi calendar date. It expires at the END of that
