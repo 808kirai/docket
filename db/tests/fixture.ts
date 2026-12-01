@@ -135,6 +135,9 @@ export async function buildWorld(db: TestDb): Promise<World> {
       b2: await addCase('b', 'y', true),
     };
     await db.query(`insert into public.public_holidays (date, name, kind) values ('2026-12-25', 'Christmas Day', 'fixed')`);
+    await db.query(
+      `insert into public.report_exports (created_by, report, as_of, row_count) values ($1, 'backlog', '2026-12-10', 3)`,
+      [USERS.officer]);
     return { complainants, advocates, cases, suggestionId, ledgerLineA1 };
   });
 }

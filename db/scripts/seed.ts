@@ -1,4 +1,5 @@
 // make seed [DEMO_DATE=2026-12-14]: wipes the hosted demo database and rebuilds it.
+// DASHBOARD_DATA=1 make seed also adds the made-up cases the Commission dashboard shows (seed/dashboard.ts).
 // Only runs with DEMO_MODE=true, on an empty database or one this script made.
 import { ensureLogins } from '../lib/auth-users';
 import { inTransaction } from '../lib/db';
@@ -25,10 +26,11 @@ await runScript(async () => {
     }
     const people = Object.values(PEOPLE);
     await ensureLogins(people, env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, env.DEMO_USER_PASSWORD);
-    const { brian } = await inTransaction(db, () => rebuildDemo(db, demoDate));
+    const { brian, dashboardCases } = await inTransaction(db, () => rebuildDemo(db, demoDate, { dashboard: process.env.DASHBOARD_DATA === '1' }));
 
     console.log(`Demo database rebuilt for ${demoDate}.`);
     console.log(`Logins, all with DEMO_USER_PASSWORD: ${people.map((p) => p.email).join(', ')}`);
+    if (dashboardCases > 0) console.log(`Dashboard data: ${dashboardCases} more made-up cases.`);
     console.log(`Brian's case: ${brian.fileRef}, PIN ${brian.trackingPin}, answer due by ${brian.lastDayToAnswer}.`);
   });
 });

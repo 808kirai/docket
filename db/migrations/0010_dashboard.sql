@@ -19,6 +19,13 @@
 --   recovered       the sum of instalments with a recorded payment (paid_at), and nothing else
 --   repeat advocate an advocate named on two or more complaints
 --   override rate   overrides among the officer's decisions on AI suggestions (the page shows n)
+--   quarter totals  by calendar quarter, in Nairobi dates (not a legal report):
+--                     received   complaints received in the quarter
+--                     disposed   complaints that reached a terminal status in the quarter
+--                     pending    complaints received by the end of the quarter and not yet terminal then
+--                     claimed    the ledger lines of the complaints received in the quarter, each once
+--                     admitted   the admitted part of those same lines, as it stands now
+--                     recovered  instalments with a recorded payment (paid_at) in the quarter
 
 -- The statuses a case does not leave (the same list as TERMINAL_STATUSES in web/lib/rules/constants.ts;
 -- tests/dashboard.test.ts fails when they differ).
@@ -135,8 +142,87 @@ where (select app.is_staff())
 group by k.kind
 order by k.kind;
 
+-- ---------- quarter totals ----------
+
+-- One row per calendar quarter from the first complaint to the last recorded activity, empty
+-- quarters included. The quarters are Nairobi dates: a complaint received at 23:30 on 31 March
+-- Nairobi time, which is 20:30 UTC, belongs to the first quarter.
+create view public.dashboard_quarter_totals with (security_invoker = true) as
+with bounds as (
+  select date_trunc('quarter', min(c.created_at at time zone 'Africa/Nairobi'))::date as first_quarter,
+         date_trunc('quarter', greatest(
+           max(c.created_at),
+           (select max(e.at) from public.case_events e),
+           (select max(i.paid_at) from public.instalments i)) at time zone 'Africa/Nairobi')::date as last_quarter
+  from public.cases c
+),
+quarters as (
+  select q::date as quarter_start,
+         (q::timestamp at time zone 'Africa/Nairobi') as starts_at,
+         ((q + interval '3 months')::timestamp at time zone 'Africa/Nairobi') as ends_at
+  from bounds, generate_series(bounds.first_quarter, bounds.last_quarter, interval '3 months') as q
+)
+select q.quarter_start,
+       (q.quarter_start + interval '3 months' - interval '1 day')::date as quarter_end,
+       (select count(*) from public.cases c
+         where c.created_at >= q.starts_at and c.created_at < q.ends_at)::int as received,
+       (select count(distinct e.case_id) from public.case_events e
+         where e.to_status = any (app.terminal_statuses())
+           and e.at >= q.starts_at and e.at < q.ends_at)::int as disposed,
+       (select count(*) from public.cases c
+         where c.created_at < q.ends_at
+           and not exists (select 1 from public.case_events e
+                           where e.case_id = c.id and e.to_status = any (app.terminal_statuses())
+                             and e.at < q.ends_at))::int as pending_at_end,
+       coalesce((select sum(l.amount_cents) from public.ledger_lines l
+                 join public.cases c on c.id = l.case_id
+                 where c.created_at >= q.starts_at and c.created_at < q.ends_at), 0)::bigint as claimed_cents,
+       coalesce((select sum(case l.status when 'admitted' then l.amount_cents
+                                          when 'partly_admitted' then l.admitted_cents
+                                          else 0 end)
+                 from public.ledger_lines l join public.cases c on c.id = l.case_id
+                 where c.created_at >= q.starts_at and c.created_at < q.ends_at), 0)::bigint as admitted_cents,
+       coalesce((select sum(i.amount_cents) from public.instalments i
+                 where i.paid_at >= q.starts_at and i.paid_at < q.ends_at), 0)::bigint as recovered_cents
+from quarters q
+where (select app.is_staff())
+order by q.quarter_start;
+
+-- ---------- the export log ----------
+
+-- One row each time a staff member exports a chart's numbers. It holds what was exported and by
+-- whom (created_by), never the rows themselves, so it has no personal data. Like the audit log it
+-- can only be added to, and every insert is itself recorded by the audit trigger.
+create table public.report_exports (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  created_by uuid default auth.uid() references public.users (id),
+  report text not null check (report in
+    ('backlog', 'stage_days', 'money', 'ledger_status', 'repeat_advocates', 'officer_workload',
+     'ai_decisions', 'quarter_totals')),
+  as_of date not null, -- the day the numbers were measured for
+  row_count integer not null check (row_count >= 0)
+);
+create index on public.report_exports (report, created_at);
+alter table public.report_exports enable row level security;
+
+create trigger record_audit after insert or update or delete on public.report_exports
+  for each row execute function app.record_audit();
+create trigger append_only before update or delete on public.report_exports
+  for each row execute function app.refuse_change();
+create trigger append_only_truncate before truncate on public.report_exports
+  for each statement execute function app.refuse_change();
+
+-- Staff add a row for their own export, and staff read the log. Everyone else sees nothing.
+create policy export on public.report_exports for insert to authenticated
+  with check ((select app.is_staff()) and created_by = (select auth.uid()));
+create policy read on public.report_exports for select to authenticated
+  using ((select app.is_staff()));
+grant insert (report, as_of, row_count) on public.report_exports to authenticated;
+grant select on public.report_exports to authenticated;
+
 grant select on
   public.dashboard_backlog, public.dashboard_stage_spans, public.dashboard_money,
   public.dashboard_ledger_status, public.dashboard_repeat_advocates,
-  public.dashboard_officer_workload, public.dashboard_ai_decisions
+  public.dashboard_officer_workload, public.dashboard_ai_decisions, public.dashboard_quarter_totals
 to authenticated;
