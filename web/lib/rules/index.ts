@@ -209,6 +209,19 @@ export function isOverdue(nowUtc: string, lastDay: string): boolean {
 
 // ---------- respondents and routes ----------
 
+/**
+ * R15: is the practising certificate current? The officer's explicit answer comes first. Without one,
+ * a register status of "inactive" means it is not current; any other status leaves it unchecked (null).
+ * For an advocate on the Roll only.
+ */
+export function practisingCertificateCurrent(
+  registerStatus: 'active' | 'inactive' | 'unknown',
+  officerAnswer: boolean | null,
+): boolean | null {
+  if (officerAnswer !== null) return officerAnswer;
+  return registerStatus === 'inactive' ? false : null;
+}
+
 /** R14 + R15 */
 export function screenRespondent(input: RespondentInput): ScreenResult {
   const redirect = (redirectTo: readonly string[], flags: RuleCode[]): ScreenResult => ({

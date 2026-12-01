@@ -58,6 +58,52 @@ plain (`12,345.67`), `Cr` (`12,345.67 Cr`), or Cr/Dr, where `1,200.00 Dr` means 
 overdrawn balance). `bank-003` and `bank-006` go overdrawn. `bank-001`, `004`, `007` and `010`
 are password-protected; the rest are not. `bank-010` has a tampered balance.
 
+## Second M-Pesa layout: ruled grid (`--ruled`)
+
+12 more M-Pesa statements, `mpesa-ruled-001` to `mpesa-ruled-012`, in a layout that follows what
+was measured on one real statement (about 2019 style, within +/-0.3%). Nothing else about that
+statement is copied: every name, number and amount is invented, every page says it is synthetic,
+and there is no logo, QR code, stamp or brand colour. They are off by default, because the
+default set is pinned to exactly the 50 statements above:
+
+```
+docsvc/.venv/Scripts/python eval/generators/generate.py --out eval/data/statements --ruled
+```
+
+```python
+generate_all(folder, ruled=True)  # the 50, then mpesa-ruled-001..012, all in one manifest
+```
+
+The first 50 statements are byte-for-byte what they were before this layout was added, with or
+without `--ruled`.
+
+What the layout has:
+
+- Portrait A4. Column left edges as a share of the page width: Receipt No. 6.0, Completion Time
+  14.9, Details 32.4, Transaction Status 58.8, Paid In 67.6, Withdrawn 76.3, Balance 85.1, and the
+  right edge 94.0. A test reads the lines back from the PDF and checks each one.
+- A full grid: a line under every row and between every column.
+- A header band: filled, white bold text, centred over its column, about 1.6 row heights tall.
+  Only "Transaction / Status" wraps.
+- Receipt, time, Details and status left-aligned. Paid In, Withdrawn and Balance right-aligned.
+  Details wraps over two lines or more. Time is `2025-03-14 09:12:05` on one line. Amounts have
+  commas and two decimals, no currency. Withdrawn has a minus, an unused cell is blank, and a
+  balance can be negative (`-384.00`).
+- Above the table: the page number (top right), the title, the customer block, SUMMARY
+  (`TRANSACTION TYPE`, `PAID IN`, `PAID OUT`, and a bold `TOTAL` line with no colon) and
+  DETAILED STATEMENT. Below it: a disclaimer, and a footer band on every page.
+- **Overdraft-style groups.** Rows that share one receipt number and one time, printed in an order
+  that is not the order the balances follow. Two kinds: a payment (an `Overdraft Advance` coming
+  in, the payment it covers, and an `Overdraft Charge`) and a repayment (money received, then part
+  of it taken as `Overdraft Repayment`). Each row's printed balance is the true running balance at
+  its own place in the posting order (`seq`), so the statement is honest, but a check that
+  compares each row only with the row printed above it sees a break. The amounts are invented.
+
+What the real statement did not show is varied on purpose, not guessed: print order (oldest or
+newest first), the header on later pages (repeated or not), a Failed row, a tampered balance
+(`mpesa-ruled-005` in the middle and `mpesa-ruled-012` on the last row), 0 to 3 groups, and
+16 to 90 rows over 1 to 3 pages. Each statement's `cases` list says what it has.
+
 ## Ground-truth file
 
 `<id>.json` sits next to `<id>.pdf`. Money is always integer cents (`*_cents`). Rows are listed in
@@ -88,5 +134,14 @@ Bank extras: `balance_style`, `opening_balance_text`, `closing_balance_text`,
 `value_date`, `description` and `description_lines`, `reference`, `debit_cents`, `credit_cents`,
 `printed_balance_cents` (negative when overdrawn), `printed_balance_text`, and `flags`. The bank
 prints no time of day, so there is no time field.
+
+Ruled-layout extras (`mpesa-ruled-*` only): `layout` (`"ruled"`; the first 50 have no `layout`
+key and are the plain layout), `geometry` (the measured column edges, alignment and header),
+`header_repeated_on_later_pages`, `groups` and, on each row, `group_id`. Each group lists its
+`receipt_no`, `completed_at_local`, `row_nos_in_print_order`, `seqs_in_print_order` and
+`seqs_in_posting_order`. `reconciles` and `balance_break_row_nos` are worked out in posting order
+(`seq`), so a group printed out of balance order is not a break. `strict_break_row_nos` is what a
+check that compares only neighbours in print order would report: it is not empty for an honest
+statement that has a group.
 
 `manifest.json` lists every statement with its cases.

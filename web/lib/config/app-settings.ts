@@ -12,6 +12,11 @@ export const APP_SETTINGS = {
   deadlineJobEveryMinutes: 60,
   /** LLM calls: retry once, then hand the item to a human. */
   llmMaxRetries: 1,
+  /** One LLM request gives up after this long. It counts as a failed attempt (retry, then human). */
+  llmTimeoutSeconds: 30,
+  /** Extraction and routing calls run cold: temperature 0 to 0.3 (docs/plan.md, prompt rule 4). */
+  llmTemperature: 0.2,
+  llmMaxTemperature: 0.3,
   /** The demo clock exists only when DEMO_MODE=true. */
   demoClockRequiresDemoMode: true,
 } as const;
