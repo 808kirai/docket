@@ -15,13 +15,17 @@ import { addDays, nairobi } from './demo-date';
 
 const id = (n: number) => `d0c00000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
-/** Invented advocates and firms. "Sampuli", "dhahiri", "kifani", "jaribio" and "kigezo" are Kiswahili words. */
+/**
+ * Invented advocates and firms; the names are Kiswahili words. Kigezo has exactly two cases and Pekee
+ * exactly one, so the "two or more complaints" line is tested on both sides.
+ */
 export const DASHBOARD_ADVOCATES = {
   sampuli: { id: id(301), fullName: 'Wakili Sampuli', admissionNo: 'DEMO/0101', firm: 'Sampuli & Co. Advocates' },
   dhahiri: { id: id(302), fullName: 'Wakili Dhahiri', admissionNo: 'DEMO/0102', firm: 'Dhahiri Advocates' },
   kifani: { id: id(303), fullName: 'Wakili Kifani', admissionNo: 'DEMO/0103', firm: 'Kifani & Partners' },
   jaribio: { id: id(304), fullName: 'Wakili Jaribio', admissionNo: 'DEMO/0104', firm: 'Jaribio & Co. Advocates' },
   kigezo: { id: id(305), fullName: 'Wakili Kigezo', admissionNo: 'DEMO/0105', firm: 'Kigezo Advocates' },
+  pekee: { id: id(306), fullName: 'Wakili Pekee', admissionNo: 'DEMO/0106', firm: 'Pekee Advocates' },
 } as const;
 type AdvocateKey = keyof typeof DASHBOARD_ADVOCATES;
 
@@ -159,7 +163,7 @@ const k = (path: PathKey, ago: number, advocate: AdvocateKey | null, who: Office
   more: { lines?: LinesKey; settlement?: SettlementKey; decisions?: DecisionsKey } = {}): CaseSpec =>
   ({ path, ago, advocate, officer: who, ...more });
 
-/** 40 cases over about nine months, from Q1 to the demo day in Q4. */
+/** 42 cases over about eight months, from the second quarter to the demo day in the fourth. */
 export const DASHBOARD_CASES: readonly CaseSpec[] = [
   k('outOfScope', 250, null, 'achieng'), k('outOfScope', 120, null, 'kamau'), k('outOfScope', 60, null, 'achieng'),
   k('rejected', 240, 'jaribio', 'achieng', { decisions: 'route' }),
@@ -179,17 +183,17 @@ export const DASHBOARD_CASES: readonly CaseSpec[] = [
   k('orderIssued', 65, 'kifani', 'kamau', { lines: 'mixed', decisions: 'route' }),
   k('orderDrafted', 60, 'dhahiri', 'achieng', { lines: 'mixed', decisions: 'draft' }),
   k('orderDrafted', 55, 'jaribio', 'kamau', { lines: 'admitted' }),
-  k('investigation', 70, 'kigezo', 'achieng', { lines: 'mixed', decisions: 'overridden' }),
+  k('investigation', 70, 'jaribio', 'achieng', { lines: 'mixed', decisions: 'overridden' }),
   k('investigation', 62, 'kifani', 'kamau', { lines: 'disputed', decisions: 'route' }),
   k('review', 50, 'sampuli', 'achieng', { lines: 'mixed', decisions: 'routeEdited' }),
   k('review', 44, 'dhahiri', 'kamau', { lines: 'two' }),
   k('review', 38, 'jaribio', 'achieng', { lines: 'mixed', decisions: 'route' }),
   k('responded', 30, 'kifani', 'kamau', { lines: 'two', decisions: 'route' }),
-  k('responded', 28, 'kigezo', 'achieng', { lines: 'disputed' }),
+  k('responded', 28, 'kifani', 'achieng', { lines: 'disputed' }),
   k('escalated', 52, 'dhahiri', 'kamau', { lines: 'unanswered', decisions: 'route' }),
   k('escalated', 47, 'jaribio', 'achieng', { lines: 'unanswered' }),
   k('overdue', 40, 'sampuli', 'achieng', { lines: 'unanswered', decisions: 'route' }),
-  k('overdue', 36, 'kigezo', 'kamau', { lines: 'unanswered' }),
+  k('overdue', 36, 'dhahiri', 'kamau', { lines: 'unanswered' }),
   k('awaiting', 20, 'kifani', 'achieng', { lines: 'claimed', decisions: 'route' }),
   k('awaiting', 16, 'sampuli', 'kamau', { lines: 'claimed' }),
   k('awaiting', 12, 'dhahiri', null, { lines: 'claimed' }),
@@ -199,7 +203,7 @@ export const DASHBOARD_CASES: readonly CaseSpec[] = [
   k('preliminary', 6, null, 'kamau'),
   k('preliminary', 5, null, null),
   k('received', 3, null, null),
-  k('received', 2, 'sampuli', null),
+  k('received', 2, 'pekee', null),
   k('received', 1, null, null),
 ];
 
@@ -311,6 +315,81 @@ export function expectedFor(demoDate: string, cases: readonly CaseSpec[] = DASHB
   for (const list of Object.values(out.closedStageSeconds)) list.sort((a, b) => a - b);
   out.repeatAdvocates = Object.fromEntries(Object.entries(perAdvocate).filter(([, v]) => v.cases >= 2));
   return out;
+}
+
+// ---------------------------------------------------------------------------- quarter totals
+
+export interface QuarterRow {
+  /** The first day of the calendar quarter, as a Nairobi date. */
+  quarterStart: string;
+  received: number;
+  disposed: number;
+  pendingAtEnd: number;
+  claimedCents: number;
+  admittedCents: number;
+  recoveredCents: number;
+}
+
+const NAIROBI_HOURS = 3;
+
+/** The first day of the calendar quarter that an instant falls in, by its Nairobi date. */
+export function quarterStartOf(instant: string): string {
+  const wallClock = new Date(Date.parse(instant) + NAIROBI_HOURS * 3_600_000);
+  const month = wallClock.getUTCMonth();
+  return `${wallClock.getUTCFullYear()}-${String(month - (month % 3) + 1).padStart(2, '0')}-01`;
+}
+
+/** The first day of the quarter after the one that starts on `quarterStart`. */
+export function nextQuarterStart(quarterStart: string): string {
+  const [year, month] = quarterStart.split('-').map(Number) as [number, number];
+  return month >= 10 ? `${year + 1}-01-01` : `${year}-${String(month + 3).padStart(2, '0')}-01`;
+}
+
+/** What dashboard_quarter_totals must show for these cases, worked out without the database. */
+export function expectedQuarters(demoDate: string, cases: readonly CaseSpec[] = DASHBOARD_CASES): QuarterRow[] {
+  interface Facts {
+    receivedAt: number; terminalAt: number | null; lastEventAt: number;
+    claimed: number; admitted: number; payments: { at: number; cents: number }[];
+  }
+  const facts: Facts[] = cases.map((spec) => {
+    const events = eventsOf(spec, demoDate);
+    const lines = LINES[spec.lines ?? 'none'] as readonly Line[];
+    const agreed = events.find((e) => e.status === 'settlement_tracking')?.at;
+    const payments = spec.settlement && agreed
+      ? SETTLEMENTS[spec.settlement].instalments.filter((i) => i.paid)
+        .map((i) => ({ at: Date.parse(agreed) + i.dueDays * 86_400_000, cents: i.cents }))
+      : [];
+    const terminal = events.find((e) => !isOpen(e.status));
+    return {
+      receivedAt: Date.parse(events[0]!.at),
+      terminalAt: terminal ? Date.parse(terminal.at) : null,
+      lastEventAt: Date.parse(events[events.length - 1]!.at),
+      claimed: lines.reduce((sum, line) => sum + line.cents, 0),
+      admitted: lines.reduce((sum, line) => sum + admittedOf(line), 0),
+      payments,
+    };
+  });
+  if (facts.length === 0) return [];
+
+  const first = quarterStartOf(new Date(Math.min(...facts.map((f) => f.receivedAt))).toISOString());
+  const last = quarterStartOf(new Date(Math.max(...facts.flatMap((f) => [f.receivedAt, f.lastEventAt, ...f.payments.map((p) => p.at)]))).toISOString());
+  const rows: QuarterRow[] = [];
+  for (let start = first; start <= last; start = nextQuarterStart(start)) {
+    const from = Date.parse(`${start}T00:00:00+03:00`);
+    const to = Date.parse(`${nextQuarterStart(start)}T00:00:00+03:00`);
+    const within = (at: number | null) => at !== null && at >= from && at < to;
+    const received = facts.filter((f) => within(f.receivedAt));
+    rows.push({
+      quarterStart: start,
+      received: received.length,
+      disposed: facts.filter((f) => within(f.terminalAt)).length,
+      pendingAtEnd: facts.filter((f) => f.receivedAt < to && !(f.terminalAt !== null && f.terminalAt < to)).length,
+      claimedCents: received.reduce((sum, f) => sum + f.claimed, 0),
+      admittedCents: received.reduce((sum, f) => sum + f.admitted, 0),
+      recoveredCents: facts.flatMap((f) => f.payments).filter((p) => within(p.at)).reduce((sum, p) => sum + p.cents, 0),
+    });
+  }
+  return rows;
 }
 
 // ---------------------------------------------------------------------------- writing it
