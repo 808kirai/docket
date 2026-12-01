@@ -66,6 +66,13 @@ export function isIsoDate(text: string): boolean {
   return new Date(ms).toISOString().slice(0, 10) === text;
 }
 
+/** Throws RangeError if the rows are from more than one case, so one case's figures never mix with another's. */
+export function assertOneCase(rows: ReadonlyArray<{ case_id: string }>): void {
+  for (const row of rows) {
+    if (row.case_id !== rows[0].case_id) throw new RangeError('Rows from more than one case');
+  }
+}
+
 function checkMovement(direction: FlowDirection, amountCents: number, occurredOn: string): void {
   if (!FLOW_DIRECTIONS.includes(direction)) throw new RangeError('Unknown direction');
   if (!Number.isSafeInteger(amountCents) || amountCents <= 0) {
