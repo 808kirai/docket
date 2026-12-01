@@ -132,8 +132,8 @@ describe('grants', () => {
     const callable = (role: string) => names(
       `select p.proname as name from pg_proc p join pg_namespace n on n.oid = p.pronamespace
        where n.nspname = 'public' and has_function_privilege('${role}', p.oid, 'execute') order by 1`);
-    expect(await callable('authenticated')).toEqual(['transition_case']);
-    expect(await callable('service_role')).toEqual(['check_tracking_pin', 'create_case', 'transition_case']);
+    expect(await callable('authenticated')).toEqual(['skip_demo_clock', 'transition_case']);
+    expect(await callable('service_role')).toEqual(['check_tracking_pin', 'create_case', 'finish_holiday_recompute', 'move_deadline', 'run_timers', 'transition_case']);
   });
 
   it('starts new tables and functions with no access at all', async () => {
