@@ -7,11 +7,18 @@ that kills it. At most MAX_PARALLEL_PARSES run at once; the others wait their tu
 
 What crosses the pipe is only plain bytes, never a pickled object, because the child has handled
 an untrusted file:
-  parent -> child: a JSON line {"kind", "password"}, then the PDF bytes
+  child -> parent: READY (one byte), as soon as the child is running and before anything else
+  parent -> child: a JSON line {"kind", "password"}, then the PDF bytes (only after READY)
   child -> parent: b"R" + the result as JSON, or b"E" + {"code", "row_no"} for a known error
 The parent checks both shapes again. A child that crashes, hangs or says anything else becomes
 internal_error or parse_timeout. The password is sent over the pipe: not on the command line, not
 in the environment.
+
+Why READY: on Windows a child that is killed before it has taken over its end of the pipe leaves
+the parent's send blocked for good (the parent still holds a copy of that end), so the time limit
+did not hold and the request kept one of the slots forever. The parent now sends nothing until the
+child says it is running. The one time limit covers all of it: start-up, READY, the send and the
+parse. A child that dies is noticed at once, by watching the process as well as the pipe.
 """
 
 from __future__ import annotations
@@ -20,8 +27,9 @@ import json
 import multiprocessing
 import sys
 import threading
+import time
 from collections.abc import Callable
-from multiprocessing.connection import Connection
+from multiprocessing.connection import Connection, wait
 from typing import Any
 
 from parsers.common import ParseResult
@@ -46,6 +54,9 @@ CHILD_MEMORY_LIMIT_BYTES = 2 * 1024**3
 MAX_RESULT_BYTES = 32 * 1024 * 1024
 
 _slots = threading.BoundedSemaphore(MAX_PARALLEL_PARSES)
+
+# The first thing a child says: "I am running and have my end of the pipe".
+READY = b"\x01"
 
 # The only errors a child may report. Anything else it says is treated as a crash.
 _KNOWN_ERRORS: dict[str, type[DocsvcError]] = {
@@ -81,6 +92,10 @@ def _load_parser(kind: str) -> Callable[[bytes, str | None], ParseResult]:
         from parsers.mpesa import parse_mpesa_pdf
 
         return parse_mpesa_pdf
+    if kind == "bank":
+        from parsers.bank import parse_bank_pdf
+
+        return parse_bank_pdf
     raise ValueError("unknown parser")
 
 
@@ -101,6 +116,28 @@ def worker_main(conn: Connection) -> None:
         conn.close()
 
 
+def _child_entry(conn: Connection, worker: Callable[[Connection], None]) -> None:
+    """Where every child starts: say READY first, then do the work. Wrapping the worker here means
+    the workers themselves (the real one and the test ones) know nothing about READY."""
+    conn.send_bytes(READY)
+    worker(conn)
+
+
+def _wait_for_child(parent: Connection, process: Any, deadline: float) -> str:
+    """Wait until the child has said something, has gone, or the deadline passes.
+
+    "said": there is something to read (or the child hung up, which reading will show).
+    "gone": the process has exited and left nothing to read.
+    "late": the deadline passed with neither.
+    Watching the process as well as the pipe is what notices a child that died on Windows, where
+    the pipe alone can stay open and look alive.
+    """
+    ready = wait([parent, process.sentinel], max(0.0, deadline - time.monotonic()))
+    if parent in ready or (ready and parent.poll(0)):
+        return "said"
+    return "gone" if ready else "late"
+
+
 def _run_in_child(
     kind: str,
     data: bytes,
@@ -108,41 +145,53 @@ def _run_in_child(
     timeout: float,
     worker: Callable[[Connection], None],
 ) -> bytes:
-    """Start the child, send the request, and return its raw answer. Raises ParseTimeout if it
-    takes longer than `timeout` seconds (and kills it), or an empty answer if it died."""
+    """Start the child, send the request, and return its raw answer. Raises ParseTimeout if the
+    whole run (start-up, READY, send and parse) takes longer than `timeout` seconds, and kills the
+    child. An empty answer means it died. Waiting for one of the MAX_PARALLEL_PARSES slots comes
+    before the clock starts. The slot is given back on every path."""
     with _slots:
+        deadline = time.monotonic() + timeout
         context = multiprocessing.get_context("spawn")
         parent, child = context.Pipe(duplex=True)
-        process = context.Process(target=worker, args=(child,), daemon=True)
+        process = context.Process(target=_child_entry, args=(child, worker), daemon=True)
         timed_out = threading.Event()
 
         def stop() -> None:
             timed_out.set()
             process.kill()
 
-        timer = threading.Timer(timeout, stop)
+        timer: threading.Timer | None = None
+        started = False
         answer = b""
         try:
             process.start()
+            started = True
             child.close()
+            # The timer covers a send that blocks; the waits below cover everything else.
+            timer = threading.Timer(max(0.0, deadline - time.monotonic()), stop)
             timer.start()
             try:
-                parent.send_bytes(json.dumps({"kind": kind, "password": password}).encode())
-                parent.send_bytes(data)
-            except OSError:
-                pass  # the child is gone; whatever it managed to say is still read below
-            try:
-                if parent.poll(timeout):
-                    answer = parent.recv_bytes(MAX_RESULT_BYTES)
-                else:
+                where = _wait_for_child(parent, process, deadline)
+                if where == "said" and parent.recv_bytes(len(READY)) == READY:
+                    try:
+                        parent.send_bytes(json.dumps({"kind": kind, "password": password}).encode())
+                        parent.send_bytes(data)
+                    except OSError:
+                        pass  # the child is gone; whatever it managed to say is read below
+                    where = _wait_for_child(parent, process, deadline)
+                    if where == "said":
+                        answer = parent.recv_bytes(MAX_RESULT_BYTES)
+                if where == "late":
                     stop()
             except (EOFError, OSError):
                 answer = b""
         finally:
-            timer.cancel()
-            if process.is_alive():
-                process.kill()
-            process.join()
+            if timer is not None:
+                timer.cancel()
+            if started:
+                if process.is_alive():
+                    process.kill()
+                process.join()
             parent.close()
         if timed_out.is_set():
             raise ParseTimeout

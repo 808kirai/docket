@@ -27,6 +27,8 @@
   "statement.error.no_text_layer": "This PDF has no text we can read, so it may be a scan. Enter the transactions by hand instead.",
   "statement.error.layout_not_recognised": "We could not read the transactions in this statement. Enter them by hand instead.",
   "statement.error.parse_timeout": "Reading this statement took too long, so we stopped. Try a shorter period, or enter the transactions by hand.",
+  "statement.error.invalid_entry": "A transaction you entered cannot be used. Check its date, amount and balance.",
+  "statement.error.invalid_ledger_row": "This transaction cannot be added to the money trail. Check that it has one amount, paid in or withdrawn, and that a direction is chosen.",
   "statement.error.internal_error": "Something went wrong while reading the statement. Try again.",
   "verification.title": "Check the advocate",
   "verification.status.active": "Register status: active",
