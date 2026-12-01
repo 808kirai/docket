@@ -69,11 +69,11 @@ describe('M3: an inactive advocate shows as inactive', () => {
     expect(done.record.rawSnapshot).toMatchObject({ entry: { practisingStatus: 'inactive' } });
   });
 
-  it('is in scope and flagged R15_VERIFICATION_PENDING until the officer answers on the certificate: nothing is rejected', async () => {
+  it('is in scope and flagged R15_NO_CURRENT_PC until the officer answers on the certificate: nothing is rejected', async () => {
     const found = await lookup('Fatuma Hassan Omar');
     const choice: Choice = { kind: 'match', admissionNo: 'DEMO/0014' };
     const preview = previewScreening(found, advocate, choice);
-    expect(preview.ifConfirmed).toMatchObject({ outcome: 'in_scope', flags: PENDING, redirectTo: [] });
+    expect(preview.ifConfirmed).toMatchObject({ outcome: 'in_scope', flags: ['R15_NO_CURRENT_PC'], redirectTo: [] });
     expect(confirm(found, choice).screening).toEqual(preview.ifConfirmed);
   });
 });
@@ -91,22 +91,22 @@ describe('R15: only the officer answers on the practising certificate', () => {
     }
   });
 
-  it('a register status never raises R15_NO_CURRENT_PC and never silences R15_VERIFICATION_PENDING: only the answer does', async () => {
+  it('only "inactive" without an answer raises R15_NO_CURRENT_PC: an answer always takes precedence, and other statuses stay pending', async () => {
     const onRoll = MOCK_REGISTER.filter((e) => e.onRoll);
     expect(new Set(onRoll.map((e) => e.practisingStatus))).toEqual(new Set(['active', 'inactive', 'unknown']));
     for (const answer of answers) {
-      const outcomes = new Set<string>();
       for (const entry of onRoll) {
         const found = await lookup(entry.fullName, entry.admissionNo);
         const done = confirm(found, { kind: 'match', admissionNo: entry.admissionNo, ...(answer === undefined ? {} : { certificateCurrent: answer }) });
-        outcomes.add(JSON.stringify(done.screening));
-        expect(done.screening.flags, `${entry.admissionNo} ${String(answer)}`).toEqual(expectedFlags(answer));
+        expect(done.screening.flags, `${entry.admissionNo} ${String(answer)}`).toEqual(
+          entry.practisingStatus === 'inactive' && (answer ?? null) === null ? ['R15_NO_CURRENT_PC'] : expectedFlags(answer));
+        expect(done.screening).toMatchObject({ outcome: 'in_scope', redirectTo: [] });
+        expect(done.record.result.certificateCurrent).toBe(answer ?? null); // the status is never stored as the officer's answer
       }
-      expect(outcomes.size, String(answer)).toBe(1); // the same for every status
     }
   });
 
-  it('without an answer, no choice and no register entry ever gives R15_NO_CURRENT_PC', async () => {
+  it('without an answer, only picking an inactive advocate on the Roll gives R15_NO_CURRENT_PC', async () => {
     for (const entry of MOCK_REGISTER) {
       const found = await lookup(entry.fullName, entry.admissionNo);
       for (const type of ['advocate', 'firm', 'firm_employee'] as const) for (const linkedToFirm of [false, true]) {
@@ -114,7 +114,8 @@ describe('R15: only the officer answers on the practising certificate', () => {
         const choices: Choice[] = [{ kind: 'match', admissionNo: entry.admissionNo }, { kind: 'none_of_these' }, { kind: 'not_on_roll' }];
         for (const choice of choices) {
           const screening = confirm(found, choice, respondent).screening;
-          expect(screening.flags, `${entry.admissionNo} ${type} ${choice.kind}`).not.toContain('R15_NO_CURRENT_PC');
+          const flagged = type === 'advocate' && choice.kind === 'match' && entry.onRoll === true && entry.practisingStatus === 'inactive';
+          expect(screening.flags.includes('R15_NO_CURRENT_PC'), `${entry.admissionNo} ${type} ${choice.kind}`).toBe(flagged);
           expect(previewScreening(found, respondent, choice).ifConfirmed).toEqual(screening);
         }
       }
@@ -233,10 +234,10 @@ describe('LSK and the Judiciary are checked by hand', () => {
     expect(done.screening.flags).toEqual(['R15_NO_CURRENT_PC']); // the officer's answer
   });
 
-  it('an inactive page status without an answer is pending, and an answer of true is no flag', () => {
+  it('an inactive page status without an answer is R15_NO_CURRENT_PC, and an answer of true is no flag', () => {
     const finding = { fullName: 'Nobody Real', admissionNo: 'DEMO/0099', onRoll: true, practisingStatus: 'inactive' } as const;
-    expect(hand({ kind: 'manual', finding }).screening.flags).toEqual(PENDING);
-    expect(hand({ kind: 'manual', finding: { ...finding, certificateCurrent: null } }).screening.flags).toEqual(PENDING);
+    expect(hand({ kind: 'manual', finding }).screening.flags).toEqual(['R15_NO_CURRENT_PC']);
+    expect(hand({ kind: 'manual', finding: { ...finding, certificateCurrent: null } }).screening.flags).toEqual(['R15_NO_CURRENT_PC']);
     expect(hand({ kind: 'manual', finding: { ...finding, certificateCurrent: true } }).screening.flags).toEqual([]);
   });
 
