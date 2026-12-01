@@ -27,6 +27,7 @@
 import {
   AMBIGUOUS_NAMES,
   HONORIFICS,
+  NAME_PARTICLES,
   NAME_PHRASES,
   NAMES,
   NOT_NAMES,
@@ -417,13 +418,20 @@ function collectName(text: string, words: Word[], i: number, max: number, lowerO
   return j >= i && !words.slice(i, j + 1).every(isInitial) ? [i, j] : null;
 }
 
+// After a title or a phrase ("Mr", "naitwa"), up to this many words are the name: four is a
+// first name, two middle names and a surname.
+const TRIGGER_NAME_WORDS = 4;
+
 function detectTriggers(text: string, words: Word[], spans: Span[]): void {
   // A title before a name: Mr Mwangi, Bi. Wanjiku Njeri, Wakili Otieno.
   for (let i = 0; i + 1 < words.length; i++) {
     if (!HONORIFICS.has(words[i].base.toLowerCase())) continue;
     const gap = text.slice(words[i].end, words[i + 1].start);
-    if (!/^\.?[ \t]+$/.test(gap)) continue;
-    const got = collectName(text, words, i + 1, 3, false);
+    // A full stop after a title only counts for an abbreviation ("Dr.", "Prof.", "Bw."). A title
+    // written out in full that ends a sentence ("NOTICE TO ADVOCATE. Take notice") is not one.
+    const abbreviation = words[i].base.length <= 4;
+    if (!(abbreviation ? /^\.?[ \t]+$/ : /^[ \t]+$/).test(gap)) continue;
+    const got = collectName(text, words, i + 1, TRIGGER_NAME_WORDS, false);
     if (got) spans.push(spanOf(words, got[0], got[1], { kind: "PERSON", key: personKey(words, got[0], got[1]), priority: PRIORITY.nameTrigger }));
   }
   // A phrase before a name: "naitwa Wanjiku Njeri", "my name is ...", "Advocate: ...".
@@ -434,7 +442,7 @@ function detectTriggers(text: string, words: Word[], spans: Span[]): void {
     const i = words.findIndex((w) => w.start >= end);
     if (i < 0) continue;
     const strong = STRONG_NAME_PHRASES.has(m[0].toLowerCase().replace(/[\s:\-,]+$/, "").replace(/\s+/g, " "));
-    const got = collectName(text, words, i, 3, strong);
+    const got = collectName(text, words, i, TRIGGER_NAME_WORDS, strong);
     if (got) spans.push(spanOf(words, got[0], got[1], { kind: "PERSON", key: personKey(words, got[0], got[1]), priority: PRIORITY.nameTrigger }));
   }
 }
@@ -499,11 +507,122 @@ function detectCapitalisedRuns(text: string, words: Word[], spans: Span[]): void
   }
 }
 
+const isParticle = (w: Word) => NAME_PARTICLES.has(plain(w.base));
+
+/**
+ * Extend a found name to the words that belong to it. The detectors above each see part of a
+ * name, and when they overlap the overlap rule would keep one and drop the other whole, leaving
+ * the words only the dropped one found. So:
+ *   * two name spans that share a word become one span ("Jane Wambui Mwangi" + "Wambui Mwangi
+ *     Njoroge Kamau" is one name of five words);
+ *   * a name followed or preceded by one or two particles and a name-like word takes them in
+ *     ("Kipchirchir arap Koech", "Jane van der Merwe"). A particle with no name beside it is left.
+ * Names of known parties and shared surnames (priority of a party) are not touched.
+ */
+function joinNames(text: string, words: Word[], spans: Span[]): void {
+  const startAt = new Map<number, number>();
+  const endAt = new Map<number, number>();
+  words.forEach((w, k) => {
+    startAt.set(w.start, k);
+    endAt.set(w.end, k);
+  });
+  const isName = (s: Span) => s.kind === "PERSON" && s.priority < PRIORITY.party;
+  const rest = spans.filter((s) => !isName(s));
+  const found: { a: number; b: number; priority: number }[] = [];
+  for (const s of spans.filter(isName)) {
+    const a = startAt.get(s.start);
+    const b = endAt.get(s.end);
+    if (a === undefined || b === undefined) {
+      rest.push(s);
+      continue;
+    }
+    found.push({ a, b, priority: s.priority });
+  }
+  const bridges: typeof found = [];
+  for (const { a, b, priority } of found) {
+    let k = b + 1;
+    while (k < words.length && k - b <= 2 && adjacent(text, words[k - 1], words[k]) && isParticle(words[k])) k++;
+    if (k > b + 1 && k < words.length && adjacent(text, words[k - 1], words[k]) && isNameLike(words[k])) {
+      bridges.push({ a, b: k, priority });
+    }
+    let j = a - 1;
+    while (j >= 0 && a - 1 - j < 2 && adjacent(text, words[j], words[j + 1]) && isParticle(words[j])) j--;
+    if (j < a - 1 && j >= 0 && adjacent(text, words[j], words[j + 1]) && isNameLike(words[j])) {
+      bridges.push({ a: j, b, priority });
+    }
+  }
+  // Spans that share a word are one span.
+  const merge = (list: typeof found): typeof found => {
+    const out: typeof found = [];
+    for (const s of [...list].sort((x, y) => x.a - y.a || y.b - x.b)) {
+      const last = out[out.length - 1];
+      if (last && s.a <= last.b) {
+        last.b = Math.max(last.b, s.b);
+        last.priority = Math.max(last.priority, s.priority);
+      } else {
+        out.push({ ...s });
+      }
+    }
+    return out;
+  };
+  // A name already as long as a title or phrase takes (four words) was stopped by that limit, not
+  // by its own end: the next name-like word beside it is a part of it too.
+  // Spans come in order, so a span the extension of the one before it has already reached is taken
+  // in without looking again: every word is looked at once, however long the run.
+  const extend = (s: (typeof found)[number]) => {
+    if (s.b - s.a + 1 < TRIGGER_NAME_WORDS) return;
+    while (s.b + 1 < words.length && adjacent(text, words[s.b], words[s.b + 1]) && isNameLike(words[s.b + 1])) s.b++;
+  };
+  const joined: typeof found = [];
+  for (const s of merge([...found, ...bridges])) {
+    const prev = joined[joined.length - 1];
+    if (prev && s.a <= prev.b) {
+      prev.b = Math.max(prev.b, s.b);
+      prev.priority = Math.max(prev.priority, s.priority);
+      extend(prev);
+    } else {
+      const grown = { ...s };
+      extend(grown);
+      joined.push(grown);
+    }
+  }
+  spans.length = 0;
+  spans.push(...rest);
+  for (const { a, b, priority } of joined) {
+    spans.push(spanOf(words, a, b, { kind: "PERSON", key: personKey(words, a, b), priority }));
+  }
+}
+
 // ---- redact and restore ----------------------------------------------------------------------
 
 interface Kept extends Span {
   start: number; // in the ORIGINAL text from here on
   end: number;
+}
+
+/** The stretches of a name span that no other span has taken, cut back to their letters. Only a
+ *  stretch with a word of two letters or more is a name left over. */
+function freeParts(original: string, taken: Uint8Array, s: Kept): Kept[] {
+  const parts: Kept[] = [];
+  const letter = new RegExp("\\p{L}", "u");
+  let k = s.start;
+  while (k < s.end) {
+    if (taken[k]) {
+      k++;
+      continue;
+    }
+    let end = k;
+    while (end < s.end && !taken[end]) end++;
+    let a = k;
+    let b = end;
+    while (a < b && !letter.test(original[a])) a++;
+    while (b > a && !letter.test(original[b - 1])) b--;
+    if (new RegExp("\\p{L}{2}", "u").test(original.slice(a, b))) {
+      parts.push({ ...s, start: a, end: b, key: original.slice(a, b).toLowerCase().replace(/\s+/g, " ") });
+    }
+    k = end;
+  }
+  return parts;
 }
 
 /** Where the PII is in `input`, as character ranges of the input, and what kind it is. This is
@@ -522,25 +641,37 @@ function findPii(input: string, options: RedactOptions): { original: string; kep
   detectTriggers(text, words, spans);
   detectListedNames(text, words, spans);
   detectCapitalisedRuns(text, words, spans);
+  joinNames(text, words, spans);
 
   // Map to the original text, then keep the strongest spans that do not overlap.
-  const placed = spans
+  const byStrength = (a: Kept, b: Kept) =>
+    b.priority - a.priority || b.end - b.start - (a.end - a.start) || a.start - b.start;
+  let pending: Kept[] = spans
     .map((s) => ({ ...s, start: folded.from[s.start], end: folded.to[s.end - 1] }))
     .filter((s) => s.start !== undefined && s.end !== undefined && s.end > s.start)
-    .sort((a, b) => b.priority - a.priority || b.end - b.start - (a.end - a.start) || a.start - b.start);
+    .sort(byStrength);
   const taken = new Uint8Array(original.length);
-  const kept: typeof placed = [];
-  for (const s of placed) {
-    let free = true;
-    for (let k = s.start; k < s.end; k++) {
-      if (taken[k]) {
-        free = false;
-        break;
+  const kept: Kept[] = [];
+  // A name that loses a word to a stronger span (a known party, say) is not dropped whole: the
+  // words it found that nobody took are still a name, and are tried again as a span of their own.
+  for (let round = 0; round < 3 && pending.length > 0; round++) {
+    const again: Kept[] = [];
+    for (const s of pending) {
+      let free = true;
+      for (let k = s.start; k < s.end; k++) {
+        if (taken[k]) {
+          free = false;
+          break;
+        }
+      }
+      if (free) {
+        taken.fill(1, s.start, s.end);
+        kept.push(s);
+      } else if (s.kind === "PERSON") {
+        again.push(...freeParts(original, taken, s));
       }
     }
-    if (!free) continue;
-    taken.fill(1, s.start, s.end);
-    kept.push(s);
+    pending = again.sort(byStrength);
   }
   kept.sort((a, b) => a.start - b.start);
   return { original, kept };

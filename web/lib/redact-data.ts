@@ -169,8 +169,16 @@ export const HONORIFICS: ReadonlySet<string> = new Set(
   words(`
   mr mrs ms miss dr prof professor hon eng engineer rev reverend pastor fr father sr sister
   bw bwana bi bibi mzee mama baba mwalimu wakili advocate adv counsel sheikh bishop chief madam
-  sir dkt daktari mhe mheshimiwa shosho mjomba mchungaji profesa kaka dada shangazi
+  sir dkt daktari mhe mheshimiwa shosho mjomba mchungaji profesa kaka dada shangazi officer
   `),
+);
+
+// Small words that join the parts of one name: "Wanjiku wa Kamau" (Kikuyu), "Ali bin Hassan",
+// "Fatuma binti Hassan" (Swahili, Arabic), "Kipchirchir arap Koech" (Kalenjin), "Letoya ole
+// Sankale" (Maasai), "Jane van der Merwe", "Peter de Souza". They only join two parts that are
+// already names or look like names: a particle with no name beside it is left alone.
+export const NAME_PARTICLES: ReadonlySet<string> = new Set(
+  words(`wa bin binti bint ibn arap ap ole ene van von der den de da di du al el ben`),
 );
 
 // Phrases that introduce a name. After one of these the next words are a name even in lower case
@@ -229,6 +237,7 @@ export const NOT_NAMES: ReadonlySet<string> = new Set(
   government republic constitution supreme appeal lands titles survey revenue central eastern
   western northern southern upper lower main road street avenue estate apartments plaza house
   building floor
+  senior officers
   act section sections regulations rules code conduct chapter cap order orders ihadr
   mpesa safaricom airtel equity kcb cooperative bank family absa stanbic ncba dtb nbk
   statement transaction transactions customer transfer funds received receipt withdraw withdrawn
