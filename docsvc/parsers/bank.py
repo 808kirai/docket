@@ -5,7 +5,9 @@ Layout: Date | Value date | Description | Reference | Debit | Credit | Balance, 
 printed again on each page. See parsers/bank_cells.py for how each cell is read.
 
 Row numbers count transaction lines only, in the order printed. Opening and closing lines are not
-rows. They are used for two extra checks that reconcile() cannot make, because it only compares
+rows. A line is one of them only if its description says so and it moves no money (Debit and
+Credit empty or zero); a transaction that merely starts with "Opening balance" is an ordinary row.
+The two lines are used for two extra checks that reconcile() cannot make, because it only compares
 neighbouring rows:
   - opening balance -> first row (in time). A mismatch is reported in `reconciled` and
     `first_mismatch_row_no`, and counted in `checked_links`.
@@ -23,7 +25,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from parsers.bank_cells import CellError, clean, parse_balance, read_row
+from parsers.bank_cells import CellError, clean, parse_amount, parse_balance, read_row
 from parsers.common import ParseResult, StatementRow, reconcile
 from parsers.errors import LayoutNotRecognised, NoTextLayer
 from parsers.pdf import decrypt_pdf, read_pages
@@ -38,6 +40,28 @@ Tables = Sequence[Sequence[Sequence[str | None]]]
 
 def _is_header(cells: Sequence[str]) -> bool:
     return tuple(cell.lower() for cell in cells) == HEADER
+
+
+def _balance_line(cells: Sequence[str]) -> str | None:
+    """Which balance line this is ("opening" or "closing"), or None for an ordinary transaction.
+
+    The description must say so and the line must move no money: Debit and Credit empty or zero.
+    A transaction that merely starts with "Opening balance ..." and has an amount is a row, and
+    taking it for the opening line would drop it from the rows. An amount that cannot be read is
+    not "no money" either, so the line stays a row and fails there, with its row number.
+    """
+    label = cells[2].lower()
+    if label.startswith(_OPENING):
+        which = "opening"
+    elif label.startswith(_CLOSING):
+        which = "closing"
+    else:
+        return None
+    try:
+        moves_money = parse_amount(cells[4]) != 0 or parse_amount(cells[5]) != 0
+    except CellError:
+        return None
+    return None if moves_money else which
 
 
 def _balance_of(cells: Sequence[str]) -> int:
@@ -78,12 +102,12 @@ def parse_bank_tables(tables: Tables) -> ParseResult:
                 continue
             if len(cells) != len(HEADER):
                 raise LayoutNotRecognised(row_no=len(rows) + 1)
-            label = cells[2].lower()
-            if label.startswith(_OPENING):
+            line = _balance_line(cells)
+            if line == "opening":
                 if opening is not None:
                     raise LayoutNotRecognised
                 opening = _balance_of(cells)
-            elif label.startswith(_CLOSING):
+            elif line == "closing":
                 if closing is not None:
                     raise LayoutNotRecognised
                 closing = _balance_of(cells)

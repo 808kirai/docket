@@ -94,6 +94,9 @@ class _NumberedCanvas(canvas.Canvas):
         self.drawRightString(PAGE_WIDTH - SIDE_MARGIN, 18, f"Page {number} of {total}")
 
 
+NumberedCanvas = _NumberedCanvas  # for layouts that draw their own page chrome (see mpesa_ruled)
+
+
 def table_style(*, right_aligned: Sequence[int], header_rows: int = 1) -> TableStyle:
     """Flat, light-grey table: grey header, thin lines, numbers on the right."""
     commands: list[tuple[Any, ...]] = [
@@ -129,11 +132,19 @@ class Pdf:
 
 
 def build_pdf(
-    story: list[Any], *, title: str, user_password: str | None, owner_password: str
+    story: list[Any],
+    *,
+    title: str,
+    user_password: str | None,
+    owner_password: str,
+    canvasmaker: type[canvas.Canvas] = _NumberedCanvas,
+    side_margin: float = SIDE_MARGIN,
 ) -> Pdf:
     """Lay out the story.
 
-    `invariant` mode fixes dates and ids, so the same input gives the same bytes.
+    `invariant` mode fixes dates and ids, so the same input gives the same bytes. The last two
+    arguments are for a layout with its own page chrome and margins. The defaults are the layout
+    the first 50 statements use, and they must never change what those produce.
     """
     buffer = BytesIO()
     encrypt = None
@@ -146,8 +157,8 @@ def build_pdf(
     doc = SimpleDocTemplate(
         buffer,
         pagesize=A4,
-        leftMargin=SIDE_MARGIN,
-        rightMargin=SIDE_MARGIN,
+        leftMargin=side_margin,
+        rightMargin=side_margin,
         topMargin=44,
         bottomMargin=34,
         title=title,
@@ -155,5 +166,5 @@ def build_pdf(
         invariant=1,
         encrypt=encrypt,
     )
-    doc.build(story, canvasmaker=_NumberedCanvas)
+    doc.build(story, canvasmaker=canvasmaker)
     return Pdf(data=buffer.getvalue(), pages=doc.page)
