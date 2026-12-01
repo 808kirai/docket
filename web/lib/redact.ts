@@ -140,7 +140,11 @@ const NOT_ALNUM_BEFORE = "(?<![\\p{L}\\p{N}])";
 const NOT_ALNUM_AFTER = "(?![\\p{L}\\p{N}])";
 const SEP = "[\\s.\\-]?";
 
-const EMAIL = new RegExp("[\\p{L}\\p{N}._%+\\-]+@[\\p{L}\\p{N}.\\-]+\\.\\p{L}{2,}", "gu");
+// The local part and the domain are bounded (64 and 255 characters, the limits of an address), so
+// a long run of letters with no "@" costs a fixed amount per character, not the rest of the text.
+// A longer local part is still redacted whole: detectPatterns extends the match to the left.
+const EMAIL = new RegExp("[\\p{L}\\p{N}._%+\\-]{1,64}@[\\p{L}\\p{N}.\\-]{1,255}\\.\\p{L}{2,}", "gu");
+const EMAIL_LOCAL_CHAR = new RegExp("[\\p{L}\\p{N}._%+\\-]", "u");
 const KRA_PIN = new RegExp(`${NOT_ALNUM_BEFORE}[A-Za-z]\\d{9}[A-Za-z]${NOT_ALNUM_AFTER}`, "gu");
 
 // Kenyan mobile: 0712 345 678, 0712-345-678, +254 712 345 678, (+254) 712345678, 254712345678.
@@ -209,7 +213,11 @@ function detectPatterns(text: string, spans: Span[]): void {
     spans.push({ start, end, kind, key, priority });
 
   for (const m of matches(EMAIL, text)) {
-    add(m.index, m.index + m[0].length, "EMAIL", m[0].toLowerCase(), PRIORITY.email);
+    // A local part past 64 characters is not a valid address, but it is still someone's: take the
+    // rest of it too, so no part of it is left beside the placeholder.
+    let start = m.index;
+    while (start > 0 && EMAIL_LOCAL_CHAR.test(text[start - 1])) start--;
+    add(start, m.index + m[0].length, "EMAIL", text.slice(start, m.index + m[0].length).toLowerCase(), PRIORITY.email);
   }
   for (const m of matches(KRA_PIN, text)) {
     add(m.index, m.index + m[0].length, "KRA_PIN", m[0].toUpperCase(), PRIORITY.pin);
@@ -310,33 +318,89 @@ const personKey = (words: Word[], i: number, j: number) =>
     .map((w) => w.base.toLowerCase())
     .join(" ");
 
+/** The parts of a name the caller gave, written the way the text is looked up: folded (so a
+ *  decomposed accent, a zero-width character or a full-width letter match), then lower case, no
+ *  accents, straight apostrophes. A part of one letter is not a name; of two it is a short one. */
+function partsOfName(name: string): string[] {
+  return plain(fold(name).text)
+    .split(/[^\p{L}']+/u)
+    .map((part) => part.replace(/^'+|'+$/g, ""))
+    .filter((part) => part.length >= 2);
+}
+
 function detectParties(text: string, words: Word[], parties: readonly Party[], spans: Span[]): void {
   const roleCount: Record<string, number> = {};
-  const partOf = new Map<string, { role: PartyRole; no: number; canonical: string }>();
+  const owners = new Map<string, { role: PartyRole; no: number; canonical: string }>();
+  // Each part of a name lists ALL the people it belongs to: two people can share a surname.
+  const partOf = new Map<string, { ids: string[]; short: boolean }>();
   for (const party of parties) {
     const no = (roleCount[party.role] = (roleCount[party.role] ?? 0) + 1);
+    const id = `${party.role}:${no}`;
+    owners.set(id, { role: party.role, no, canonical: party.names[0] });
     for (const name of party.names) {
-      for (const part of name.toLowerCase().split(/[^\p{L}'’]+/u)) {
-        if (part.length >= 3) partOf.set(part, { role: party.role, no, canonical: party.names[0] });
+      for (const part of partsOfName(name)) {
+        const entry = partOf.get(part);
+        if (!entry) partOf.set(part, { ids: [id], short: part.length < 3 });
+        else if (!entry.ids.includes(id)) entry.ids.push(id);
       }
     }
   }
+  const lookup = (w: Word) => {
+    for (const f of forms(w)) {
+      const entry = partOf.get(f);
+      if (entry) return entry;
+    }
+    return undefined;
+  };
+  /** The people a word can belong to, if it belongs to someone who is also in `ids`. */
+  const narrow = (ids: string[], w: Word): string[] | null => {
+    const entry = lookup(w);
+    const both = entry ? ids.filter((id) => entry.ids.includes(id)) : [];
+    return both.length > 0 ? both : null;
+  };
+
+  let floor = 0; // words before this are already in an earlier span
   let i = 0;
   while (i < words.length) {
-    const hit = forms(words[i]).map((f) => partOf.get(f)).find(Boolean);
-    if (!hit) {
+    const hit = lookup(words[i]);
+    // A short part (two letters: "Ng", "Li", "Wu") is also an ordinary word or syllable. On its own
+    // it counts only when capitalised; next to another part of the same name it counts in any case.
+    if (!hit || (hit.short && !isCapital(words[i]))) {
       i++;
       continue;
     }
+    let ids = hit.ids;
     let j = i;
+    // Take the longest run of words that can be one person's name. A part shared with someone else
+    // narrows to whoever the other words belong to: "Peter Kamau" is Peter's, "Kamau Wanjiku" is Wanjiku's.
     while (j + 1 < words.length && adjacent(text, words[j], words[j + 1])) {
-      const next = forms(words[j + 1]).map((f) => partOf.get(f)).find(Boolean);
-      if (!next || next.role !== hit.role || next.no !== hit.no) break;
+      const both = narrow(ids, words[j + 1]);
+      if (!both) break;
+      ids = both;
       j++;
     }
     let first = i;
-    while (first > 0 && i - first < 3 && isInitial(words[first - 1]) && adjacent(text, words[first - 1], words[first])) first--;
-    spans.push(spanOf(words, first, j, { kind: hit.role, key: `party:${hit.role}:${hit.no}`, priority: PRIORITY.party, partyNo: hit.no, canonical: hit.canonical }));
+    while (first > floor && adjacent(text, words[first - 1], words[first])) {
+      const both = narrow(ids, words[first - 1]);
+      if (!both) break;
+      ids = both;
+      first--;
+    }
+    let initials = 0;
+    while (first > floor && initials < 3 && isInitial(words[first - 1]) && adjacent(text, words[first - 1], words[first])) {
+      first--;
+      initials++;
+    }
+    if (ids.length === 1) {
+      const owner = owners.get(ids[0])!;
+      spans.push(spanOf(words, first, j, { kind: owner.role, key: `party:${owner.role}:${owner.no}`, priority: PRIORITY.party, partyNo: owner.no, canonical: owner.canonical }));
+    } else {
+      // Only a part that two or more people share: it is not given to any of them. It becomes a
+      // plain [PERSON_n] that restores as the text was written.
+      const written = text.slice(words[first].start, words[j].end);
+      spans.push(spanOf(words, first, j, { kind: "PERSON", key: `shared:${written}`, priority: PRIORITY.party }));
+    }
+    floor = j + 1;
     i = j + 1;
   }
 }

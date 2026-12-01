@@ -212,6 +212,7 @@ export function getProvider(
   fetchImpl: FetchLike = (url, init) => fetch(url, init),
 ): LlmProvider {
   const name = (env.LLM_PROVIDER ?? "").trim().toLowerCase();
-  if (!(name in PROVIDERS)) throw new LlmProviderError("not_configured");
+  // hasOwn, not `in`: "constructor" and "__proto__" are on every object and are not providers.
+  if (!Object.hasOwn(PROVIDERS, name)) throw new LlmProviderError("not_configured");
   return PROVIDERS[name as ProviderName](env, fetchImpl);
 }
