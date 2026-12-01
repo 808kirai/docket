@@ -30,7 +30,13 @@ describe("two detectors find different parts of one name: the name is one span",
 
   it("random names of two to seven unknown capitalised words are redacted whole and restore exactly", () => {
     const letters = "abcdefghijklmnopqrstuvwxyz".split("");
-    const word = fc.array(fc.constantFrom(...letters), { minLength: 5, maxLength: 9 }).map((c) => c.join(""));
+    // Every random word has a pair of letters that no English, Kiswahili or Sheng word has ("zx",
+    // "qj"...), so it cannot be an ordinary word. Without that, a random word now and then is one
+    // the redactor correctly leaves alone (a stop word such as "print"), and the property fails
+    // without any leak. The length (5 to 9 letters) and the number of words (2 to 7) are as before.
+    const rare = fc.constantFrom("zx", "xz", "qx", "xq", "qz", "zq", "jq", "qj", "vx", "xv");
+    const some = (min: number, max: number) => fc.array(fc.constantFrom(...letters), { minLength: min, maxLength: max }).map((c) => c.join(""));
+    const word = fc.tuple(some(1, 4), rare, some(1, 3)).map(([a, pair, b]) => a + pair + b).filter((w) => w.length >= 5);
     const title = (s: string) => s[0].toUpperCase() + s.slice(1);
     fc.assert(
       fc.property(fc.array(word, { minLength: 2, maxLength: 7 }), fc.constantFrom("Mr", "Bi.", "Wakili", "naitwa", "my name is"), (parts, lead) => {
