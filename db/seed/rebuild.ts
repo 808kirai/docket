@@ -18,6 +18,9 @@ export async function rebuildDemo(db: Db, demoDate: string): Promise<SeedResult>
   assertDemoDate(demoDate);
   await wipeDemo(db);
   await applyMigrations(db);
+  // The seed only runs with DEMO_MODE=true, and only on a demo database: this is the one place that switches
+  // the demo clock on (WP11). The skip control needs it, and the database refuses a skip without it.
+  await db.query('update public.timer_state set demo_clock_enabled = true');
 
   await addPeople(db, demoDate);
   const brian = await addBrian(db, demoDate);

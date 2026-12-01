@@ -61,5 +61,18 @@
   "verification.certificate.current": "Current",
   "verification.certificate.notCurrent": "Not current",
   "verification.certificate.notChecked": "Not checked yet",
-  "verification.choose.notOnRoll": "I checked the official Roll: this person is not on it"
+  "verification.choose.notOnRoll": "I checked the official Roll: this person is not on it",
+  "timers.suggest.investigate": "Investigate under s.53(4)(d)",
+  "timers.suggest.assessFee": "The Commission may assess the fee (s.53(6D))",
+  "timers.event.reminderSent": "Reminder queued for the advocate",
+  "timers.event.reminderSkipped": "Reminder passed over",
+  "timers.event.overdue": "The answer period ended with no answer",
+  "timers.event.deadlineMoved": "The answer deadline moved later",
+  "timers.demoClock.title": "Demo clock",
+  "timers.demoClock.skip": "Skip forward",
+  "timers.demoClock.days": "Days to skip",
+  "timers.demoClock.error.demo_mode_off": "The demo clock works only in demo mode.",
+  "timers.demoClock.error.demo_clock_disabled": "The demo clock is not switched on for this database.",
+  "timers.demoClock.error.demo_clock_days": "Enter a whole number of days, from 1 to 365.",
+  "timers.demoClock.error.actor_not_allowed": "Only an officer can move the demo clock."
 }

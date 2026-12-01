@@ -113,7 +113,7 @@ There are 14 modules. P0 modules must work in the demo; P1 modules should work; 
 
 ## Data model
 
-There are 22 Postgres tables in Supabase. Money is stored as integer cents (`amount_kes_cents`), never as floats. Every table has `id` (uuid), `created_at`, `created_by` and `case_id` where relevant, and is covered by row-level security.
+There are 24 Postgres tables in Supabase. Money is stored as integer cents (`amount_kes_cents`), never as floats. Every table has `id` (uuid), `created_at`, `created_by` and `case_id` where relevant, and is covered by row-level security.
 
 | Table | Key fields | Notes |
 | --- | --- | --- |
@@ -138,6 +138,8 @@ There are 22 Postgres tables in Supabase. Money is stored as integer cents (`amo
 | `instalments` | settlement\_id, due\_at, amount, paid\_at, proof\_doc\_id | A missed instalment reopens the case |
 | `public_holidays` | date, name, kind (fixed, substitute, gazetted), gazette\_ref (null) | Feeds `answerDeadline()` and `feeNoteDeadline()`. Includes Sunday substitute days and holidays announced in the Gazette |
 | `notifications` + `audit_log` | recipient\_id, channel (sms, ussd, web, email), template, sent\_at, status / actor, action, entity, before, after, at | `audit_log` is append-only |
+| `timer_events` | case\_id, deadline\_id, kind (reminder, overdue, suggest\_investigate, suggest\_assess\_fee, deadline\_moved), key, skipped, fired\_at | One row for each thing a timer did or suggested. Unique per deadline, kind and key, so each happens once. The officer's suggestions ("investigate under s.53(4)(d)", "the Commission may assess the fee") are read from here. Append-only |
+| `timer_state` | demo\_clock\_enabled, demo\_offset\_days, updated\_by, holiday\_set\_hash, recomputed\_at | One row. The demo clock (switched on only by the demo seed; an officer can only move it forward), and the marker that the holiday recompute has finished for the holidays that exist |
 
 **Case statuses and the allowed moves between them:**
 

@@ -13,11 +13,11 @@ const TABLES = [
   'advocate_responses', 'advocates', 'ai_suggestions', 'audit_log', 'case_events', 'cases', 'complainants',
   'deadlines', 'documents', 'drafts', 'extracted_transactions', 'help_forms', 'instalments', 'ledger_lines',
   'money_movements', 'notifications', 'public_holidays', 'response_lines', 'review_decisions', 'settlements',
-  'users', 'verification_records',
+  'timer_events', 'timer_state', 'users', 'verification_records',
 ];
 
 describe('schema', () => {
-  it('has the 22 tables of docs/plan.md', async () => {
+  it('has the 24 tables of docs/plan.md', async () => {
     expect(await names(`select tablename as name from pg_tables where schemaname = 'public' order by 1`)).toEqual(TABLES);
   });
 
