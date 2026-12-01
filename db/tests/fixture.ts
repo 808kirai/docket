@@ -50,11 +50,15 @@ export async function buildWorld(db: TestDb): Promise<World> {
     const complainant = (user: string, name: string) => insert(
       `insert into public.complainants (user_id, name, phone, county, id_number_encrypted) values ($1, $2, 'PII-phone', 'PII-county', '\\x01')`,
       [user, name]);
-    const advocate = (user: string, name: string) => insert(
-      `insert into public.advocates (user_id, full_name, admission_no, firm) values ($1, $2, 'PII-admission', 'PII-firm')`,
-      [user, name]);
+    // An admission number is unique and written in capitals without spaces (migration 0007).
+    const advocate = (user: string, name: string, admissionNo: string) => insert(
+      `insert into public.advocates (user_id, full_name, admission_no, firm) values ($1, $2, $3, 'PII-firm')`,
+      [user, name, admissionNo]);
     const complainants = { a: await complainant(USERS.complainantA, 'PII-A'), b: await complainant(USERS.complainantB, 'PII-B') };
-    const advocates = { x: await advocate(USERS.advocateX, 'PII-X'), y: await advocate(USERS.advocateY, 'PII-Y') };
+    const advocates = {
+      x: await advocate(USERS.advocateX, 'PII-X', 'PII-ADMISSION-X'),
+      y: await advocate(USERS.advocateY, 'PII-Y', 'PII-ADMISSION-Y'),
+    };
 
     let suggestionId = '';
     let ledgerLineA1 = '';

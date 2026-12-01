@@ -45,7 +45,7 @@ await supabase.rpc('transition_case', {
 | officer, senior officer | Every case file; seniors also read the audit log | Case files, except status, admissions and approvals |
 | commissioner | Every case file and the audit log | Nothing |
 | admin | Accounts, holidays and the audit log; no case files | Holidays |
-| server (`service_role`) | Everything | Everything except status, history, and anything that carries an officer's name |
+| server (`service_role`) | Everything | Everything except status, history, anything that carries an officer's name, and who is on the Roll (an advocate's `on_roll`, `practising_status` and `verification_source`: an officer confirms those) |
 
 Nobody can delete.
 
