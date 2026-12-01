@@ -1,0 +1,60 @@
+{"id":"mpesa-h1","class":"mpesa_sms","text":"UCD9X0ZZZZ Confirmed. Ksh15,500.00 sent to AMINA SALIM 0744 555 666 on 12/3/25 at 8:20 AM.","pii":["AMINA SALIM","0744 555 666"]}
+{"id":"mpesa-h2","class":"mpesa_sms","text":"You have received Ksh 800.00 from STEPHEN WAFULA 0755123123 on 13/3/25.","pii":["STEPHEN WAFULA","0755123123"]}
+{"id":"mpesa-h3","class":"mpesa_sms","text":"UCE1Y1AAAA Confirmed. Ksh6,000.00 sent to Esther Wairimu Mbugua +254766777888 on 14/3/25.","pii":["Esther Wairimu Mbugua","+254766777888"]}
+{"id":"mpesa-h4","class":"mpesa_sms","text":"Confirmed. You have received Ksh20,000.00 from LUCY ACHIENG 0788999000 on 15/3/25 at 3:03 PM New M-PESA balance Ksh20,500.00.","pii":["LUCY ACHIENG","0788999000"]}
+{"id":"bank-h1","class":"bank_narration","text":"14/03/2025 TRF FROM D OCHIENG CR 22,000.00","pii":["D OCHIENG"]}
+{"id":"bank-h2","class":"bank_narration","text":"15/03/2025 MPESA DEPOSIT ROSE CHEPKOECH 0799000111 CR 4,000.00","pii":["ROSE CHEPKOECH","0799000111"]}
+{"id":"bank-h3","class":"bank_narration","text":"16/03/2025 CHQ 004999 PAID TO N. MUSYOKA DR 9,500.00","pii":["N. MUSYOKA"]}
+{"id":"bank-h4","class":"bank_narration","text":"17/03/2025 EFT FROM ABDULLAHI MOHAMED ISSE ACC 9876543210 CR 33,000.00","pii":["ABDULLAHI MOHAMED ISSE","9876543210"]}
+{"id":"email-h1","class":"email","text":"From: Kevin Mutiso <k.mutiso@example.com>\nSubject: Re: my money","pii":["Kevin Mutiso","k.mutiso@example.com"],"keep":["Subject: Re: my money"]}
+{"id":"email-h2","class":"email","text":"Best,\nRuth\n\nRuth Naserian Lemayian | 0712 000 999","pii":["Ruth Naserian Lemayian","0712 000 999","Ruth"]}
+{"id":"email-h3","class":"email","text":"Dear Mr. Kimani,\nThank you for your email.","pii":["Kimani"]}
+{"id":"email-h4","class":"email","text":"Forwarded message from James Omar <james.omar@example.org>","pii":["James Omar","james.omar@example.org"]}
+{"id":"letter-h1","class":"complaint_letter","text":"I, Abdi Hassan Mohamed, ID No. 45678901, complain against advocate Salma Yusuf.","pii":["Abdi Hassan Mohamed","45678901","Salma Yusuf"]}
+{"id":"letter-h2","class":"complaint_letter","text":"My nephew Collins paid the deposit of Ksh 90,000 to Wakili Njoroge in January.","pii":["Collins","Njoroge"]}
+{"id":"letter-h3","class":"complaint_letter","text":"The money was sent by my daughter, Lilian Atieno, from Nakuru to account 0123456789012.","pii":["Lilian Atieno","0123456789012"],"keep":["Nakuru"]}
+{"id":"letter-h4","class":"complaint_letter","text":"Please call me on +254 711 000 222. I am Moses Barasa from Bungoma.","pii":["+254 711 000 222","Moses Barasa"],"keep":["Bungoma"]}
+{"id":"sw-h1","class":"swahili","text":"Mimi ni Athumani Rashid Salim, nina umri wa miaka hamsini.","pii":["Athumani Rashid Salim"]}
+{"id":"sw-h2","class":"swahili","text":"Wakili Atieno aliniambia nimlipe Bi. Rehema shilingi elfu kumi.","pii":["Atieno","Rehema"]}
+{"id":"sw-h3","class":"swahili","text":"Nilipiga simu 0722 999 888 lakini hakupokea. Jina lake ni Obuya Ochieng.","pii":["0722 999 888","Obuya Ochieng"]}
+{"id":"sw-h4","class":"swahili","text":"Nimempa kaka yangu Dennis akaunti namba 0123456789 aweke pesa.","pii":["Dennis","0123456789"]}
+{"id":"sheng-h1","class":"sheng_chat","text":"Msee Sammy ameniambia aje na ile pesa kwa Mama Atieno.","pii":["Sammy","Atieno"]}
+{"id":"sheng-h2","class":"sheng_chat","text":"Pole Bi. Chepkoech, nimeona message yako late.","pii":["Chepkoech"]}
+{"id":"sheng-h3","class":"sheng_chat","text":"Niko na Wafula, tunaenda kwa wakili pamoja.","pii":["Wafula"]}
+{"id":"sheng-h4","class":"sheng_chat","text":"Ile namba ya Mercy ni 0733 777 888 sasa.","pii":["Mercy","0733 777 888"]}
+{"id":"form-h1","class":"form_fields","text":"Name: ROSE ADHIAMBO OUMA\nPhone: +254 711 222 333","pii":["ROSE ADHIAMBO OUMA","+254 711 222 333"]}
+{"id":"form-h2","class":"form_fields","text":"Seller | Daniel Kiplagat | ID 45678901","pii":["Daniel Kiplagat","45678901"]}
+{"id":"form-h3","class":"form_fields","text":"Buyer: Susan Wangari\nAdvocate: David Mutua","pii":["Susan Wangari","David Mutua"]}
+{"id":"form-h4","class":"form_fields","text":"Payee: AHMED NURU MOHAMED\nA/C: 0123456789","pii":["AHMED NURU MOHAMED","0123456789"]}
+{"id":"reply-h1","class":"advocate_reply","text":"We write on behalf of Mrs. Agnes Chelangat Kosgei, our client, in reply to your notice.","pii":["Agnes Chelangat Kosgei"]}
+{"id":"reply-h2","class":"advocate_reply","text":"Mr. Otieno Oluoch has confirmed that he received the money from Ms. Naomi Simiyu.","pii":["Otieno Oluoch","Naomi Simiyu"]}
+{"id":"reply-h3","class":"advocate_reply","text":"Signed: Bernard Odero\nFor the Respondent","pii":["Bernard Odero"]}
+{"id":"reply-h4","class":"advocate_reply","text":"Please direct all communication to our Mr. Lawrence Kibet on 0733 100 200.","pii":["Lawrence Kibet","0733 100 200"]}
+{"id":"ident-h1","class":"identifiers","text":"National ID: 56789012","pii":["56789012"]}
+{"id":"ident-h2","class":"identifiers","text":"Call 0711-222-333 after 5pm","pii":["0711-222-333"]}
+{"id":"ident-h3","class":"identifiers","text":"KRA: P987654321Z","pii":["P987654321Z"]}
+{"id":"ident-h4","class":"identifiers","text":"Acct 00112233445566","pii":["00112233445566"]}
+{"id":"clean-h1","class":"clean","text":"We regret the delay and will reply as soon as the officer has reviewed the file.","pii":[]}
+{"id":"clean-h2","class":"clean","text":"Wakili alisema pesa zitarudishwa wiki ijayo, tunasubiri.","pii":[]}
+{"id":"clean-h3","class":"clean","text":"The Disciplinary Tribunal sits in Nairobi on the first Tuesday of every month.","pii":[]}
+{"id":"clean-h4","class":"clean","text":"Your reference is ACC/2025/0412. Please quote it in all communication.","pii":[]}
+{"id":"clean-h5","class":"clean","text":"Confirmed. Ksh1,500.00 paid to SAFARICOM DATA BUNDLES on 5/3/25.","pii":[]}
+{"id":"clean-h6","class":"clean","text":"Hello team, the meeting moves to Thursday afternoon. Regards, Records Office.","pii":[]}
+{"id":"clean-h7","class":"clean","text":"Nimepokea ujumbe wako. Tafadhali subiri majibu kutoka kwa afisa.","pii":[]}
+{"id":"clean-h8","class":"clean","text":"The Law Society of Kenya and the Judiciary Ombudsman were copied in.","pii":[]}
+{"id":"mpesa-hx1","class":"mpesa_sms","text":"TLP3S4XCVB Confirmed. Ksh2,200.00 sent to NZUKI KHISA 0722 321 654 on 20/3/25 at 5:10 PM.","pii":["NZUKI KHISA","0722 321 654"]}
+{"id":"mpesa-hx2","class":"mpesa_sms","text":"You have received Ksh 6,500.00 from FARDOWSA SAHAL 0733 987 123 on 21/3/25.","pii":["FARDOWSA SAHAL","0733 987 123"]}
+{"id":"bank-hx1","class":"bank_narration","text":"22/03/2025 TRF FROM BIWOTT RUTTO CR 27,000.00","pii":["BIWOTT RUTTO"]}
+{"id":"bank-hx2","class":"bank_narration","text":"23/03/2025 MPESA DEPOSIT EVERLYNE CHELIMO 0711 654 321 CR 3,500.00","pii":["EVERLYNE CHELIMO","0711 654 321"]}
+{"id":"email-hx1","class":"email","text":"From: Ombati Nyangau <ombati.n@example.com>\nSubject: Re: refund","pii":["Ombati Nyangau","ombati.n@example.com"],"keep":["Subject: Re: refund"]}
+{"id":"email-hx2","class":"email","text":"Best regards,\nAlex Mogaka\n0700 765 432","pii":["Alex Mogaka","0700 765 432"]}
+{"id":"letter-hx1","class":"complaint_letter","text":"My name is Katana Mwamburi and I paid Ksh 60,000 to Wakili Chengo in Kilifi.","pii":["Katana Mwamburi","Chengo"],"keep":["Kilifi"]}
+{"id":"letter-hx2","class":"complaint_letter","text":"The advocate, Jerop Kemboi, has not answered my calls since January.","pii":["Jerop Kemboi"]}
+{"id":"sw-hx1","class":"swahili","text":"Naitwa Lusweti Anyonyi, nimelipa wakili Ongera elfu thelathini.","pii":["Lusweti Anyonyi","Ongera"]}
+{"id":"sw-hx2","class":"swahili","text":"Bi. Hawo Guled alinipa namba ya Mzee Baya.","pii":["Hawo Guled","Baya"]}
+{"id":"sheng-hx1","class":"sheng_chat","text":"Msee Mumba ameniambia akuje na Naiyomah kesho.","pii":["Mumba","Naiyomah"]}
+{"id":"sheng-hx2","class":"sheng_chat","text":"Pole Mama Tipatet, nimeona message yako.","pii":["Tipatet"]}
+{"id":"form-hx1","class":"form_fields","text":"Name: KAZUNGU NAMUKHULA\nPhone: 0722 111 999","pii":["KAZUNGU NAMUKHULA","0722 111 999"]}
+{"id":"form-hx2","class":"form_fields","text":"Buyer: Alex Rutto\nSeller: Fardowsa Kemboi","pii":["Alex Rutto","Fardowsa Kemboi"]}
+{"id":"reply-hx1","class":"advocate_reply","text":"Our client, Mr. Biwott Mumba, denies receiving the money from Ms. Hawo Khisa.","pii":["Biwott Mumba","Hawo Khisa"]}
+{"id":"reply-hx2","class":"advocate_reply","text":"Signed: Everlyne Ongera\nFor the Complainant","pii":["Everlyne Ongera"]}
