@@ -40,7 +40,7 @@ describe('the mandate assistant', () => {
     const llm = provider(goodAnswer('The Commission shall hang the advocate in the square at noon.'));
     const logged: [string, string[]][] = [];
     const out = await suggestMandate(base, { llm: { provider: llm, cache: null }, onDiscard: (r, ids) => logged.push([r, ids]) });
-    expect(out).toEqual({ status: 'discarded', reason: 'citation_not_in_corpus', flags: [] });
+    expect(out).toMatchObject({ status: 'discarded', reason: 'citation_not_in_corpus', flags: [], chunkIds: ['fixture-code#2'] });
     expect(logged).toEqual([['citation_not_in_corpus', ['fixture-code#2']]]);
     expect(JSON.stringify(logged)).not.toContain('hang');
   });
@@ -68,7 +68,7 @@ describe('the mandate assistant', () => {
   it('a magistrate is routed by the rule, and the model is not asked at all', async () => {
     const llm = provider(goodAnswer());
     const out = await suggestMandate({ ...base, respondent: { ...ADVOCATE, type: 'magistrate' } }, { llm: { provider: llm, cache: null } });
-    expect(out).toEqual({ status: 'rule', route: 'out_of_scope_other_body', flags: ['R14_OUT_OF_SCOPE_RESPONDENT'], reliesOn: 'rule' });
+    expect(out).toEqual({ status: 'rule', route: 'out_of_scope_other_body', flags: ['R14_OUT_OF_SCOPE_RESPONDENT'], reliesOn: 'rule', bothOptions: false });
     expect(llm.sent).toEqual([]);
   });
 

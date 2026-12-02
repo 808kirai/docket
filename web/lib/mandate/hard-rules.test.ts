@@ -8,7 +8,7 @@ describe('the rules before the model', () => {
   it('a magistrate, a judge or court staff is out of scope by rule', () => {
     for (const type of ['magistrate', 'judge', 'court_staff'] as const) {
       expect(hardOutcome({ respondent: { ...ADVOCATE, type }, allegesForgeryOrFraud: false }))
-        .toEqual({ kind: 'rule_route', route: 'out_of_scope_other_body', flags: ['R14_OUT_OF_SCOPE_RESPONDENT'] });
+        .toEqual({ kind: 'rule_route', route: 'out_of_scope_other_body', flags: ['R14_OUT_OF_SCOPE_RESPONDENT'], bothOptions: false });
     }
   });
 
@@ -25,13 +25,18 @@ describe('the rules before the model', () => {
     expect(hardOutcome({ respondent: ADVOCATE, allegesForgeryOrFraud: false })).toEqual({ kind: 'open', flags: [] });
   });
 
-  it('a forgery or fraud allegation is never routed automatically: both options are shown (R20)', () => {
+  it('a forgery or fraud allegation alone gives both options and no route (R20)', () => {
     expect(hardOutcome({ respondent: ADVOCATE, allegesForgeryOrFraud: true })).toEqual({ kind: 'both_options', flags: ['R20_FORGERY_OR_FRAUD'] });
   });
 
-  it('a rule route still wins over the R20 flag, and the flag is kept', () => {
+  it('when R14 and R20 both apply, both are shown: the rule suggestion and the R20 options, neither hidden', () => {
     expect(hardOutcome({ respondent: { ...ADVOCATE, type: 'magistrate' }, allegesForgeryOrFraud: true })).toEqual({
-      kind: 'rule_route', route: 'out_of_scope_other_body', flags: ['R14_OUT_OF_SCOPE_RESPONDENT', 'R20_FORGERY_OR_FRAUD'],
+      kind: 'rule_route', route: 'out_of_scope_other_body', flags: ['R14_OUT_OF_SCOPE_RESPONDENT', 'R20_FORGERY_OR_FRAUD'], bothOptions: true,
     });
+  });
+
+  it('when R15 and R20 both apply, both are shown too', () => {
+    const notOnRoll: RespondentInput = { ...ADVOCATE, onRoll: false };
+    expect(hardOutcome({ respondent: notOnRoll, allegesForgeryOrFraud: true })).toMatchObject({ kind: 'rule_route', route: 'redirect_not_advocate', bothOptions: true });
   });
 });

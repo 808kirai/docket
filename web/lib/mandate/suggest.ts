@@ -2,13 +2,14 @@
 // confidence. It never rejects anything, and every suggestion waits for an officer.
 //
 // Order of work:
-//   1. The rules (hard-rules.ts) settle what they settle. A rule route is used as it is.
+//   1. The rules (hard-rules.ts) give their suggestion where they apply. R20 is shown beside it.
 //   2. Retrieval picks the corpus chunks most like the complaint (retrieve.ts).
 //   3. The model answers through callLlm (lib/llm.ts), which redacts the complaint first and checks the
 //      answer against schema.ts.
 //   4. Every quoted citation must be in the corpus word for word (citation.ts). If one is not, or there
 //      is none, the whole suggestion is discarded and logged (ids and the reason only, never the text).
-import { callLlm, type LlmDeps } from '../llm';
+// Nothing is ranked against anything else: the officer sees what applies and decides.
+import { callLlm, type LlmDeps, type LlmRecord } from '../llm';
 import type { Chunk } from './corpus';
 import { quoteIsVerbatim } from './citation';
 import { hardOutcome, type HardInput } from './hard-rules';
@@ -27,10 +28,10 @@ const INSTRUCTIONS = [
 export type Discard = 'no_citation' | 'citation_not_in_corpus' | 'route_needs_rule';
 
 export type MandateResult =
-  | { status: 'rule'; route: Route; flags: string[]; reliesOn: 'rule' }
+  | { status: 'rule'; route: Route; flags: string[]; reliesOn: 'rule'; bothOptions: boolean }
   | { status: 'both_options'; route: null; flags: string[]; reliesOn: 'officer' }
-  | { status: 'suggested'; route: Route; flags: string[]; reliesOn: 'model'; suggestion: RouteSuggestion; chunkIds: string[] }
-  | { status: 'discarded'; reason: Discard; flags: string[] }
+  | { status: 'suggested'; route: Route; flags: string[]; reliesOn: 'model'; suggestion: RouteSuggestion; chunkIds: string[]; llm: LlmRecord }
+  | { status: 'discarded'; reason: Discard; flags: string[]; chunkIds: string[]; llm: LlmRecord }
   | { status: 'needs_human'; why: 'invalid_output' | 'provider_error' | 'not_configured' };
 
 export interface SuggestInput extends HardInput {
@@ -52,7 +53,9 @@ const defaultLog = (reason: Discard, chunkIds: string[]) => {
 
 export async function suggestMandate(input: SuggestInput, options: SuggestOptions = {}): Promise<MandateResult> {
   const hard = hardOutcome(input);
-  if (hard.kind === 'rule_route') return { status: 'rule', route: hard.route, flags: hard.flags, reliesOn: 'rule' };
+  if (hard.kind === 'rule_route') {
+    return { status: 'rule', route: hard.route, flags: hard.flags, reliesOn: 'rule', bothOptions: hard.bothOptions };
+  }
   if (hard.kind === 'both_options') return { status: 'both_options', route: null, flags: hard.flags, reliesOn: 'officer' };
 
   const picked = retrieve(input.complaint, input.corpus, input.k ?? 6);
@@ -71,11 +74,12 @@ export async function suggestMandate(input: SuggestInput, options: SuggestOption
   if (!answer.ok) return { status: 'needs_human', why: answer.why };
 
   const suggestion = answer.data;
+  const llm = answer.record;
   const onDiscard = options.onDiscard ?? defaultLog;
   const chunkIds = suggestion.citations.map((c) => c.chunkId);
   if (suggestion.citations.length === 0) {
     onDiscard('no_citation', chunkIds);
-    return { status: 'discarded', reason: 'no_citation', flags: hard.flags };
+    return { status: 'discarded', reason: 'no_citation', flags: hard.flags, chunkIds, llm };
   }
   const allVerbatim = suggestion.citations.every((c) => {
     const chunk = input.corpus.find((x) => x.id === c.chunkId);
@@ -83,12 +87,12 @@ export async function suggestMandate(input: SuggestInput, options: SuggestOption
   });
   if (!allVerbatim) {
     onDiscard('citation_not_in_corpus', chunkIds);
-    return { status: 'discarded', reason: 'citation_not_in_corpus', flags: hard.flags };
+    return { status: 'discarded', reason: 'citation_not_in_corpus', flags: hard.flags, chunkIds, llm };
   }
   // Out-of-scope and redirect routes come only from a rule, never from the model.
   if (suggestion.route === 'out_of_scope_other_body' || suggestion.route === 'redirect_not_advocate') {
     onDiscard('route_needs_rule', chunkIds);
-    return { status: 'discarded', reason: 'route_needs_rule', flags: hard.flags };
+    return { status: 'discarded', reason: 'route_needs_rule', flags: hard.flags, chunkIds, llm };
   }
-  return { status: 'suggested', route: suggestion.route, flags: hard.flags, reliesOn: 'model', suggestion, chunkIds };
+  return { status: 'suggested', route: suggestion.route, flags: hard.flags, reliesOn: 'model', suggestion, chunkIds, llm };
 }
