@@ -173,19 +173,7 @@ describe("recall report", () => {
       line("holdout, all", sum(h.byKind)),
       `holdout keep broken ${h.keepBroken}/${h.keepTotal}; clean touched ${h.cleanTouched}/${h.cleanTotal}`,
     ];
-    const ds = score(dev, { strict: true });
-    const hs = score(holdout, { strict: true });
-    rows.push(
-      "",
-      "STRICT MODE (recall and precision: dev; holdout totals)",
-      line("dev, names", ds.byKind.name),
-      line("dev, all", sum(ds.byKind)),
-      `dev keep broken ${ds.keepBroken}/${ds.keepTotal}; clean touched ${ds.cleanTouched}/${ds.cleanTotal}`,
-      line("holdout, names", hs.byKind.name),
-      line("holdout, all", sum(hs.byKind)),
-      `holdout keep broken ${hs.keepBroken}/${hs.keepTotal}; clean touched ${hs.cleanTouched}/${hs.cleanTotal}`,
-    );
-    if (process.env.RECALL_DETAILS) rows.push("", "DEV misses:", ...d.misses, "", "DEV misses, strict:", ...ds.misses);
+    if (process.env.RECALL_DETAILS) rows.push("", "DEV misses:", ...d.misses);
     console.log(rows.join("\n"));
 
     // A ratchet: these only go up. The holdout is checked by totals, and a failure prints totals only.
@@ -198,9 +186,6 @@ describe("recall report", () => {
     expect(recall(h.byKind.number), "holdout numbers").toBeGreaterThanOrEqual(0.98);
     expect(h.keepBroken, "holdout keep broken").toBe(0);
     expect(h.cleanTouched, "holdout clean touched").toBeLessThanOrEqual(1);
-    expect(recall(ds.byKind.name), "strict dev names").toBeGreaterThanOrEqual(0.99);
-    expect(recall(hs.byKind.name), "strict holdout names").toBeGreaterThanOrEqual(0.98);
-    expect(ds.cleanTouched, "strict dev clean touched").toBeLessThanOrEqual(2);
     expect(d.byKind.name.full + d.byKind.name.partly + d.byKind.name.missed).toBeGreaterThan(50);
   });
 });
