@@ -76,6 +76,10 @@ describe('recomputeDeadline (R03: a counting holiday moves an answer later; noth
     expect(recomputeDeadline(answer('2026-12-15'), [announced('2026-12-25')]).lastDay).toBe('2026-12-15');
   });
 
+  it('a stored last day later than the count stays: a deadline never moves earlier', () => {
+    expect(recomputeDeadline(answer('2026-12-20'), []).lastDay).toBe('2026-12-20');
+  });
+
   it('a holiday announced after the last day does not move it, even if it falls inside the period', () => {
     const late: Holiday = { date: '2026-12-09', kind: 'gazetted', announcedOn: '2026-12-16' };
     expect(recomputeDeadline(answer('2026-12-15'), [late]).lastDay).toBe('2026-12-15');
@@ -167,5 +171,21 @@ describe('recomputeDeadline (R09: only a counting holiday on the last day moves 
 
   it('an undated gazetted holiday on the last day is an officer check, and nothing moves', () => {
     expect(recomputeDeadline(fee('2026-12-15'), [undated('2026-12-15')])).toEqual({ lastDay: '2026-12-15', officerHolidays: ['2026-12-15'] });
+  });
+});
+
+describe('recomputeDeadline repeats until nothing moves (a gazetted holiday can be brought in by a moved day)', () => {
+  // Served Mon 30 Nov 2026, 10 working days: the stored last day is Mon 14 Dec. Checked against the rules engine.
+  const served = '2026-11-30';
+  it('a holiday announced on or before the moved last day counts, and a holiday announced after it does not', () => {
+    expect(answerDeadline(served, 10, [])).toBe('2026-12-14');
+    const h1: Holiday = { date: '2026-12-09', kind: 'gazetted', announcedOn: '2026-11-30' }; // Wed, announced before the stored day
+    const h2: Holiday = { date: '2026-12-15', kind: 'gazetted', announcedOn: '2026-12-15' }; // Tue, announced on the moved day
+    const h3: Holiday = { date: '2026-12-16', kind: 'gazetted', announcedOn: '2026-12-17' }; // Wed, announced after the moved day
+    expect(answerDeadline(served, 10, ['2026-12-09'])).toBe('2026-12-15'); // one pass: H1 alone moves it to Tue
+    expect(answerDeadline(served, 10, ['2026-12-09', '2026-12-15'])).toBe('2026-12-16'); // H2 counts on the moved day
+    expect(recomputeDeadline(answer('2026-12-14', served, 10), [h1]).lastDay).toBe('2026-12-15');
+    expect(recomputeDeadline(answer('2026-12-14', served, 10), [h1, h2]).lastDay).toBe('2026-12-16');
+    expect(recomputeDeadline(answer('2026-12-14', served, 10), [h1, h2, h3]).lastDay).toBe('2026-12-16'); // H3 is not counted
   });
 });

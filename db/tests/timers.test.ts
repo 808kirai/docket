@@ -383,6 +383,8 @@ describe('R03: a new holiday moves open answer deadlines later, and only those',
       expect(await asServer(async () => (await db.query<{ m: boolean }>(`select public.move_deadline($1, '2027-01-01') as m`, [world.cases.a1]))[0]!.m)).toBe(false); // not a deadline
       await db.query(`update public.deadlines set status = 'met' where id = $1`, [id]);
       expect(await move('2026-12-20')).toBe(false); // not open
+      const reminder = (await db.query<{ id: string }>(`select id from public.deadlines where case_id = $1 and kind = 'reminder'`, [world.cases.a1]))[0]!.id;
+      expect(await asServer(async () => (await db.query<{ m: boolean }>(`select public.move_deadline($1, '2026-12-16') as m`, [reminder]))[0]!.m)).toBe(false); // not an answer or a fee note
     });
     expect(await errorOf(db.undo(async () => {
       await prepare();
