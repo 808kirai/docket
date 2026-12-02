@@ -50,6 +50,15 @@ describe('the mandate assistant', () => {
     expect(await suggestMandate(base, { llm: { provider: llm, cache: null }, onDiscard: () => {} })).toMatchObject({ status: 'discarded', reason: 'citation_not_in_corpus' });
   });
 
+  it('discards the whole suggestion when one of two citations is not verbatim, even if the other is', async () => {
+    const twoCitations = { ...goodAnswer(), citations: [
+      { chunkId: 'fixture-code#2', quote: GOOD_QUOTE },
+      { chunkId: 'fixture-code#2', quote: GOOD_QUOTE.replace('account', 'acount') },
+    ] };
+    const out = await suggestMandate(base, { llm: { provider: provider(twoCitations), cache: null }, onDiscard: () => {} });
+    expect(out).toMatchObject({ status: 'discarded', reason: 'citation_not_in_corpus' });
+  });
+
   it('discards a suggestion with no citation at all', async () => {
     const llm = provider({ ...goodAnswer(), citations: [] });
     expect(await suggestMandate(base, { llm: { provider: llm, cache: null }, onDiscard: () => {} })).toMatchObject({ status: 'discarded', reason: 'no_citation' });

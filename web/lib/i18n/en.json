@@ -73,7 +73,7 @@
   "mandate.confidence.medium": "Medium",
   "mandate.confidence.high": "High",
   "mandate.flag.R14_OUT_OF_SCOPE_RESPONDENT": "The respondent is a judge, magistrate, court staff member or State Counsel. The Commission does not handle these complaints.",
-  "mandate.flag.R15_NOT_ON_ROLL": "The person is not on the Roll of advocates, so this complaint may belong with the police or the Law Society of Kenya.",
+  "mandate.flag.R15_NOT_ON_ROLL": "The person is not on the Roll of advocates. Check whether this complaint is in scope. The police or the Law Society of Kenya may be the right body.",
   "mandate.flag.R20_FORGERY_OR_FRAUD": "Whether these allegations belong with the Commission or with the Directorate of Criminal Investigations is publicly disputed. The officer decides.",
   "mandate.bothOptions": "No route is suggested for this complaint. Choose one of the two options and give a reason.",
   "mandate.discarded": "The model's suggestion could not be checked against the source text, so no suggestion is shown. The officer decides.",

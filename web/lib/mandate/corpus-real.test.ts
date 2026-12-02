@@ -1,5 +1,6 @@
 // The real corpus in eval/corpus/: s.53 (transcribed from screenshots of Kenya Law, as at 26 April 2024)
 // and the LSK Code of Standards (Gazette Notice No. 5212). Each source is checked against its sha256.
+import * as fs from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CorpusError, loadCorpus, sha256Of } from './corpus';
@@ -35,7 +36,6 @@ describe('the real corpus', () => {
   });
 
   it('the manifest hashes match the files in the repository', () => {
-    const fs = require('node:fs') as typeof import('node:fs');
     const manifest = JSON.parse(fs.readFileSync(join(DIR, 'manifest.json'), 'utf8')) as { sources: { id: string; sha256: string }[] };
     for (const entry of manifest.sources) {
       const text = fs.readFileSync(join(DIR, `${entry.id}.txt`), 'utf8').replace(/\r\n/g, '\n');
@@ -44,7 +44,6 @@ describe('the real corpus', () => {
   });
 
   it('refuses a source that has been edited after the manifest was made', () => {
-    const fs = require('node:fs') as typeof import('node:fs');
     const manifest = JSON.parse(fs.readFileSync(join(DIR, 'manifest.json'), 'utf8'));
     const text = fs.readFileSync(join(DIR, 'advocates-act-s53.txt'), 'utf8').replace(/\r\n/g, '\n');
     expect(() => loadCorpus(manifest, [{ id: 'advocates-act-s53', text: text.replace('Commission', 'Committee') }, { id: 'lsk-code-2017', text: '' }], { production: true }))
