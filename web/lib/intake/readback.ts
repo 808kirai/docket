@@ -1,14 +1,36 @@
 // Read-back: names, amounts and dates are read back to the person before anything is saved.
-// A change to any of them means the person must confirm again.
+// A change to any of them means the person must confirm again. Money is formatted with integer
+// arithmetic only: no floats (CLAUDE.md).
 import type { HelpForm } from "./schema";
 import { UNKNOWN } from "./fields";
 
+export type ReadbackField =
+  | "s1_1a_surname" | "s1_1a_first_name" | "s8_advocate_surname" | "s8_advocate_first_name"
+  | "s11h_i_amount_paid" | "s21f_compensation_awarded" | "s21g_amount_paid_to_you"
+  | "s10_first_contact" | "s11b_first_raised_date" | "s13_new_instructed_date" | "s17_date_of_death"
+  | "s11i_proceedings_start_date" | "app_events_date";
+
 export interface ReadbackLine {
-  field: "complainant_name" | "advocate_name" | "amount_cents" | "events_date";
+  field: ReadbackField;
   shown: string;
 }
 
-const READBACK_FIELDS: ReadbackLine["field"][] = ["complainant_name", "advocate_name", "amount_cents", "events_date"];
+const MONEY_FIELDS: ReadonlySet<ReadbackField> = new Set(["s11h_i_amount_paid", "s21f_compensation_awarded", "s21g_amount_paid_to_you"]);
+const READBACK_FIELDS: ReadbackField[] = [
+  "s1_1a_surname", "s1_1a_first_name", "s8_advocate_surname", "s8_advocate_first_name",
+  "s11h_i_amount_paid", "s21f_compensation_awarded", "s21g_amount_paid_to_you",
+  "s10_first_contact", "s11b_first_raised_date", "s13_new_instructed_date", "s17_date_of_death",
+  "s11i_proceedings_start_date", "app_events_date",
+];
+
+/** Integer cents as "KES 45,000.00", with integer arithmetic only. */
+export function formatKesCents(cents: number): string {
+  if (!Number.isSafeInteger(cents) || cents < 0) throw new RangeError("Invalid amount in cents");
+  const whole = Math.trunc(cents / 100);
+  const frac = cents % 100;
+  const grouped = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return `KES ${grouped}.${String(frac).padStart(2, "0")}`;
+}
 
 /** What to read back, in the order the form asks. Unknown values are read back as "unknown". */
 export function readbackLines(form: HelpForm): ReadbackLine[] {
@@ -17,8 +39,8 @@ export function readbackLines(form: HelpForm): ReadbackLine[] {
     const shown =
       value === UNKNOWN
         ? UNKNOWN
-        : field === "amount_cents" && typeof value === "number"
-          ? `KES ${(value / 100).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+        : MONEY_FIELDS.has(field) && typeof value === "number"
+          ? formatKesCents(value)
           : String(value);
     return { field, shown };
   });

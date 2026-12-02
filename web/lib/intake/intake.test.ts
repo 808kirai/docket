@@ -1,8 +1,9 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { FIELD_IDS } from "./fields";
+import { readFileSync } from "node:fs";
+import { FIELD_IDS, FIELD_TYPE, FORM_FIELDS, APP_FIELDS } from "./fields";
 import { helpFormSchema, missingFields, parseIsoDate, parseKesToCents, requiredFields } from "./schema";
-import { isConfirmed, readbackKey, readbackLines } from "./readback";
+import { formatKesCents, isConfirmed, readbackKey, readbackLines } from "./readback";
 import { intakeTurn } from "./turn";
 import { MemoryLlmCache } from "../llm-cache";
 import { LlmProviderError } from "../llm-providers";
@@ -10,80 +11,131 @@ import type { LlmProvider } from "../llm-providers";
 
 // Invented names, numbers and amounts only.
 
-describe("money and dates are parsed, never guessed", () => {
+describe("money: integer cents, proper thousands groups only", () => {
   it.each([
     ["45,000", 4_500_000],
     ["KSh 45,000", 4_500_000],
     ["Ksh 1,250.50", 125_050],
     ["600,000/=", 60_000_000],
+    ["1,000,000", 100_000_000],
     ["0", 0],
+    ["999", 99_900],
   ])("%j is %i cents", (text, cents) => {
     expect(parseKesToCents(text)).toBe(cents);
   });
 
-  it.each(["", "abc", "45,000.123", "-5", "1e3", "12.3.4", "99999999999999999999"])("refuses %j", (text) => {
-    expect(parseKesToCents(text)).toBeNull();
-  });
+  it.each(["1,00", "1,2,3", "1,0000", "12,34", ",500", "500,", "1,000.5.5", "", "abc", "-5", "1e3", "45,000.123", "99999999999999999999"])(
+    "refuses %j", (text) => expect(parseKesToCents(text)).toBeNull(),
+  );
 
-  it("the cents are always a whole number (property)", () => {
+  it("parse and format agree for any amount (property, integer math only)", () => {
     fc.assert(
-      fc.property(fc.integer({ min: 0, max: 999_999_999 }), fc.integer({ min: 0, max: 99 }), (whole, frac) => {
-        const text = `${whole.toLocaleString("en-US")}.${String(frac).padStart(2, "0")}`;
-        expect(parseKesToCents(text)).toBe(whole * 100 + frac);
+      fc.property(fc.integer({ min: 0, max: 9_999_999_999 }), fc.integer({ min: 0, max: 99 }), (whole, frac) => {
+        const cents = whole * 100 + frac;
+        const shown = formatKesCents(cents).replace(/^KES /, "");
+        expect(parseKesToCents(shown)).toBe(cents);
+        expect(Number.isInteger(cents)).toBe(true);
       }),
       { numRuns: 300 },
     );
   });
 
-  it("dates must be real calendar days", () => {
+  it("formats with two decimals and thousands groups", () => {
+    expect(formatKesCents(4_500_000)).toBe("KES 45,000.00");
+    expect(formatKesCents(125_050)).toBe("KES 1,250.50");
+    expect(formatKesCents(7)).toBe("KES 0.07");
+  });
+
+  it("refuses an amount that is not a safe whole number of cents", () => {
+    expect(() => formatKesCents(10.5)).toThrow(RangeError);
+    expect(() => formatKesCents(-1)).toThrow(RangeError);
+    expect(() => formatKesCents(Number.MAX_SAFE_INTEGER + 2)).toThrow(RangeError);
+  });
+
+  it("the schema caps amounts and refuses fractions of a cent", () => {
+    expect(helpFormSchema.safeParse({ s11h_i_amount_paid: 4_500_000 }).success).toBe(true);
+    expect(helpFormSchema.safeParse({ s11h_i_amount_paid: 10.5 }).success).toBe(false);
+    expect(helpFormSchema.safeParse({ s11h_i_amount_paid: -1 }).success).toBe(false);
+    expect(helpFormSchema.safeParse({ s11h_i_amount_paid: 10 ** 14 }).success).toBe(false);
+  });
+});
+
+describe("dates are real calendar days", () => {
+  it("accepts a real day and refuses the rest", () => {
     expect(parseIsoDate("2025-03-04")).toBe("2025-03-04");
     expect(parseIsoDate("2025-02-30")).toBeNull();
     expect(parseIsoDate("04/03/2025")).toBeNull();
   });
 });
 
+describe("the Help Form field list matches docs/help-form-fields.md", () => {
+  const doc = readFileSync(new URL("../../../docs/help-form-fields.md", import.meta.url), "utf8");
+
+  it("every form field id in the code appears in the document, and every id in the document is in the code", () => {
+    const inDoc = [...doc.matchAll(/`((?:s\d+|decl)[a-z0-9_]*|app_[a-z_]+)`/g)].map((m) => m[1]);
+    expect(new Set(inDoc.filter((id) => !id.startsWith("app_")))).toEqual(new Set(FORM_FIELDS));
+    expect(new Set(inDoc.filter((id) => id.startsWith("app_")))).toEqual(new Set(APP_FIELDS));
+  });
+
+  it("every field has a type", () => {
+    for (const id of FIELD_IDS) expect(FIELD_TYPE[id], id).toBeDefined();
+  });
+
+  it("amounts on the form are 11(h)(i), 21(f) and 21(g)", () => {
+    const money = FIELD_IDS.filter((id) => FIELD_TYPE[id] === "money");
+    expect(money.sort()).toEqual(["s11h_i_amount_paid", "s21f_compensation_awarded", "s21g_amount_paid_to_you"].sort());
+  });
+});
+
 describe("the record", () => {
-  it("every field id is listed once", () => {
-    expect(new Set(FIELD_IDS).size).toBe(FIELD_IDS.length);
+  it("R18: an authorisation letter is needed only when someone acts for another person", () => {
+    expect(requiredFields({ s6_on_behalf: false })).not.toContain("s7c_authorised");
+    expect(requiredFields({ s6_on_behalf: true })).toContain("s7c_authorised");
   });
 
-  it("R18: an authorisation letter is required only when someone acts for another person", () => {
-    expect(requiredFields({ acting_for_other: false })).not.toContain("authorisation_letter");
-    expect(requiredFields({ acting_for_other: true })).toContain("authorisation_letter");
+  it("R23: the start date of a costs suit is asked only when the advocate has sued (11(i) yes)", () => {
+    expect(requiredFields({ s11i_court_case_for_fees: "no" })).not.toContain("s11i_proceedings_start_date");
+    expect(requiredFields({ s11i_court_case_for_fees: "yes" })).toContain("s11i_proceedings_start_date");
+    expect(requiredFields({ s11i_court_case_for_fees: "unknown" })).not.toContain("s11i_proceedings_start_date");
   });
 
-  it("R07: the civil-suit case number and status are required only when a suit is filed", () => {
-    expect(requiredFields({ civil_suit_filed: false })).not.toContain("civil_suit_status");
-    expect(requiredFields({ civil_suit_filed: true })).toEqual(expect.arrayContaining(["civil_suit_case_number", "civil_suit_status"]));
+  it("15(c) is not R07: the civil-suit case number and status are asked only when the complainant's own suit against the advocate is filed", () => {
+    expect(requiredFields({ s15c_suit_particulars: "something" as never, app_civil_suit_filed: false })).not.toContain("app_civil_suit_status");
+    expect(requiredFields({ app_civil_suit_filed: true })).toEqual(expect.arrayContaining(["app_civil_suit_case_number", "app_civil_suit_status"]));
   });
 
-  it("R19: events_date is recorded, and the schema has no field that flags a complaint for its age", () => {
-    expect(FIELD_IDS).toContain("events_date");
+  it("R19: the events date is an app field, and no field flags a complaint for its age", () => {
+    expect(APP_FIELDS).toContain("app_events_date");
     expect(FIELD_IDS.some((f) => /age|limit|expire|overdue/.test(f))).toBe(false);
   });
 
   it("'unknown' is allowed, a blank is not filled", () => {
-    expect(helpFormSchema.safeParse({ advocate_firm: "unknown" }).success).toBe(true);
-    expect(helpFormSchema.safeParse({ advocate_firm: "" }).success).toBe(false);
-    expect(missingFields({ advocate_name: "unknown" })).not.toContain("advocate_name");
-    expect(missingFields({})).toContain("advocate_name");
+    expect(helpFormSchema.safeParse({ s8a_firm_name: "unknown" }).success).toBe(true);
+    expect(helpFormSchema.safeParse({ s8a_firm_name: "" }).success).toBe(false);
+    expect(missingFields({ s8_advocate_surname: "unknown" })).not.toContain("s8_advocate_surname");
+    expect(missingFields({})).toContain("s8_advocate_surname");
   });
 
-  it("an amount cannot be a fraction of a cent or negative", () => {
-    expect(helpFormSchema.safeParse({ amount_cents: 10.5 }).success).toBe(false);
-    expect(helpFormSchema.safeParse({ amount_cents: -1 }).success).toBe(false);
-    expect(helpFormSchema.safeParse({ amount_cents: 4_500_000 }).success).toBe(true);
+  it("the record's required list is always made of field ids", () => {
+    fc.assert(
+      fc.property(fc.boolean(), fc.boolean(), fc.constantFrom("yes", "no", "unknown" as const), (onBehalf, suit, court) => {
+        for (const id of requiredFields({ s6_on_behalf: onBehalf, app_civil_suit_filed: suit, s11i_court_case_for_fees: court })) {
+          expect(FIELD_IDS).toContain(id);
+        }
+      }),
+      { numRuns: 100 },
+    );
   });
 });
 
 describe("read-back", () => {
-  const form = { complainant_name: "Wanjiku Kamau", amount_cents: 4_500_000, events_date: "2025-03-04" as const };
+  const form = { s1_1a_surname: "Kamau", s11h_i_amount_paid: 4_500_000, s10_first_contact: "2025-03-04" as const };
 
   it("reads back names, amounts and dates", () => {
     expect(readbackLines(form)).toEqual([
-      { field: "complainant_name", shown: "Wanjiku Kamau" },
-      { field: "amount_cents", shown: "KES 45,000.00" },
-      { field: "events_date", shown: "2025-03-04" },
+      { field: "s1_1a_surname", shown: "Kamau" },
+      { field: "s11h_i_amount_paid", shown: "KES 45,000.00" },
+      { field: "s10_first_contact", shown: "2025-03-04" },
     ]);
   });
 
@@ -91,10 +143,10 @@ describe("read-back", () => {
     fc.assert(
       fc.property(fc.integer({ min: 1, max: 10_000_000_000 }), fc.integer({ min: 1, max: 10_000_000_000 }), (a, b) => {
         fc.pre(a !== b);
-        const key = readbackKey({ amount_cents: a });
-        expect(isConfirmed({ amount_cents: a }, key)).toBe(true);
-        expect(isConfirmed({ amount_cents: b }, key)).toBe(false);
-        expect(isConfirmed({ amount_cents: a }, null)).toBe(false);
+        const key = readbackKey({ s11h_i_amount_paid: a });
+        expect(isConfirmed({ s11h_i_amount_paid: a }, key)).toBe(true);
+        expect(isConfirmed({ s11h_i_amount_paid: b }, key)).toBe(false);
+        expect(isConfirmed({ s11h_i_amount_paid: a }, null)).toBe(false);
       }),
       { numRuns: 200 },
     );
@@ -118,21 +170,21 @@ describe("one intake turn (fake provider, invented text)", () => {
   };
   const deps = (provider: LlmProvider) => ({ provider, cache: new MemoryLlmCache() });
 
-  it("returns the reply, the next field and suggestions, and nothing else", async () => {
+  it("returns the reply, the next field and suggestions", async () => {
     const { provider } = fake({
       reply: "Asante. Nani ni wakili wako?",
-      next_field: "advocate_name",
-      suggestions: [{ field: "complainant_name", value: "Wanjiku Kamau" }],
+      next_field: "s8_advocate_surname",
+      suggestions: [{ field: "s1_1a_surname", value: "Kamau" }],
     });
     const r = await intakeTurn({ scope: "case-1", form: {}, personText: "Naitwa Wanjiku Kamau" }, deps(provider));
-    expect(r).toMatchObject({ ok: true, output: { nextField: "advocate_name", suggestions: [{ field: "complainant_name", value: "Wanjiku Kamau" }] } });
+    expect(r).toMatchObject({ ok: true, output: { nextField: "s8_advocate_surname", suggestions: [{ field: "s1_1a_surname", value: "Kamau" }] } });
   });
 
   it("a suggestion for an amount or a date is dropped, never saved", async () => {
     const { provider } = fake({
       reply: "ok",
       next_field: null,
-      suggestions: [{ field: "amount_cents", value: "1" }, { field: "events_date", value: "2025-01-01" }],
+      suggestions: [{ field: "s11h_i_amount_paid", value: "1" }, { field: "s10_first_contact", value: "2025-01-01" }],
     });
     const r = await intakeTurn({ scope: "case-1", form: {}, personText: "x" }, deps(provider));
     expect(r.ok && r.output.suggestions).toEqual([]);

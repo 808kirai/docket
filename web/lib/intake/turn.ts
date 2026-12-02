@@ -13,7 +13,9 @@ export const TURN_PROMPT_VERSION = "intake-turn-1";
 
 // Only plain text fields can be suggested by the model. Amounts, dates and yes/no answers are asked
 // for and typed by the person, then checked by the schema.
-const SUGGESTABLE: readonly FieldId[] = ["complainant_name", "advocate_name", "advocate_firm", "summary"];
+const SUGGESTABLE: readonly FieldId[] = [
+  "s1_1a_surname", "s1_1a_first_name", "s8_advocate_surname", "s8_advocate_first_name", "s8a_firm_name", "s22_complaint",
+];
 
 export const turnSchema = z.object({
   reply: z.string().min(1).max(600),
