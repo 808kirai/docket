@@ -1,6 +1,6 @@
 # Legal rules — ACC Withheld-Funds CMS
 
-Status: Signed off 2026-11-29; R15 clarified 2026-11-30; R15, R03, R09 updated 2026-12-01. Version: 2026-12-01-v1.3
+Status: Signed off 2026-11-29; R15 clarified 2026-11-30; R15, R03, R09 updated 2026-12-01; R03 updated 2026-12-02; R23 added 2026-12-02. Version: 2026-12-02-v1.5
 Primary source: Advocates Act Cap. 16, s.53 as consolidated 26 Apr 2024
 (Kenya Law). Quotes were checked against the Rev. 2017 text; no amendment to
 s.53 since then was found (Q6). Not legal advice.
@@ -40,6 +40,16 @@ about any advocate, firm of advocates, or any member or employee thereof.
 System: every submission creates a case with a file reference and a
 tracking PIN, including ones flagged out of scope. No auto-rejection.
 Tests: T-R01-*
+
+### R23 — Advocate has sued for unpaid costs (ACC POLICY; ACC Help Form, question 11(i))
+The Help Form says that generally the ACC cannot handle a complaint if the
+advocate has started legal proceedings to recover unpaid costs.
+System: if the complainant says the advocate has sued them for unpaid fees,
+record the answer and the date the proceedings started, and flag
+R23_COSTS_SUIT for the officer. The complaint is still received (R01) and
+nothing is rejected automatically. "I do not know" is recorded as unknown,
+with no flag. An officer decides what follows.
+Tests: T-R23-*
 
 ### R18 — Who may complain (ACC POLICY)
 The complainant, or someone acting for them with an authorisation letter.
@@ -154,6 +164,9 @@ When the period expires with no answer, s.53(4)(d) says the Commission
 awaiting_advocate -> overdue -> escalated -> ledger_review, and the officer
 is shown "investigate under s.53(4)(d)" as the next step. Silence never
 becomes an admission (R07, Q4).
+An answer that arrives after the case has moved past overdue is stored,
+marked late and shown to the officer. The status does not change, and no
+amount or ledger line changes until an officer reviews it.
 Tests: T-R03-*
 
 ### R04 — Reconciliation (STATUTE s.53(5))
@@ -386,6 +399,10 @@ Q10 Does a withdrawn or decided civil suit still block 6B?
   https://statelaw.go.ke/wp-content/uploads/2022/05/Advocates-Complaints-Commission-Draft-Bill-2022.pdf
 
 ## Changes
+- v1.5 (2026-12-02): new R23. When the advocate has sued for unpaid costs, the
+  officer is flagged and the complaint is still received.
+- v1.4 (2026-12-02): R03 says what happens to an answer that arrives after
+  the case has moved past overdue.
 - v1.3 (2026-12-01): R03 and R09 now say what a public holiday does to an
   existing deadline, depending on when it was announced.
 - v1.2 (2026-12-01): R15 now says what a register status of "inactive" means

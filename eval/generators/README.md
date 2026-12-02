@@ -145,3 +145,12 @@ check that compares only neighbours in print order would report: it is not empty
 statement that has a group.
 
 `manifest.json` lists every statement with its cases.
+
+## Redaction dev set (`redaction_dev.py`)
+
+`python eval/generators/redaction_dev.py` writes `eval/data/redaction-dev.jsonl`: 100 new texts with
+planted PII, in the same style and label format as `redaction.jsonl`, with 34 English, 33 Kiswahili and
+33 Sheng texts and 20 with no PII. Names and values are invented and share no name or text with
+`redaction.jsonl`. The texts are drafted by the model from templates; the spans are where the script
+put each item. No person has checked the texts or the labels: `reviewed_by` is null on every row.
+Nothing in `make test` reads this file. It is for tuning the redactor.

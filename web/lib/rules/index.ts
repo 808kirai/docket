@@ -127,6 +127,28 @@ export function checkSurrenderOrder(input: SurrenderInput): SurrenderResult {
   return { allowed: reasons.length === 0, amountCents, reasons };
 }
 
+export interface CostsSuitInput {
+  /** The Help Form's question 11(i): has the advocate sued for unpaid costs? */
+  advocateSuedForCosts: 'yes' | 'no' | 'unknown';
+  /** The date the proceedings started, 'YYYY-MM-DD', if the form gives one. */
+  proceedingsStartedOn?: string | null;
+}
+export interface CostsSuitResult { flags: RuleCode[]; startedOn: string | null }
+
+/** R23 · the complaint is still received. A "yes" is recorded with its start date and flagged for
+ *  the officer; "unknown" and "no" are recorded with no flag. Nothing is rejected here. */
+export function costsSuitFlag(input: CostsSuitInput): CostsSuitResult {
+  const { advocateSuedForCosts, proceedingsStartedOn = null } = input;
+  if (advocateSuedForCosts !== 'yes' && advocateSuedForCosts !== 'no' && advocateSuedForCosts !== 'unknown') {
+    throw new RangeError('advocateSuedForCosts must be yes, no or unknown');
+  }
+  if (proceedingsStartedOn !== null && !/^\d{4}-\d{2}-\d{2}$/.test(proceedingsStartedOn)) {
+    throw new RangeError('proceedingsStartedOn must be YYYY-MM-DD');
+  }
+  if (advocateSuedForCosts !== 'yes') return { flags: [], startedOn: null };
+  return { flags: ['R23_COSTS_SUIT'], startedOn: proceedingsStartedOn };
+}
+
 /** R05 + R17 · cap applies per complaint: awardable = min(requested, cap - alreadyAwardedCents), never below 0. */
 export function checkCompensation(input: CompensationInput): CompensationResult {
   const { requestedCents, lossShown, alreadyAwardedCents = 0 } = input;
