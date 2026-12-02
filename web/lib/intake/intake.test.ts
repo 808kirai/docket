@@ -1,9 +1,10 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import { readFileSync } from "node:fs";
-import { FIELD_IDS, FIELD_TYPE, FORM_FIELDS, APP_FIELDS } from "./fields";
+import { FIELD_IDS, FIELD_TYPE, FORM_FIELDS, APP_FIELDS, NO_UNKNOWN, UNKNOWN } from "./fields";
 import { helpFormSchema, missingFields, parseIsoDate, parseKesToCents, requiredFields } from "./schema";
-import { formatKesCents, isConfirmed, readbackKey, readbackLines } from "./readback";
+import type { HelpForm } from "./schema";
+import { formatKesCents, isConfirmed, readbackKey, readbackLines, READBACK_FIELDS } from "./readback";
 import { intakeTurn } from "./turn";
 import { MemoryLlmCache } from "../llm-cache";
 import { LlmProviderError } from "../llm-providers";
@@ -87,6 +88,69 @@ describe("the Help Form field list matches docs/help-form-fields.md", () => {
   });
 });
 
+describe("each field's type agrees with the document and with the schema", () => {
+  const doc = readFileSync(new URL("../../../docs/help-form-fields.md", import.meta.url), "utf8");
+  // Table rows: | `id` | English | Kiswahili | Type | ... |
+  const docTypes = new Map<string, string>();
+  for (const line of doc.split("\n")) {
+    const m = /^\| `([a-z0-9_]+)` \| [^|]*\| [^|]*\| ([^|]+) \|/.exec(line);
+    if (!m) continue;
+    const cell = m[2].trim();
+    const kind = /^enum/.test(cell) ? "enum" : /^checkbox/.test(cell) ? "checkbox" : /^bool/.test(cell) ? "bool"
+      : /^date/.test(cell) ? "date" : /^money/.test(cell) ? "money" : /^text/.test(cell) ? "text" : cell;
+    docTypes.set(m[1], kind);
+  }
+
+  it("the document has a type for every form field, and it is the one in the code", () => {
+    for (const id of FORM_FIELDS) {
+      expect(docTypes.has(id), `${id} is missing from the document table`).toBe(true);
+      expect(FIELD_TYPE[id], id).toBe(docTypes.get(id));
+    }
+  });
+
+  it("the schema accepts a value of each field's type, and 'unknown' where a person may not know", () => {
+    const sample: Record<string, unknown> = { text: "x", date: "2025-03-04", money: 100, bool: true, checkbox: true, enum: UNKNOWN };
+    for (const id of FIELD_IDS) {
+      expect(helpFormSchema.safeParse({ [id]: sample[FIELD_TYPE[id]] }).success, `${id} accepts its type`).toBe(true);
+      const unknownOk = helpFormSchema.safeParse({ [id]: UNKNOWN }).success;
+      expect(unknownOk, `${id} unknown`).toBe(!NO_UNKNOWN.includes(id));
+    }
+  });
+
+  it("the schema refuses a boolean given as text, and a checkbox given as a number", () => {
+    expect(helpFormSchema.safeParse({ s6_on_behalf: "yes" }).success).toBe(false);
+    expect(helpFormSchema.safeParse({ s23_apology: 1 }).success).toBe(false);
+  });
+
+  it("paid-any-fee is a yes/no answer, not text", () => {
+    expect(FIELD_TYPE.s11h_paid_any_fee).toBe("bool");
+    expect(FIELD_TYPE.s11a_ii_correspondence).toBe("enum");
+    expect(FIELD_TYPE.app_estate_or_accident).toBe("bool");
+    expect(FIELD_TYPE.s11d_last_contact_detail).toBe("text");
+  });
+});
+
+describe("read-back covers every date, every amount and every name", () => {
+  it("every date and money field is read back", () => {
+    for (const id of FIELD_IDS) {
+      if (FIELD_TYPE[id] === "date" || FIELD_TYPE[id] === "money") expect(READBACK_FIELDS, id).toContain(id);
+    }
+  });
+
+  it("the name fields are read back too", () => {
+    for (const id of ["s1_1a_other_name", "s8_advocate_other_name", "s7a_other_person_name_address", "s12a_new_name", "s10_last_contact", "decl_date"] as const) {
+      expect(READBACK_FIELDS).toContain(id);
+    }
+  });
+
+  it("changing a name or a date after read-back needs a fresh confirmation", () => {
+    const before = { s12a_new_name: "Achieng Otieno" } as HelpForm;
+    const after = { s12a_new_name: "Achieng Odhiambo" } as HelpForm;
+    expect(readbackKey(before)).not.toBe(readbackKey(after));
+    expect(readbackKey({ s10_last_contact: "2025-03-04" })).not.toBe(readbackKey({ s10_last_contact: "2025-03-05" }));
+  });
+});
+
 describe("the record", () => {
   it("R18: an authorisation letter is needed only when someone acts for another person", () => {
     expect(requiredFields({ s6_on_behalf: false })).not.toContain("s7c_authorised");
@@ -132,10 +196,11 @@ describe("read-back", () => {
   const form = { s1_1a_surname: "Kamau", s11h_i_amount_paid: 4_500_000, s10_first_contact: "2025-03-04" as const };
 
   it("reads back names, amounts and dates", () => {
+    // In the order the form asks: the name first, then the date, then the amount.
     expect(readbackLines(form)).toEqual([
       { field: "s1_1a_surname", shown: "Kamau" },
-      { field: "s11h_i_amount_paid", shown: "KES 45,000.00" },
       { field: "s10_first_contact", shown: "2025-03-04" },
+      { field: "s11h_i_amount_paid", shown: "KES 45,000.00" },
     ]);
   });
 

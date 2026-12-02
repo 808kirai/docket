@@ -1,27 +1,25 @@
 // Read-back: names, amounts and dates are read back to the person before anything is saved.
-// A change to any of them means the person must confirm again. Money is formatted with integer
-// arithmetic only: no floats (CLAUDE.md).
+// A change to any of them means the person must confirm again. The list is every date and money
+// field, plus the name fields, taken from FIELD_TYPE. Money is formatted with integer arithmetic
+// only: no floats (CLAUDE.md).
 import type { HelpForm } from "./schema";
-import { UNKNOWN } from "./fields";
+import { FIELD_IDS, FIELD_TYPE, UNKNOWN } from "./fields";
+import type { FieldId } from "./fields";
 
-export type ReadbackField =
-  | "s1_1a_surname" | "s1_1a_first_name" | "s8_advocate_surname" | "s8_advocate_first_name"
-  | "s11h_i_amount_paid" | "s21f_compensation_awarded" | "s21g_amount_paid_to_you"
-  | "s10_first_contact" | "s11b_first_raised_date" | "s13_new_instructed_date" | "s17_date_of_death"
-  | "s11i_proceedings_start_date" | "app_events_date";
+/** Fields that hold a person's or a party's name, read back like dates and amounts. */
+export const NAME_FIELDS: readonly FieldId[] = [
+  "s1_1a_surname", "s1_1a_first_name", "s1_1a_other_name", "s7a_other_person_name_address",
+  "s8_advocate_surname", "s8_advocate_first_name", "s8_advocate_other_name", "s12a_new_name", "s16_deceased_name",
+];
+
+export const READBACK_FIELDS: readonly FieldId[] = FIELD_IDS.filter(
+  (id) => FIELD_TYPE[id] === "date" || FIELD_TYPE[id] === "money" || NAME_FIELDS.includes(id),
+);
 
 export interface ReadbackLine {
-  field: ReadbackField;
+  field: FieldId;
   shown: string;
 }
-
-const MONEY_FIELDS: ReadonlySet<ReadbackField> = new Set(["s11h_i_amount_paid", "s21f_compensation_awarded", "s21g_amount_paid_to_you"]);
-const READBACK_FIELDS: ReadbackField[] = [
-  "s1_1a_surname", "s1_1a_first_name", "s8_advocate_surname", "s8_advocate_first_name",
-  "s11h_i_amount_paid", "s21f_compensation_awarded", "s21g_amount_paid_to_you",
-  "s10_first_contact", "s11b_first_raised_date", "s13_new_instructed_date", "s17_date_of_death",
-  "s11i_proceedings_start_date", "app_events_date",
-];
 
 /** Integer cents as "KES 45,000.00", with integer arithmetic only. */
 export function formatKesCents(cents: number): string {
@@ -39,7 +37,7 @@ export function readbackLines(form: HelpForm): ReadbackLine[] {
     const shown =
       value === UNKNOWN
         ? UNKNOWN
-        : MONEY_FIELDS.has(field) && typeof value === "number"
+        : FIELD_TYPE[field] === "money" && typeof value === "number"
           ? formatKesCents(value)
           : String(value);
     return { field, shown };

@@ -17,11 +17,13 @@ const SUGGESTABLE: readonly FieldId[] = [
   "s1_1a_surname", "s1_1a_first_name", "s8_advocate_surname", "s8_advocate_first_name", "s8a_firm_name", "s22_complaint",
 ];
 
+const fieldId = z.string().refine((id): id is FieldId => (FIELD_IDS as readonly string[]).includes(id), "not a field");
+
 export const turnSchema = z.object({
   reply: z.string().min(1).max(600),
-  next_field: z.enum(FIELD_IDS).nullable(),
+  next_field: fieldId.nullable(),
   suggestions: z
-    .array(z.object({ field: z.enum(FIELD_IDS), value: z.string().trim().min(1).max(500) }))
+    .array(z.object({ field: fieldId, value: z.string().trim().min(1).max(500) }))
     .max(5),
 });
 export type TurnAnswer = z.infer<typeof turnSchema>;

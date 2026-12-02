@@ -4,7 +4,7 @@ Source: the ACC Help Form, English, "Summary of a complaint against an advocate"
 
 Each row is one field the form asks for. The English label is as printed. The Kiswahili label is a **draft** and must be checked by the user before anything is shown to a person. The field `id` is the key used in `web/lib/intake/fields.ts` and in the saved `help_forms.form` JSON.
 
-Types: `text`, `date` (YYYY-MM-DD), `money` (KES, stored as integer cents), `bool` (yes/no), `enum` (one of the options), `checks` (several options). "unknown" is allowed on every field, as the plan requires.
+Types: `text`, `date` (YYYY-MM-DD), `money` (KES, stored as integer cents), `bool` (yes/no), `enum` (one of the options), `checkbox` (ticked or not). "unknown" is allowed on every field except `app_consent_given` and `decl_signed`: a person must answer consent and the declaration signature themselves.
 
 Conditions: a field printed under a condition is asked only when that condition holds. Where the printed condition is vague, the assumption is noted.
 
@@ -54,7 +54,8 @@ R18 (legal-rules.md): if `s6_on_behalf` is yes, the checklist requires an author
 | `s8f_phone_office` | 8(f) Telephone numbers: Office | Simu ya ofisini | text | |
 | `s8f_phone_mobile` | 8(f) Telephone numbers: Mobile | Simu ya mkononi | text | |
 | `s8g_email` | 8(g) Email address | Barua pepe | text | |
-| `s9_relationship` | 9 Your relationship to the advocate | Uhusiano wako na wakili | enum: client, former_client, opposing_party, opposing_advocate, other (text in `s9_relationship_other`) | |
+| `s9_relationship` | 9 Your relationship to the advocate | Uhusiano wako na wakili | enum: client, former_client, opposing_party, opposing_advocate, other | |
+| `s9_relationship_other` | 9 Relationship, if "other" (text) | Uhusiano mwingine (andika) | text | s9 = other |
 | `s10_first_contact` | 10 If you are a client: Date of first contact with advocate | Tarehe ya mawasiliano ya kwanza na wakili | date | s9 = client or former_client |
 | `s10_last_contact` | 10 If you are a client: Date of last contact with advocate | Tarehe ya mawasiliano ya mwisho na wakili | date | s9 = client or former_client |
 | `s11a_raised_in_writing` | 11(a) Have you already raised your complaint in writing with the advocate or a senior partner? | Je, umeshawasilisha malalamiko yako kwa maandishi kwa wakili au mkuu wa kampuni? | bool | acting for you (assumed: s9 = client or former_client) |
