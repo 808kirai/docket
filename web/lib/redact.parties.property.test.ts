@@ -18,6 +18,12 @@ const filler = fc.constantFrom("nilimpa", "kesho", "the money", "alisema", "and 
 const title = (s: string) => s[0].toUpperCase() + s.slice(1);
 const complainant = (names: string[]): Party => ({ role: "COMPLAINANT", names: [names.join(" ")] });
 
+// Words of the text and the placeholder's own letters stay in the output on purpose. A random name
+// part that is a piece of them (a name "asan" next to the word "asante") is not a leak and would
+// fail an exact comparison or a "does not contain" check for no reason, so such names are not
+// generated. Call it with the text the property builds around the name.
+const clashes = (staysInText: string, parts: readonly string[]) => parts.some((p) => staysInText.includes(p));
+
 describe("known parties: every part of a name, however it is written", () => {
   const WRITTEN: [string, (parts: string[]) => string][] = [
     ["lower case", (p) => p.join(" ")],
@@ -34,6 +40,7 @@ describe("known parties: every part of a name, however it is written", () => {
   it.each(WRITTEN)("%s", (_label, write) => {
     fc.assert(
       fc.property(fullName, filler, filler, (parts, before, after) => {
+        fc.pre(!clashes(`${before} ${after} [complainant_1]`, parts));
         const out = redact(`${before} ${write(parts)} ${after}`, { parties: [complainant(parts)] }).text;
         for (const p of parts) expect(out.toLowerCase(), `${p} left in: ${out}`).not.toContain(p);
         expect(out).toContain("[COMPLAINANT_1]");
@@ -56,6 +63,7 @@ describe("known parties: every part of a name, however it is written", () => {
   it.each(["'s", "’s"])("keeps a possessive ending %s and redacts the name before it", (ending) => {
     fc.assert(
       fc.property(fullName, filler, (parts, before) => {
+        fc.pre(!clashes(`${before} plot`, parts));
         const written = parts.map(title).join(" ");
         const out = redact(`${before} ${written}${ending} plot`, { parties: [complainant(parts)] }).text;
         expect(out).toBe(`${before} [COMPLAINANT_1]${ending} plot`);
@@ -76,6 +84,7 @@ describe("known parties: every part of a name, however it is written", () => {
     fc.assert(
       fc.property(fullName, fullName, fullName, (a, b, c) => {
         fc.pre(new Set([...a, ...b, ...c]).size === a.length + b.length + c.length); // no shared part
+        fc.pre(!clashes("paid and", [...a, ...b, ...c]));
         const parties: Party[] = [
           complainant(a),
           { role: "ADVOCATE", names: [b.join(" ")] },
@@ -92,6 +101,7 @@ describe("known parties: every part of a name, however it is written", () => {
   it("restores to the name as the caller wrote it, whichever way it appeared", () => {
     fc.assert(
       fc.property(fullName, (parts) => {
+        fc.pre(!clashes("came", parts));
         const caller = parts.map(title).join(" ");
         const { text, map } = redact(`${parts[0]} came`, {
           parties: [{ role: "COMPLAINANT", names: [caller] }],

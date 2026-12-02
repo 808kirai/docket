@@ -1,6 +1,6 @@
 # Legal rules — ACC Withheld-Funds CMS
 
-Status: Signed off 2026-11-29; R15 clarified 2026-11-30; R15 updated 2026-12-01. Version: 2026-12-01-v1.2
+Status: Signed off 2026-11-29; R15 clarified 2026-11-30; R15, R03, R09 updated 2026-12-01; R03 updated 2026-12-02; R23 added 2026-12-02. Version: 2026-12-02-v1.5
 Primary source: Advocates Act Cap. 16, s.53 as consolidated 26 Apr 2024
 (Kenya Law). Quotes were checked against the Rev. 2017 text; no amendment to
 s.53 since then was found (Q6). Not legal advice.
@@ -40,6 +40,16 @@ about any advocate, firm of advocates, or any member or employee thereof.
 System: every submission creates a case with a file reference and a
 tracking PIN, including ones flagged out of scope. No auto-rejection.
 Tests: T-R01-*
+
+### R23 — Advocate has sued for unpaid costs (ACC POLICY; ACC Help Form, question 11(i))
+The Help Form says that generally the ACC cannot handle a complaint if the
+advocate has started legal proceedings to recover unpaid costs.
+System: if the complainant says the advocate has sued them for unpaid fees,
+record the answer and the date the proceedings started, and flag
+R23_COSTS_SUIT for the officer. The complaint is still received (R01) and
+nothing is rejected automatically. "I do not know" is recorded as unknown,
+with no flag. An officer decides what follows.
+Tests: T-R23-*
 
 ### R18 — Who may complain (ACC POLICY)
 The complainant, or someone acting for them with an authorisation letter.
@@ -135,6 +145,18 @@ Public holidays come from the public_holidays table, including Sunday
 substitute days and holidays announced in the Gazette. When a holiday is added
 after a notice is served, the deadline is worked out again: it can only move
 later, and the advocate is told the new date.
+For R03 and R09, a holiday is added when it is announced: the date of its
+Gazette notice, not the date it is entered in the system.
+- Announced on or before the deadline's last day (the last day included): it
+  counts, whenever it is entered.
+- Announced after the last day: it does not move the deadline, whether or not
+  the case is already marked overdue.
+- Fixed and substitute holidays (kind fixed or substitute) always count. A
+  gazetted holiday with no announcement date goes to an officer to check;
+  nothing moves automatically.
+- If the case is already marked overdue when a holiday that counts is entered,
+  the last day is corrected and the advocate is told. The status stays overdue,
+  with a note for the officer. No status move is added.
 This differs from the fee-note period (R09), which the Act fixes at 14 days
 from the date of the order, so R09 stays in calendar days.
 When the period expires with no answer, s.53(4)(d) says the Commission
@@ -142,6 +164,9 @@ When the period expires with no answer, s.53(4)(d) says the Commission
 awaiting_advocate -> overdue -> escalated -> ledger_review, and the officer
 is shown "investigate under s.53(4)(d)" as the next step. Silence never
 becomes an admission (R07, Q4).
+An answer that arrives after the case has moved past overdue is stored,
+marked late and shown to the officer. The status does not change, and no
+amount or ledger line changes until an officer reviews it.
 Tests: T-R03-*
 
 ### R04 — Reconciliation (STATUTE s.53(5))
@@ -226,6 +251,10 @@ not from service or receipt. Record served_at for information only.
   SATURDAY_IS_EXCLUDED = true gives the later deadline, so the Commission
   never acts a day early. Keep it configurable.
 - Public holidays come from a config list, never hard-coded in logic.
+- When a public holiday that counts under R03 falls on the last day, the
+  deadline is worked out again. It can only move later, and the advocate and
+  the officer are told the new date. A holiday announced after the last day
+  does not move it.
 - After the deadline: SUGGEST "Commission may assess the fee". An officer
   decides.
 - A deadline date is a Nairobi calendar date. It expires at the END of that
@@ -370,6 +399,12 @@ Q10 Does a withdrawn or decided civil suit still block 6B?
   https://statelaw.go.ke/wp-content/uploads/2022/05/Advocates-Complaints-Commission-Draft-Bill-2022.pdf
 
 ## Changes
+- v1.5 (2026-12-02): new R23. When the advocate has sued for unpaid costs, the
+  officer is flagged and the complaint is still received.
+- v1.4 (2026-12-02): R03 says what happens to an answer that arrives after
+  the case has moved past overdue.
+- v1.3 (2026-12-01): R03 and R09 now say what a public holiday does to an
+  existing deadline, depending on when it was announced.
 - v1.2 (2026-12-01): R15 now says what a register status of "inactive" means
   for an advocate on the Roll. Before, it stayed R15_VERIFICATION_PENDING
   until an officer answered. The complaint is in scope either way.

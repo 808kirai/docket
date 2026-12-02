@@ -30,6 +30,7 @@ import {
   NAME_PARTICLES,
   NAME_PHRASES,
   NAMES,
+  PERSON_CUES,
   NOT_NAMES,
   plain,
   STRONG_NAME_PHRASES,
@@ -447,6 +448,61 @@ function detectTriggers(text: string, words: Word[], spans: Span[]): void {
   }
 }
 
+/** A name after a cue (a relationship, a greeting, a sign-off, "na" / "kwa") and an initial before
+ *  a surname ("C. MOKAYA", "J.K. Njoroge"). See PERSON_CUES. */
+// The cue phrases as lists of words, found by their first word. Longest first, so "thank you" and
+// "kind regards" win over "regards".
+const CUES_BY_FIRST_WORD: ReadonlyMap<string, string[][]> = (() => {
+  const byFirst = new Map<string, string[][]>();
+  for (const cue of [...PERSON_CUES].sort((a, b) => b.split(" ").length - a.split(" ").length)) {
+    const parts = cue.split(" ");
+    byFirst.set(parts[0], [...(byFirst.get(parts[0]) ?? []), parts]);
+  }
+  return byFirst;
+})();
+
+function detectCues(text: string, words: Word[], spans: Span[]): void {
+  for (let i = 0; i < words.length; i++) {
+    const candidates = CUES_BY_FIRST_WORD.get(plain(words[i].base));
+    if (!candidates) continue;
+    for (const cue of candidates) {
+      // The rest of the cue, one word at a time, with only spaces between its words.
+      let last = i;
+      while (last - i + 1 < cue.length) {
+        const w = words[last + 1];
+        if (!w || plain(w.base) !== cue[last - i + 1] || !/^[ \t]+$/.test(text.slice(words[last].end, w.start))) break;
+        last++;
+      }
+      if (last - i + 1 < cue.length) continue;
+      // Then the name: after spaces, with at most one comma, colon or dash ("Thanks,\nIan").
+      const name = words[last + 1];
+      if (!name || !/^\s*[:\-,]?\s+$/.test(text.slice(words[last].end, name.start)) || !isCapital(name)) continue;
+      const got = collectName(text, words, last + 1, 3, false);
+      if (!got) continue;
+      // "Regards, Records Office", "kwa Kamau Advocates": an organisation, not a person.
+      const next = words[got[1] + 1];
+      if (next && isCapital(next) && inStoplist(next) && adjacent(text, words[got[1]], next)) continue;
+      spans.push(spanOf(words, got[0], got[1], { kind: "PERSON", key: personKey(words, got[0], got[1]), priority: PRIORITY.nameTrigger }));
+      break;
+    }
+  }
+
+  // An initial before a surname. At the start of a line a single initial is more often a list
+  // number or a heading ("A. Background", "I. Introduction"), so there the surname must be in capitals.
+  const startAt = new Map<number, number>();
+  words.forEach((w, k) => startAt.set(w.start, k));
+  const initials = new RegExp("(?<![\\p{L}])((?:\\p{Lu}\\.[ \\t]?){1,3})(\\p{Lu}[\\p{L}'’\\-]{2,})", "gu");
+  for (const m of matches(initials, text)) {
+    const first = startAt.get(m.index);
+    const last = startAt.get(m.index + m[1].length);
+    if (first === undefined || last === undefined || !isNameLike(words[last])) continue;
+    const atLineStart = /(^|\n)[ \t]*$/.test(text.slice(Math.max(0, m.index - 12), m.index));
+    const single = (m[1].match(/\./g) ?? []).length === 1;
+    if (atLineStart && single && !isAllCaps(words[last])) continue;
+    spans.push(spanOf(words, first, last, { kind: "PERSON", key: personKey(words, first, last), priority: PRIORITY.nameTrigger }));
+  }
+}
+
 /** Is this word a name from the list, written in lower case, that is not also an ordinary word?
  *  People type "wanjiru alinipigia" on a phone, so a listed name counts in any case, unless it is
  *  one of the exceptions (AMBIGUOUS_NAMES: "baraka", "faith"...) or a very short word. */
@@ -508,6 +564,7 @@ function detectCapitalisedRuns(text: string, words: Word[], spans: Span[]): void
 }
 
 const isParticle = (w: Word) => NAME_PARTICLES.has(plain(w.base));
+
 
 /**
  * Extend a found name to the words that belong to it. The detectors above each see part of a
@@ -589,7 +646,11 @@ function joinNames(text: string, words: Word[], spans: Span[]): void {
   spans.length = 0;
   spans.push(...rest);
   for (const { a, b, priority } of joined) {
-    spans.push(spanOf(words, a, b, { kind: "PERSON", key: personKey(words, a, b), priority }));
+    const span = spanOf(words, a, b, { kind: "PERSON", key: personKey(words, a, b), priority });
+    // An initial with its full stop after a found name is part of it: "MWANGI J.".
+    const tail = words[b + 1];
+    if (tail && isInitial(tail) && text[tail.end] === "." && adjacent(text, words[b], tail)) span.end = tail.end + 1;
+    spans.push(span);
   }
 }
 
@@ -639,6 +700,7 @@ function findPii(input: string, options: RedactOptions): { original: string; kep
   const words = wordsOf(text);
   detectParties(text, words, options.parties ?? [], spans);
   detectTriggers(text, words, spans);
+  detectCues(text, words, spans);
   detectListedNames(text, words, spans);
   detectCapitalisedRuns(text, words, spans);
   joinNames(text, words, spans);
