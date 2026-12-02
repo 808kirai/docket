@@ -38,7 +38,8 @@ export type RuleCode =
   | 'R05_CAPPED' | 'R05_NO_LOSS_SHOWN' | 'R17_CONSIDER_OTHER_ROUTES'
   | 'R07_CIVIL_SUIT_BAR' | 'R07_NOT_SURRENDER_MATTER' | 'R07_NOTHING_UNDISPUTED'
   | 'R14_OUT_OF_SCOPE_RESPONDENT'
-  | 'R15_NOT_ON_ROLL' | 'R15_NO_CURRENT_PC' | 'R15_VERIFICATION_PENDING';
+  | 'R15_NOT_ON_ROLL' | 'R15_NO_CURRENT_PC' | 'R15_VERIFICATION_PENDING'
+  | 'R23_COSTS_SUIT';
 
 export interface SurrenderInput {
   matter: 'surrender_of_funds_or_property' | 'other';
