@@ -39,6 +39,15 @@ export function renderSms(lang: Lang, code: SmsCode, vars: SmsVars): string {
   return text;
 }
 
+/**
+ * The language an SMS is sent in. A complainant's status SMS uses the case language. Reminders and deadline
+ * notices go to the advocate, who has no stored language yet, so they are sent in English.
+ * GAP: an advocate language preference is needed (then reminders can follow it).
+ */
+export function smsLanguage(code: SmsCode, caseLanguage: Lang): Lang {
+  return code === 'status' ? caseLanguage : 'en';
+}
+
 /** The notifications.template value for a status SMS: one code per status, so the audit says which. */
 export function statusTemplateCode(status: CaseStatus): string {
   return `status_${status}`;

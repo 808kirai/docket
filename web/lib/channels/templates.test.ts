@@ -4,7 +4,7 @@ import en from '../i18n/en.json';
 import sw from '../i18n/sw.json';
 import { isGsm7, gsm7Length, SINGLE_SEGMENT } from './gsm7';
 import { CASE_STATUSES, type CaseStatus } from './status';
-import { formatDate, renderSms, statusTemplateCode, type SmsCode } from './templates';
+import { formatDate, renderSms, smsLanguage, statusTemplateCode, type SmsCode } from './templates';
 
 const CODES: SmsCode[] = ['reminder_50', 'reminder_90', 'deadline_moved'];
 const LANGS = ['en', 'sw'] as const;
@@ -78,5 +78,15 @@ describe('SMS templates', () => {
         expect(text).toContain(ref);
       },
     ));
+  });
+});
+
+describe('the language an SMS is sent in', () => {
+  it('a status SMS uses the case language', () => {
+    expect(smsLanguage('status' as SmsCode, 'sw')).toBe('sw');
+    expect(smsLanguage('status' as SmsCode, 'en')).toBe('en');
+  });
+  it('reminders and deadline notices go to the advocate in English, whatever the case language', () => {
+    for (const code of CODES) expect(smsLanguage(code, 'sw'), code).toBe('en');
   });
 });
