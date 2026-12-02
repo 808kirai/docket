@@ -21,4 +21,6 @@ export const APP_SETTINGS = {
   demoClockRequiresDemoMode: true,
   /** A document is read as a type only at or above this confidence; below it the person is asked. */
   documentTypeMinConfidence: 0.7,
+  /** How long a staff sign-in lasts in the browser (the cookies). The access token itself renews on its own. */
+  staffSessionHours: 12,
 } as const;
