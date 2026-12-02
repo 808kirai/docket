@@ -5,7 +5,7 @@ import { FIXTURE_SOURCES } from './fixture-corpus';
 import { suggestMandate } from './suggest';
 import type { RespondentInput } from '../rules/types';
 
-const CORPUS = FIXTURE_SOURCES.flatMap(chunkText);
+const CORPUS = FIXTURE_SOURCES.flatMap((s) => chunkText(s));
 const ADVOCATE: RespondentInput = { type: 'advocate', onRoll: true, linkedToFirm: false, practisingCertificateCurrent: true };
 const COMPLAINT = 'My advocate Peter Ochieng has held my money for months and will not account for it.';
 const GOOD_QUOTE = 'An advocate shall account to the client for every sum received on the client\'s behalf.';

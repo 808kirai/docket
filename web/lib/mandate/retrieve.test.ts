@@ -4,7 +4,7 @@ import { chunkText } from './corpus';
 import { retrieve, tokens } from './retrieve';
 import { FIXTURE_SOURCES } from './fixture-corpus';
 
-const CHUNKS = FIXTURE_SOURCES.flatMap(chunkText);
+const CHUNKS = FIXTURE_SOURCES.flatMap((s) => chunkText(s));
 
 describe('keyword retrieval', () => {
   it('ranks the chunk that shares the query words first', () => {
