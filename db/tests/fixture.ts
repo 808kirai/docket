@@ -116,8 +116,14 @@ export async function buildWorld(db: TestDb): Promise<World> {
           [caseId, USERS.officer, RULES_VERSION]);
         const evidence = await document(advocateUser, 'advocate');
         const response = await insert(
-          `insert into public.advocate_responses (case_id, advocate_id, statement, document_ids) values ($1, $2, 'PII-statement', array[$3::uuid])`,
-          [caseId, advocates[against], evidence]);
+          `insert into public.advocate_responses (case_id, advocate_id, statement) values ($1, $2, 'PII-statement')`,
+          [caseId, advocates[against]]);
+        await db.query(
+          `insert into public.response_documents (case_id, response_id, document_id) values ($1, $2, $3)`,
+          [caseId, response, evidence]);
+        await db.query(
+          `insert into public.advocate_links (case_id, advocate_id, token_hash, expires_at) values ($1, $2, $3, now() + interval '72 hours')`,
+          [caseId, advocates[against], createHash('sha256').update('link:' + caseId).digest('hex')]);
         await db.query(
           `insert into public.response_lines (case_id, response_id, ledger_line_id, position, reason) values ($1, $2, $3, 'dispute', 'PII-reason')`,
           [caseId, response, line]);
