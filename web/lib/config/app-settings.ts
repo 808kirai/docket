@@ -22,4 +22,6 @@ export const APP_SETTINGS = {
   /** USSD PIN tries: this many wrong tries per file reference, or per phone, inside the window, then refused. */
   ussdMaxPinAttempts: 5,
   ussdAttemptWindowMinutes: 15,
+  /** A document is read as a type only at or above this confidence; below it the person is asked. */
+  documentTypeMinConfidence: 0.7,
 } as const;
