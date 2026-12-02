@@ -1,8 +1,8 @@
 # Statement generators
 
 Synthetic statements for testing the parsers: 40 M-Pesa-style and 10 bank-style PDFs, each with
-a JSON ground-truth file. This is the statements slice of issue #20. Document images and PII
-texts are not here yet.
+a JSON ground-truth file. This is the statements slice of issue #20. The PII texts for the
+redactor are at the end of this file. Document images are not here yet.
 
 **Synthetic data only.** Every page says `SYNTHETIC - NOT A REAL STATEMENT`. No Safaricom,
 M-Pesa or bank name, logo or stamp appears. Names are invented, phone numbers are masked,
@@ -145,3 +145,89 @@ check that compares only neighbours in print order would report: it is not empty
 statement that has a group.
 
 `manifest.json` lists every statement with its cases.
+
+## PII texts for the redactor (`redaction.jsonl`)
+
+100 short texts with planted PII, in English, Kiswahili and Sheng, typed the way people type on a
+phone. Each planted item has its character span and its kind. The file is committed at
+`eval/data/redaction.jsonl` and is made by `eval/generators/redaction.py`, which needs only Python:
+
+```
+python eval/generators/redaction.py --out eval/data/redaction.jsonl
+```
+
+The same seed (default `20261201`) always gives the same bytes, and a test checks that the
+committed file is exactly what the generator writes. There is no test file and no held-out split:
+every item says `"split": "dev"`. The held-out set is for people to write and freeze.
+
+**These texts and their labels were drafted by a model and have not been checked by a person.**
+`drafted_by` is `"model"` and `reviewed_by` is `null` on every item. Someone should read every
+text and check every span, and the Kiswahili and Sheng wording in particular, before a recall
+figure from this file is quoted.
+
+One item per line:
+
+```json
+{"id": "r-000", "split": "dev", "lang": "sw", "source": "generator", "drafted_by": "model",
+ "reviewed_by": null, "tags": ["lowercase", "no_punct", "phone_spaced"],
+ "text": "wakili peter ochieng aliuza shamba langu kitengela simu yangu ni 0722 000 481",
+ "spans": [{"start": 7, "end": 20, "kind": "person", "text": "peter ochieng"},
+           {"start": 65, "end": 77, "kind": "phone", "text": "0722 000 481"}]}
+```
+
+(An illustration of the format, not one of the 100 items.)
+
+- `lang` is `en`, `sw` or `sheng` (the main language; a code-switched text also has the tag
+  `code_switch`).
+- `source` is `hand-written` (46 texts, in `HAND_WRITTEN`, with the planted items marked up so the
+  spans are computed, never counted by eye) or `generator` (54, from templates and the seed).
+- `spans` give `start` (included) and `end` (not included) in Python string indices. Every text is
+  plain ASCII, so these are also the UTF-16 offsets a JavaScript program sees. `text` repeats the
+  planted text, for readers and for the tests.
+- `tags` describe how it is typed: `lowercase`, `caps`, `no_punct`, `initials`, `name_at_start`,
+  `nickname`, `code_switch`, `phone_spaced`, `phone_bracketed`, `phone_intl`, `phone_no_zero`,
+  `id_spaced`, `id_7_digits`, `id_8_digits`, `clean`, and the two kinds of trap, `hard_negative`
+  and `decoy_number`. The tags that can be read off the text are added by code, so they cannot
+  disagree with it. Use them to report by slice.
+
+### Kinds, and how each is counted
+
+| Kind | Planted | What the span covers | Counted in |
+| --- | ---: | --- | --- |
+| `person` | 79 | The name tokens: given names, surnames, initials, a nickname used as a name. A title or kinship word (`mr`, `mama`, `wakili`, `baba`, `dem`) stays outside. | The pass bar |
+| `phone` | 45 | From the first digit, a `+`, or an opening bracket that closes inside the number, to the last digit. Brackets around the whole number stay outside. | The pass bar |
+| `id_number` | 21 | The digits, spaces included. A label such as `id` stays outside. | The pass bar |
+| `kra_pin` | 6 | The whole PIN. | Report by kind |
+| `account` | 6 | The digits, spaces included. | Report by kind |
+| `email` | 8 | The whole address. | Report by kind |
+
+PII recall for the 0.99 bar is counted over `person`, `phone` and `id_number` together (145
+planted items). The other three kinds are reported on their own, each with its count, and are
+not part of the bar. Spans never overlap: a name inside an email address belongs to the email, not
+to a person span. Places, firms, amounts, dates, case numbers and plot numbers are never labelled.
+
+Precision comes from the 20 clean texts (no planted item) and from everything the redactor
+changes outside a span. Two kinds of trap are tagged: `hard_negative` (places named after
+people, like `kenyatta avenue`) and `decoy_number` (an amount of `ksh 12500000` or a date written
+`20250312`, which look like an ID number but are not).
+
+### How the numbers are kept invented
+
+No real person, number or address is used. Names come from the tables in `redaction.py`, which
+hold no famous person. Every number has a fake-looking shape, and a test checks it:
+
+- ID number: 8 digits starting 5 to 9 (above the numbers issued so far, as far as is known), or
+  7 digits starting with 0 (no Kenyan ID does). Plain or grouped (`93 482 015`, `048 2913`).
+- phone: `07NN` or `01NN`, then `000`, then three digits. Written plain, grouped, with `+254` or
+  `254`, without the leading 0 (9 digits), or in brackets.
+- KRA PIN: a letter, 9 digits starting with 9, and a letter, like `A912345678K`.
+- account number: 10 to 13 digits starting with 9.
+- email: the reserved `example.com`, `example.org` and `example.net` domains.
+
+The shapes vary (7 and 8 digit IDs, 9, 10 and 12 digit phones, different first digits) so the
+redactor is not measured on one shape. It cannot be proved that no real subscriber, taxpayer or
+account holder has a matching number, but none is linked to a real name. Some Kiswahili and Sheng
+wording may read oddly to a native speaker; that is one reason a person has to check every text.
+
+Not covered: other kinds of PII (passport numbers, plot or title owners, addresses), emojis, texts
+that mix scripts, and long documents. All texts are short.
