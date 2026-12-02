@@ -1,6 +1,6 @@
 # Legal rules — ACC Withheld-Funds CMS
 
-Status: Signed off 2026-11-29; R15 clarified 2026-11-30; R15 updated 2026-12-01. Version: 2026-12-01-v1.2
+Status: Signed off 2026-11-29; R15 clarified 2026-11-30; R15, R03, R09 updated 2026-12-01. Version: 2026-12-01-v1.3
 Primary source: Advocates Act Cap. 16, s.53 as consolidated 26 Apr 2024
 (Kenya Law). Quotes were checked against the Rev. 2017 text; no amendment to
 s.53 since then was found (Q6). Not legal advice.
@@ -135,6 +135,18 @@ Public holidays come from the public_holidays table, including Sunday
 substitute days and holidays announced in the Gazette. When a holiday is added
 after a notice is served, the deadline is worked out again: it can only move
 later, and the advocate is told the new date.
+For R03 and R09, a holiday is added when it is announced: the date of its
+Gazette notice, not the date it is entered in the system.
+- Announced on or before the deadline's last day (the last day included): it
+  counts, whenever it is entered.
+- Announced after the last day: it does not move the deadline, whether or not
+  the case is already marked overdue.
+- Fixed and substitute holidays (kind fixed or substitute) always count. A
+  gazetted holiday with no announcement date goes to an officer to check;
+  nothing moves automatically.
+- If the case is already marked overdue when a holiday that counts is entered,
+  the last day is corrected and the advocate is told. The status stays overdue,
+  with a note for the officer. No status move is added.
 This differs from the fee-note period (R09), which the Act fixes at 14 days
 from the date of the order, so R09 stays in calendar days.
 When the period expires with no answer, s.53(4)(d) says the Commission
@@ -226,6 +238,10 @@ not from service or receipt. Record served_at for information only.
   SATURDAY_IS_EXCLUDED = true gives the later deadline, so the Commission
   never acts a day early. Keep it configurable.
 - Public holidays come from a config list, never hard-coded in logic.
+- When a public holiday that counts under R03 falls on the last day, the
+  deadline is worked out again. It can only move later, and the advocate and
+  the officer are told the new date. A holiday announced after the last day
+  does not move it.
 - After the deadline: SUGGEST "Commission may assess the fee". An officer
   decides.
 - A deadline date is a Nairobi calendar date. It expires at the END of that
@@ -370,6 +386,8 @@ Q10 Does a withdrawn or decided civil suit still block 6B?
   https://statelaw.go.ke/wp-content/uploads/2022/05/Advocates-Complaints-Commission-Draft-Bill-2022.pdf
 
 ## Changes
+- v1.3 (2026-12-01): R03 and R09 now say what a public holiday does to an
+  existing deadline, depending on when it was announced.
 - v1.2 (2026-12-01): R15 now says what a register status of "inactive" means
   for an advocate on the Roll. Before, it stayed R15_VERIFICATION_PENDING
   until an officer answered. The complaint is in scope either way.
