@@ -50,3 +50,23 @@ describe('a quoted citation', () => {
     }), { numRuns: 300 });
   });
 });
+
+describe('typographic quotes and dashes', () => {
+  const CURLY = 'The advocate’s client said “no” – not now — and left.';
+  const STRAIGHT = "The advocate's client said \"no\" - not now - and left.";
+
+  it('a curly quote in the quote matches a straight one in the chunk, and the reverse', () => {
+    expect(quoteIsVerbatim("The advocate's client said \"no\" - not now", CURLY)).toBe(true);
+    expect(quoteIsVerbatim('The advocate’s client said “no” – not now', STRAIGHT)).toBe(true);
+  });
+
+  it('a changed letter still fails, even with the quotes folded', () => {
+    expect(quoteIsVerbatim('The advocate’s client said “yes” – not now', CURLY)).toBe(false);
+    expect(quoteIsVerbatim("The advocates' client said \"no\" - not now", STRAIGHT)).toBe(false);
+  });
+
+  it('case and punctuation other than quotes and dashes still have to match', () => {
+    expect(quoteIsVerbatim('the advocate’s client said “no” – not now', CURLY)).toBe(false);
+    expect(quoteIsVerbatim('The advocate’s client said “no”; not now', CURLY)).toBe(false);
+  });
+});
