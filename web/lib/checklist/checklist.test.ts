@@ -39,17 +39,25 @@ describe('the conditions of each item', () => {
     expect(ids(checklistFor({ s15c_suit_particulars: '   ' }))).not.toContain('court_documents');
   });
 
-  it('the police abstract is asked for a road accident only (app_estate_or_accident false = accident, as the schema stores it)', () => {
-    expect(ids(checklistFor({ app_estate_or_accident: false }))).toContain('police_abstract');
-    expect(ids(checklistFor({ app_estate_or_accident: true }))).not.toContain('police_abstract');
+  it('the police abstract: an ordinary case with nothing in form 21 does not need it', () => {
+    expect(ids(checklistFor({ app_estate_or_accident: false }))).not.toContain('police_abstract');
     expect(ids(checklistFor({}))).not.toContain('police_abstract');
   });
 
-  it('answer_no is true only for an explicit false', () => {
-    const cond = { kind: 'answer_no' as const, field: 'x' };
-    expect(requiredBy(cond, { x: false })).toBe(true);
-    expect(requiredBy(cond, { x: true })).toBe(false);
-    expect(requiredBy(cond, { x: null })).toBe(false);
+  it('the police abstract: a road accident with an injured person named in 21(a) needs it', () => {
+    expect(ids(checklistFor({ app_estate_or_accident: true, s21a_injured_names: 'Injured person' }))).toContain('police_abstract');
+    expect(ids(checklistFor({ s21c_insurer: 'An insurer' }))).toContain('police_abstract');
+  });
+
+  it('the police abstract: an estate matter (flag true) alone does not need it', () => {
+    expect(ids(checklistFor({ app_estate_or_accident: true }))).not.toContain('police_abstract');
+  });
+
+  it('any_filled counts only a non-blank text answer', () => {
+    const cond = { kind: 'any_filled' as const, fields: ['x', 'y'] };
+    expect(requiredBy(cond, { x: 'text' })).toBe(true);
+    expect(requiredBy(cond, { y: '  ' })).toBe(false);
+    expect(requiredBy(cond, { x: null, y: undefined })).toBe(false);
     expect(requiredBy(cond, {})).toBe(false);
   });
 

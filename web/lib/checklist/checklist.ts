@@ -16,8 +16,11 @@ export function requiredBy(condition: Condition, answers: Answers): boolean {
       return condition.rule === 'R18' && answers.s6_on_behalf === true;
     case 'answer_yes':
       return answers[condition.field] === true;
-    case 'answer_no':
-      return answers[condition.field] === false;
+    case 'any_filled':
+      return condition.fields.some((field) => {
+        const value = answers[field];
+        return typeof value === 'string' && value.trim().length > 0;
+      });
     case 'answer_filled': {
       const value = answers[condition.field];
       return typeof value === 'string' && value.trim().length > 0;

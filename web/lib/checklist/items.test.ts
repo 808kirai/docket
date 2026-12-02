@@ -53,13 +53,21 @@ describe('the checklist data', () => {
 describe('every checklist condition fits the real intake schema', () => {
   const KIND_TYPE: Record<string, FieldType[]> = {
     answer_yes: ['bool'],
-    answer_no: ['bool'],
     answer_filled: ['text'],
     answer_equals: ['enum'],
   };
   for (const item of CHECKLIST_ITEMS) {
     const c = item.condition;
     if (c.kind === 'always' || c.kind === 'rule') continue;
+    if (c.kind === 'any_filled') {
+      it(`${item.id}: any_filled names only text fields that exist`, () => {
+        for (const field of c.fields) {
+          expect(Object.keys(FIELD_TYPE)).toContain(field);
+          expect(FIELD_TYPE[field as FieldId], field).toBe('text');
+        }
+      });
+      continue;
+    }
     it(`${item.id}: ${c.kind} on ${c.field} uses a field of a matching type`, () => {
       expect(Object.keys(FIELD_TYPE)).toContain(c.field);
       expect(KIND_TYPE[c.kind]).toContain(FIELD_TYPE[c.field as FieldId]);

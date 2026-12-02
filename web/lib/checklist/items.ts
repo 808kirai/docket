@@ -12,7 +12,7 @@ export type Condition =
   | { kind: 'always' }
   | { kind: 'rule'; rule: 'R18' }
   | { kind: 'answer_yes'; field: string }
-  | { kind: 'answer_no'; field: string }
+  | { kind: 'any_filled'; fields: string[] }
   | { kind: 'answer_filled'; field: string }
   | { kind: 'answer_equals'; field: string; value: string };
 
@@ -60,9 +60,9 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
     assumption: 'Form 15(c) has no printed condition. "Filled in" stands in for "a suit was filed", which is the form\'s own description of 15(c).',
   },
   {
-    id: 'police_abstract', accepts: ['other'], source: { kind: 'form', ref: '21' }, condition: { kind: 'answer_no', field: 'app_estate_or_accident' },
+    id: 'police_abstract', accepts: ['other'], source: { kind: 'form', ref: '21' }, condition: { kind: 'any_filled', fields: ['s21a_injured_names', 's21b_insured_defendant', 's21c_insurer', 's21d_policy_number', 's21e_claim_number'] },
     labelKey: 'checklist.item.police_abstract',
-    assumption: 'app_estate_or_accident is a yes/no (true = estate). The police abstract is asked when it is false (an accident).',
+    assumption: 'Form 21 says: if the matter relates to a road accident, answer in full and attach the police abstract. Asked when any of the 21(a) to 21(e) text answers is filled. The app question app_estate_or_accident is not used here.',
   },
   {
     id: 'statement', accepts: ['mpesa_statement', 'bank_statement'], source: { kind: 'app', ref: 'plan M2' }, condition: { kind: 'always' },
