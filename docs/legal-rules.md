@@ -1,6 +1,6 @@
 # Legal rules — ACC Withheld-Funds CMS
 
-Status: Signed off 2026-11-29; R15 clarified 2026-11-30; R15, R03, R09 updated 2026-12-01. Version: 2026-12-01-v1.3
+Status: Signed off 2026-11-29; R15 clarified 2026-11-30; R15, R03, R09 updated 2026-12-01; R03 updated 2026-12-02. Version: 2026-12-02-v1.4
 Primary source: Advocates Act Cap. 16, s.53 as consolidated 26 Apr 2024
 (Kenya Law). Quotes were checked against the Rev. 2017 text; no amendment to
 s.53 since then was found (Q6). Not legal advice.
@@ -154,6 +154,9 @@ When the period expires with no answer, s.53(4)(d) says the Commission
 awaiting_advocate -> overdue -> escalated -> ledger_review, and the officer
 is shown "investigate under s.53(4)(d)" as the next step. Silence never
 becomes an admission (R07, Q4).
+An answer that arrives after the case has moved past overdue is stored,
+marked late and shown to the officer. The status does not change, and no
+amount or ledger line changes until an officer reviews it.
 Tests: T-R03-*
 
 ### R04 — Reconciliation (STATUTE s.53(5))
@@ -386,6 +389,8 @@ Q10 Does a withdrawn or decided civil suit still block 6B?
   https://statelaw.go.ke/wp-content/uploads/2022/05/Advocates-Complaints-Commission-Draft-Bill-2022.pdf
 
 ## Changes
+- v1.4 (2026-12-02): R03 says what happens to an answer that arrives after
+  the case has moved past overdue.
 - v1.3 (2026-12-01): R03 and R09 now say what a public holiday does to an
   existing deadline, depending on when it was announced.
 - v1.2 (2026-12-01): R15 now says what a register status of "inactive" means
