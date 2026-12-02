@@ -125,6 +125,11 @@ describe("redaction properties", () => {
     const part = fc.array(fc.constantFrom(..."abcdefghijklmnopqrstuvwxyz".split("")), { minLength: 4, maxLength: 9 }).map((c) => c.join(""));
     fc.assert(
       fc.property(part, part, filler, fc.boolean(), (first, last, words, shout) => {
+        // The filler words and the placeholder's own letters stay in the output on purpose. A name
+        // that is a piece of them ("asan" in the filler "asante") would fail below without any leak,
+        // so such names are not generated.
+        const stays = `${words} [complainant_1]`;
+        fc.pre(!stays.includes(first) && !stays.includes(last));
         const full = `${first} ${last}`;
         const written = shout ? full.toUpperCase() : full;
         const out = redact(`${words} ${written} ${words}`, { parties: [{ role: "COMPLAINANT", names: [full] }] }).text;
