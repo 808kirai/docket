@@ -36,11 +36,16 @@ async function asServer<T>(work: () => Promise<T>): Promise<T> {
 }
 const run = (now: string | null, fractions = FRACTIONS) => asServer(async () =>
   (await db.query<{ r: Counts }>('select public.run_timers($1::numeric[], $2::timestamptz) as r', [fractions, now]))[0]!.r);
+const HOLIDAYS_JSON = `(select coalesce(jsonb_agg(jsonb_build_object('date', date, 'kind', kind, 'announced_on', announced_on)), '[]'::jsonb)
+  from public.public_holidays)`;
 const settle = () => asServer(async () => {
-  await db.query(`select public.finish_holiday_recompute((select coalesce(array_agg(date), '{}'::date[]) from public.public_holidays))`);
+  await db.query(`select public.finish_holiday_recompute(${HOLIDAYS_JSON})`);
 });
-const addHoliday = (date: string) => db.query(
-  `insert into public.public_holidays (date, name, kind) values ($1, 'Gazetted holiday', 'gazetted')`, [date]);
+/** A gazetted holiday, announced on 30 Nov 2026 unless told otherwise: before every deadline here, so it counts. */
+const addHoliday = (date: string, announcedOn: string | null = '2026-11-30') => db.query(
+  `insert into public.public_holidays (date, name, kind, announced_on) values ($1, 'Gazetted holiday', 'gazetted', $2)`, [date, announcedOn]);
+/** A gazetted holiday with no announcement date yet: an officer checks it, and it does not count. */
+const addUndated = (date: string) => addHoliday(date, null);
 const job = (now: string, hooks?: Parameters<typeof sqlTimerDb>[1]) => runTimerJob(sqlTimerDb(db, hooks), { now: new Date(now) });
 
 /** Only a1's deadline is in play, and an officer is assigned to a1. */
@@ -222,15 +227,107 @@ describe('R03: a new holiday moves open answer deadlines later, and only those',
     });
   });
 
-  it('decided: once the deadline is overdue, a new holiday does nothing, and the case stays as it is', async () => {
+  it('a holiday announced after the last day does not count, even if it falls inside the period', async () => {
+    await db.undo(async () => {
+      await prepare();
+      await addHoliday('2026-12-10', '2026-12-15'); // announced the day after the last day
+      expect(await job('2026-12-10T00:00:00Z')).toMatchObject({ moved: 0 });
+      expect(await deadlineOf()).toMatchObject({ last_day: '2026-12-14' });
+    });
+  });
+
+  it('boundary: a holiday announced the day before the last day, or on it, counts; the day after does not', async () => {
+    for (const [announcedOn, counts] of [['2026-12-13', true], ['2026-12-14', true], ['2026-12-15', false]] as const) {
+      await db.undo(async () => {
+        await prepare();
+        await addHoliday('2026-12-10', announcedOn);
+        // the run is after the old expiry (21:00 UTC on the 14th) and before the new one, if the holiday counts
+        const result = await job('2026-12-15T12:00:00Z');
+        expect(result, announcedOn).toMatchObject({ moved: counts ? 1 : 0, counts: { overdue: counts ? 0 : 1 } });
+        expect(await deadlineOf(), announcedOn).toMatchObject({ last_day: counts ? '2026-12-15' : '2026-12-14' });
+      });
+    }
+  });
+
+  it('decided (R03): an overdue deadline whose holiday counts gets a corrected last day; the advocate and the officer are told; the status stays overdue', async () => {
     await db.undo(async () => {
       await prepare();
       expect(await job(DUE)).toMatchObject({ counts: { overdue: 1 } });
-      await addHoliday('2026-12-10');
-      expect(await job('2026-12-20T00:00:00Z')).toMatchObject({ moved: 0, counts: { overdue: 0 } });
-      expect(await deadlineOf('advocate_response')).toMatchObject({ status: 'overdue', last_day: '2026-12-14' });
+      await addHoliday('2026-12-10', '2026-12-02');
+      expect(await job('2026-12-20T00:00:00Z')).toMatchObject({ moved: 1, counts: { overdue: 0 } });
+      expect(await deadlineOf('advocate_response')).toMatchObject({ status: 'overdue', last_day: '2026-12-15' });
       expect(await caseStatus()).toBe('overdue');
-      expect((await events()).filter((e) => e.startsWith('deadline_moved'))).toEqual([]);
+      expect((await events()).filter((e) => e.startsWith('deadline_moved'))).toEqual(['deadline_moved:2026-12-15']);
+      expect((await notifications()).filter((n) => n.template.startsWith('deadline_moved'))).toEqual([
+        { template: 'deadline_moved', channel: 'sms', recipient_id: USERS.advocateX, status: 'queued' },
+        { template: 'deadline_moved_officer', channel: 'web', recipient_id: USERS.officer, status: 'queued' },
+      ]);
+    });
+  });
+
+  it('decided (R03): once the case has moved on to escalated, nothing moves: the officer alone is told', async () => {
+    await db.undo(async () => {
+      await prepare();
+      expect(await job(DUE)).toMatchObject({ counts: { overdue: 1 } });
+      await db.query(`select app.apply_transition($1, 'escalated', 'officer', $2, null, null, null, now())`, [world.cases.a1, USERS.officer]);
+      await addHoliday('2026-12-10', '2026-12-02');
+      expect(await job('2026-12-20T00:00:00Z')).toMatchObject({ moved: 0 });
+      expect(await deadlineOf()).toMatchObject({ status: 'overdue', last_day: '2026-12-14' });
+      expect(await caseStatus()).toBe('escalated');
+      expect(await events()).toContain('holiday_check:day:2026-12-15');
+      expect((await notifications()).filter((n) => n.template === 'holiday_check')).toEqual([
+        { template: 'holiday_check', channel: 'web', recipient_id: USERS.officer, status: 'queued' },
+      ]);
+    });
+  });
+
+  it('an undated holiday moves nothing and the officer is told; once its announcement date is filled in, it counts', async () => {
+    await db.undo(async () => {
+      await prepare();
+      await addUndated('2026-12-10');
+      expect(await job('2026-12-10T00:00:00Z')).toMatchObject({ moved: 0 });
+      expect(await deadlineOf()).toMatchObject({ last_day: '2026-12-14' });
+      expect(await events()).toContain('holiday_check:holiday:2026-12-10');
+      await db.query(`update public.public_holidays set announced_on = '2026-12-02' where date = '2026-12-10'`);
+      expect(await job('2026-12-10T01:00:00Z')).toMatchObject({ moved: 1 });
+      expect(await deadlineOf()).toMatchObject({ last_day: '2026-12-15' });
+    });
+  });
+
+  it('chained: a holiday on the moved last day moves it again, in one run', async () => {
+    await db.undo(async () => {
+      await prepare();
+      await addHoliday('2026-12-10', '2026-12-13'); // 14 Dec -> 15 Dec
+      await addHoliday('2026-12-15', '2026-12-13'); // 15 Dec -> 16 Dec: announced before the new last day
+      expect(await job('2026-12-10T00:00:00Z')).toMatchObject({ moved: 1 });
+      expect(await deadlineOf()).toMatchObject({ last_day: '2026-12-16' });
+      expect((await events()).filter((e) => e.startsWith('deadline_moved'))).toEqual(['deadline_moved:2026-12-16']);
+    });
+  });
+
+  it('decided (R09): a counting holiday moves a fee-note deadline only when it falls on the last day; the advocate and the officer are told', async () => {
+    await db.undo(async () => {
+      await prepare();
+      await db.query(`update public.deadlines set status = 'cancelled' where case_id = $1 and kind = 'advocate_response'`, [world.cases.a1]);
+      const row = feeNoteDeadlineRow({ caseId: world.cases.a1, orderDate: '2026-12-01', holidays: [] });
+      await db.query(`insert into public.deadlines (case_id, kind, starts_on, last_day, due_at, rule_ref) values ($1, $2, $3, $4, $5, $6)`,
+        [row.case_id, row.kind, row.starts_on, row.last_day, row.due_at, row.rule_ref]);
+      await addHoliday('2026-12-10', '2026-12-02'); // inside the period, not on the last day
+      expect(await job('2026-12-11T00:00:00Z')).toMatchObject({ moved: 0 });
+      expect(await deadlineOf('fee_note_6d')).toMatchObject({ last_day: row.last_day });
+      await addHoliday(row.last_day, '2026-12-02'); // on the last day (15 Dec)
+      expect(await job('2026-12-12T00:00:00Z')).toMatchObject({ moved: 1 });
+      expect(await deadlineOf('fee_note_6d')).toMatchObject({ status: 'open', last_day: '2026-12-16' });
+      expect((await notifications()).filter((n) => n.template.startsWith('deadline_moved')).map((n) => `${n.template}:${n.channel}`))
+        .toEqual(['deadline_moved:sms', 'deadline_moved_officer:web']);
+    });
+  });
+
+  it('the job reads the demo clock when it is not given a time', async () => {
+    await db.undo(async () => {
+      await db.query('update public.timer_state set demo_clock_enabled = true, demo_offset_days = 3');
+      const [row] = await db.query<{ d: number }>('select extract(epoch from (app.clock_now() - now()))::float8 as d');
+      expect(Math.round(row!.d)).toBe(3 * 86400);
     });
   });
 
@@ -241,41 +338,6 @@ describe('R03: a new holiday moves open answer deadlines later, and only those',
       expect(await job('2026-12-15T00:30:00Z')).toMatchObject({ moved: 1, counts: { overdue: 0 } });
       expect(await deadlineOf('advocate_response')).toMatchObject({ status: 'open', last_day: '2026-12-15' });
       expect(await caseStatus()).toBe('awaiting_advocate');
-    });
-  });
-
-  it('decided (R09): a holiday never moves a fee-note deadline', async () => {
-    await db.undo(async () => {
-      await prepare();
-      await db.query(`update public.deadlines set status = 'cancelled' where case_id = $1 and kind = 'advocate_response'`, [world.cases.a1]);
-      const row = feeNoteDeadlineRow({ caseId: world.cases.a1, orderDate: '2026-12-01', holidays: ['2026-12-25'] });
-      await db.query(`insert into public.deadlines (case_id, kind, starts_on, last_day, due_at, rule_ref) values ($1, $2, $3, $4, $5, $6)`,
-        [row.case_id, row.kind, row.starts_on, row.last_day, row.due_at, row.rule_ref]);
-      const id = (await db.query<{ id: string }>(`select id from public.deadlines where case_id = $1 and kind = 'fee_note_6d'`, [world.cases.a1]))[0]!.id;
-      await addHoliday('2026-12-10');
-      expect(await job('2026-12-11T00:00:00Z')).toMatchObject({ moved: 0 });
-      expect(await asServer(async () => (await db.query<{ m: boolean }>(`select public.move_deadline($1, '2026-12-30', '2026-12-11T00:00:00Z') as m`, [id]))[0]!.m)).toBe(false);
-      expect(await deadlineOf('fee_note_6d')).toMatchObject({ last_day: row.last_day });
-    });
-  });
-
-  // boundary. Open for the project owner to confirm (see app.deadline_is_frozen in 0009): today only the
-  // deadline's STATUS stops a holiday from moving it, not the clock. If the clock should count too, the three
-  // moves at and after the expiry below become false, and this test changes with the function.
-  it('boundary: an open deadline moves just before, at and just after its expiry; an overdue one does not', async () => {
-    for (const now of ['2026-12-14T20:59:59Z', DUE, '2026-12-14T21:00:01Z']) {
-      await db.undo(async () => {
-        await prepare();
-        const id = (await db.query<{ id: string }>(`select id from public.deadlines where case_id = $1 and kind = 'advocate_response'`, [world.cases.a1]))[0]!.id;
-        const moved = await asServer(async () => (await db.query<{ m: boolean }>(`select public.move_deadline($1, '2026-12-15', $2::timestamptz) as m`, [id, now]))[0]!.m);
-        expect(moved, now).toBe(true);
-      });
-    }
-    await db.undo(async () => {
-      await prepare();
-      await run(DUE); // marks it overdue
-      const id = (await db.query<{ id: string }>(`select id from public.deadlines where case_id = $1 and kind = 'advocate_response'`, [world.cases.a1]))[0]!.id;
-      expect(await asServer(async () => (await db.query<{ m: boolean }>(`select public.move_deadline($1, '2026-12-15', $2::timestamptz) as m`, [id, DUE]))[0]!.m)).toBe(false);
     });
   });
 
@@ -575,7 +637,7 @@ describe('who can see and do what', () => {
     const calls = [
       `select public.run_timers('{0.5}'::numeric[], now())`,
       `select public.move_deadline(gen_random_uuid(), '2027-01-01')`,
-      `select public.finish_holiday_recompute('{}'::date[])`,
+      `select public.finish_holiday_recompute('[]'::jsonb)`,
     ];
     for (const caller of [ANON, signedIn(USERS.officer), signedIn(USERS.senior), signedIn(USERS.admin), signedIn(USERS.advocateX)]) {
       for (const sql of calls) expect(await errorOf(db.tryAs(caller, sql)), `${caller.sub ?? caller.role} ${sql}`).toMatch(/^42501 /);
@@ -636,7 +698,7 @@ describe('two connections at once (a real server)', () => {
     try {
       await main.run('begin');
       await become(main, SERVER);
-      await main.query(`select public.finish_holiday_recompute('{}'::date[])`);
+      await main.query(`select public.finish_holiday_recompute('[]'::jsonb)`);
       await main.query(`select public.run_timers('{0.5}'::numeric[], now())`);
       await other.run(`set lock_timeout = '300ms'`);
       expect(await errorOf(other.query(`insert into public.public_holidays (date, name, kind) values ('2027-03-01', 'x', 'fixed')`))).toMatch(/^55P03 /);
@@ -654,7 +716,7 @@ describe('two connections at once (a real server)', () => {
     try {
       const w = await buildWorld(first);
       await first.query(`update public.deadlines set status = 'cancelled' where case_id <> $1 and kind in ('advocate_response', 'fee_note_6d')`, [w.cases.a1]);
-      await first.query(`select public.finish_holiday_recompute((select coalesce(array_agg(date), '{}'::date[]) from public.public_holidays))`);
+      await first.query(`select public.finish_holiday_recompute(${HOLIDAYS_JSON})`);
       const call = (db: TestDb) => db.as<{ r: Counts }>(SERVER, `select public.run_timers('{0.5,0.9}'::numeric[], $1::timestamptz) as r`, [DUE]);
       const results = await Promise.all([call(first), call(second)]);
       const total = (key: string) => results.reduce((sum, rows) => sum + rows[0]!.r[key]!, 0);

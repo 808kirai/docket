@@ -1,7 +1,7 @@
 // The sums behind the timers. Plain functions; the database does the once-only work.
-import { answerDeadline } from '../rules';
+import { answerDeadline, feeNoteDeadline } from '../rules';
 import { NAIROBI_UTC_OFFSET_HOURS } from '../rules/constants';
-import type { OpenAnswerDeadline } from './types';
+import type { Holiday, RecomputeDeadline } from './types';
 
 const HOUR_MS = 3_600_000;
 
@@ -19,10 +19,47 @@ export function reminderInstant(startsOn: string, dueAt: string, fraction: numbe
 }
 
 /**
- * R03: when a holiday is added, the deadline is worked out again and can only move later. This is the new
- * last day: answerDeadline() with the holidays now known, or the stored one if that is not later.
+ * The holiday dates that count against a deadline whose last day is `lastDay` (#47, R03 and R09):
+ * fixed and substitute holidays always count; a gazetted one counts when it was announced on or before `lastDay`.
+ * A gazetted holiday with no announcement date does not count yet (an officer checks it).
  */
-export function laterAnswerDeadline(deadline: OpenAnswerDeadline, holidays: readonly string[]): string {
-  const worked = answerDeadline(deadline.startsOn, deadline.workingDays, holidays);
-  return worked > deadline.lastDay ? worked : deadline.lastDay; // 'YYYY-MM-DD' compares as text
+export function countingDates(holidays: readonly Holiday[], lastDay: string): string[] {
+  return holidays
+    .filter((h) => h.kind !== 'gazetted' || (h.announcedOn !== null && h.announcedOn <= lastDay))
+    .map((h) => h.date);
+}
+
+export interface Recomputed {
+  lastDay: string;            // the last day now: the stored one, or a later one a counting holiday gives
+  officerHolidays: string[];  // undated gazetted holidays that would change the deadline: an officer checks them
+}
+
+/**
+ * R03 and R09: the deadline worked out again with the holidays that count. It can only move later. Holidays
+ * are taken in turn: one that moves the last day can bring another into the count, so this repeats until
+ * nothing moves. For an answer (R03) any counting holiday can move it. For a fee note (R09) only a counting
+ * holiday on the last day moves it.
+ */
+export function recomputeDeadline(deadline: RecomputeDeadline, holidays: readonly Holiday[]): Recomputed {
+  let last = deadline.lastDay; // 'YYYY-MM-DD' compares as text
+  for (;;) {
+    const counting = countingDates(holidays, last);
+    let worked = last;
+    if (deadline.kind === 'advocate_response') {
+      if (deadline.workingDays === null) throw new RangeError('An answer deadline has a working-day period');
+      worked = answerDeadline(deadline.startsOn, deadline.workingDays, counting);
+    } else if (counting.includes(last)) {
+      worked = feeNoteDeadline(deadline.startsOn, counting);
+    }
+    if (worked <= last) break;
+    last = worked;
+  }
+
+  const officerHolidays = holidays
+    .filter((h) => h.kind === 'gazetted' && h.announcedOn === null)
+    .filter((h) => (deadline.kind === 'fee_note_6d'
+      ? h.date === last
+      : deadline.workingDays !== null && answerDeadline(deadline.startsOn, deadline.workingDays, [...countingDates(holidays, last), h.date]) > last))
+    .map((h) => h.date);
+  return { lastDay: last, officerHolidays };
 }

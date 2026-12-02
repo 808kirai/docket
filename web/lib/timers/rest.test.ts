@@ -23,24 +23,31 @@ describe('createRestTimerDb', () => {
   afterEach(() => spies.forEach((spy) => spy.mockClear()));
 
   it('reads the holidays in date order, with the server key as both headers', async () => {
-    const { fn, seen } = fakeFetch([{ json: [{ date: '2026-12-12' }, { date: '2026-12-25' }] }]);
+    const { fn, seen } = fakeFetch([{ json: [
+      { date: '2026-12-12', kind: 'fixed', announced_on: null },
+      { date: '2026-12-25', kind: 'gazetted', announced_on: '2026-11-30' },
+    ] }]);
     const db = createRestTimerDb({ url: URL_BASE, serviceKey: KEY, fetch: fn });
-    expect(await db.holidays()).toEqual(['2026-12-12', '2026-12-25']);
+    expect(await db.holidays()).toEqual([
+      { date: '2026-12-12', kind: 'fixed', announcedOn: null },
+      { date: '2026-12-25', kind: 'gazetted', announcedOn: '2026-11-30' },
+    ]);
     expect(seen[0]).toMatchObject({
-      url: 'https://project.example.test/rest/v1/public_holidays?select=date&order=date.asc', method: 'GET',
+      url: 'https://project.example.test/rest/v1/public_holidays?select=date,kind,announced_on&order=date.asc', method: 'GET',
       headers: { apikey: KEY, Authorization: `Bearer ${KEY}` },
     });
   });
 
-  it('reads only open advocate answers, a page at a time, until a short page', async () => {
-    const row = (i: number) => ({ id: `id-${i}`, starts_on: '2026-12-01', working_days: 10, last_day: '2026-12-15' });
+  it('reads the open or overdue answers and fee notes, a page at a time, until a short page', async () => {
+    const row = (i: number) => ({ id: `id-${i}`, kind: 'advocate_response', status: 'open', starts_on: '2026-12-01', working_days: 10, last_day: '2026-12-15' });
     const { fn, seen } = fakeFetch([{ json: Array.from({ length: 500 }, (_, i) => row(i)) }, { json: [row(500), row(501)] }]);
-    const list = await createRestTimerDb({ url: URL_BASE, serviceKey: KEY, fetch: fn }).openAnswerDeadlines();
+    const list = await createRestTimerDb({ url: URL_BASE, serviceKey: KEY, fetch: fn }).recomputeDeadlines();
     expect(list).toHaveLength(502);
-    expect(list[0]).toEqual({ id: 'id-0', startsOn: '2026-12-01', workingDays: 10, lastDay: '2026-12-15' });
+    expect(list[0]).toEqual({ id: 'id-0', kind: 'advocate_response', status: 'open', startsOn: '2026-12-01', workingDays: 10, lastDay: '2026-12-15' });
+    const select = 'select=id,kind,status,starts_on,working_days,last_day&kind=in.(advocate_response,fee_note_6d)&status=in.(open,overdue)&order=id.asc';
     expect(seen.map((s) => s.url)).toEqual([
-      'https://project.example.test/rest/v1/deadlines?select=id,starts_on,working_days,last_day&kind=eq.advocate_response&status=eq.open&order=id.asc&limit=500&offset=0',
-      'https://project.example.test/rest/v1/deadlines?select=id,starts_on,working_days,last_day&kind=eq.advocate_response&status=eq.open&order=id.asc&limit=500&offset=500',
+      `https://project.example.test/rest/v1/deadlines?${select}&limit=500&offset=0`,
+      `https://project.example.test/rest/v1/deadlines?${select}&limit=500&offset=500`,
     ]);
   });
 
@@ -50,12 +57,12 @@ describe('createRestTimerDb', () => {
     ]);
     const db = createRestTimerDb({ url: URL_BASE, serviceKey: KEY, fetch: fn });
     expect(await db.moveDeadline('abc', '2026-12-16')).toBe(true);
-    await db.finishHolidayRecompute(['2026-12-09']);
+    await db.finishHolidayRecompute([{ date: '2026-12-09', kind: 'gazetted', announcedOn: null }]);
     expect(await db.runTimers([0.5, 0.9], '2026-12-20T00:00:00.000Z'))
       .toEqual({ remindersSent: 1, remindersSkipped: 2, overdue: 3, feeSuggestions: 4, errors: 0 });
     expect(seen.map((s) => [s.method, s.url.split('/rest/v1/')[1], s.body])).toEqual([
-      ['POST', 'rpc/move_deadline', { p_deadline_id: 'abc', p_new_last_day: '2026-12-16', p_now: null }],
-      ['POST', 'rpc/finish_holiday_recompute', { p_holidays: ['2026-12-09'] }],
+      ['POST', 'rpc/move_deadline', { p_deadline_id: 'abc', p_new_last_day: '2026-12-16', p_now: null, p_holiday: null }],
+      ['POST', 'rpc/finish_holiday_recompute', { p_holidays: [{ date: '2026-12-09', kind: 'gazetted', announced_on: null }] }],
       ['POST', 'rpc/run_timers', { p_reminder_fractions: [0.5, 0.9], p_now: '2026-12-20T00:00:00.000Z' }],
     ]);
   });
@@ -63,6 +70,12 @@ describe('createRestTimerDb', () => {
   it('says false when the database did not move the deadline', async () => {
     const { fn } = fakeFetch([{ json: false }]);
     expect(await createRestTimerDb({ url: URL_BASE, serviceKey: KEY, fetch: fn }).moveDeadline('abc', '2026-12-16')).toBe(false);
+  });
+
+  it('sends an officer check as a holiday with no new last day', async () => {
+    const { fn, seen } = fakeFetch([{ json: false }]);
+    await createRestTimerDb({ url: URL_BASE, serviceKey: KEY, fetch: fn }).moveDeadline('abc', null, undefined, '2026-12-09');
+    expect(seen[0]!.body).toEqual({ p_deadline_id: 'abc', p_new_last_day: null, p_now: null, p_holiday: '2026-12-09' });
   });
 
   it('turns the database\'s recompute_needed into its own code, and every other failure into timer_db_failed', async () => {

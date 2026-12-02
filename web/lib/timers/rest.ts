@@ -1,6 +1,6 @@
 // The production TimerDb: Supabase's REST API (PostgREST) over fetch, with the server key. No new dependency.
 // It never logs, and a failure carries only a code: the database's own message may hold a name or a number.
-import { TimerError, type OpenAnswerDeadline, type TimerCounts, type TimerDb } from './types';
+import { TimerError, type Holiday, type RecomputeDeadline, type TimerCounts, type TimerDb } from './types';
 
 interface Options {
   url: string;          // NEXT_PUBLIC_SUPABASE_URL
@@ -35,28 +35,40 @@ export function createRestTimerDb({ url, serviceKey, fetch: fetchFn = fetch }: O
 
   return {
     async holidays() {
-      const rows = await call('public_holidays?select=date&order=date.asc', { method: 'GET' }) as { date: string }[];
-      return rows.map((row) => row.date);
+      const rows = await call('public_holidays?select=date,kind,announced_on&order=date.asc', { method: 'GET' }) as
+        { date: string; kind: Holiday['kind']; announced_on: string | null }[];
+      return rows.map((row) => ({ date: row.date, kind: row.kind, announcedOn: row.announced_on ?? null }));
     },
 
-    async openAnswerDeadlines() {
-      const all: OpenAnswerDeadline[] = [];
+    async recomputeDeadlines() {
+      const all: RecomputeDeadline[] = [];
       for (let offset = 0; ; offset += PAGE) {
         const rows = await call(
-          'deadlines?select=id,starts_on,working_days,last_day&kind=eq.advocate_response&status=eq.open'
+          'deadlines?select=id,kind,status,starts_on,working_days,last_day'
+            + '&kind=in.(advocate_response,fee_note_6d)&status=in.(open,overdue)'
             + `&order=id.asc&limit=${PAGE}&offset=${offset}`,
-          { method: 'GET' }) as { id: string; starts_on: string; working_days: number; last_day: string }[];
-        all.push(...rows.map((row) => ({ id: row.id, startsOn: row.starts_on, workingDays: row.working_days, lastDay: row.last_day })));
+          { method: 'GET' }) as {
+            id: string; kind: RecomputeDeadline['kind']; status: RecomputeDeadline['status'];
+            starts_on: string; working_days: number | null; last_day: string;
+          }[];
+        all.push(...rows.map((row) => ({
+          id: row.id, kind: row.kind, status: row.status, startsOn: row.starts_on,
+          workingDays: row.working_days, lastDay: row.last_day,
+        })));
         if (rows.length < PAGE) return all;
       }
     },
 
-    async moveDeadline(id, newLastDay, nowIso) {
-      return await rpc('move_deadline', { p_deadline_id: id, p_new_last_day: newLastDay, p_now: nowIso ?? null }) === true;
+    async moveDeadline(id, newLastDay, nowIso, holiday) {
+      return await rpc('move_deadline', {
+        p_deadline_id: id, p_new_last_day: newLastDay, p_now: nowIso ?? null, p_holiday: holiday ?? null,
+      }) === true;
     },
 
     async finishHolidayRecompute(holidays) {
-      await rpc('finish_holiday_recompute', { p_holidays: [...holidays] });
+      await rpc('finish_holiday_recompute', {
+        p_holidays: holidays.map((h) => ({ date: h.date, kind: h.kind, announced_on: h.announcedOn })),
+      });
     },
 
     async runTimers(fractions, nowIso) {

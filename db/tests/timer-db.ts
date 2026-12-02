@@ -1,6 +1,6 @@
 // A TimerDb (web/lib/timers) that talks to the test database as the server key, inside the test's own
 // transaction. Production uses PostgREST (web/lib/timers/rest.ts); this runs the same job against the same functions.
-import { TimerError, type OpenAnswerDeadline, type TimerCounts, type TimerDb } from '../../web/lib/timers';
+import { TimerError, type Holiday, type RecomputeDeadline, type TimerCounts, type TimerDb } from '../../web/lib/timers';
 import { become, SERVER, type TestDb } from './harness';
 
 interface Hooks {
@@ -27,25 +27,31 @@ export function sqlTimerDb(db: TestDb, hooks: Hooks = {}): TimerDb {
       throw error;
     }
   }
-  const dates = (list: readonly string[]) => `{${list.join(',')}}`;
 
   return {
     holidays: () => asServer(async () =>
-      (await db.query<{ date: string }>('select date::text as date from public.public_holidays order by date')).map((r) => r.date)),
+      (await db.query<{ date: string; kind: Holiday['kind']; announced_on: string | null }>(
+        'select date::text as date, kind::text as kind, announced_on::text as announced_on from public.public_holidays order by date'))
+        .map((r): Holiday => ({ date: r.date, kind: r.kind, announcedOn: r.announced_on }))),
 
-    openAnswerDeadlines: () => asServer(async () =>
-      (await db.query<{ id: string; starts_on: string; working_days: number; last_day: string }>(
-        `select id, starts_on::text, working_days, last_day::text from public.deadlines
-         where kind = 'advocate_response' and status = 'open' order by id`))
-        .map((r): OpenAnswerDeadline => ({ id: r.id, startsOn: r.starts_on, workingDays: r.working_days, lastDay: r.last_day }))),
+    recomputeDeadlines: () => asServer(async () =>
+      (await db.query<{ id: string; kind: RecomputeDeadline['kind']; status: RecomputeDeadline['status']; starts_on: string; working_days: number | null; last_day: string }>(
+        `select id, kind::text as kind, status::text as status, starts_on::text, working_days, last_day::text from public.deadlines
+         where kind in ('advocate_response', 'fee_note_6d') and status in ('open', 'overdue') order by id`))
+        .map((r): RecomputeDeadline => ({
+          id: r.id, kind: r.kind, status: r.status, startsOn: r.starts_on, workingDays: r.working_days, lastDay: r.last_day,
+        }))),
 
-    moveDeadline: (id, newLastDay, nowIso) => asServer(async () => {
+    moveDeadline: (id, newLastDay, nowIso, holiday) => asServer(async () => {
       if (hooks.failMove) throw new TimerError('timer_db_failed');
-      return (await db.query<{ moved: boolean }>('select public.move_deadline($1, $2::date, $3::timestamptz) as moved', [id, newLastDay, nowIso ?? null]))[0]!.moved;
+      return (await db.query<{ moved: boolean }>(
+        'select public.move_deadline($1, $2::date, $3::timestamptz, $4::date) as moved', [id, newLastDay, nowIso ?? null, holiday ?? null]))[0]!.moved;
     }),
 
     finishHolidayRecompute: (holidays) => asServer(async () => {
-      await db.query('select public.finish_holiday_recompute($1::date[])', [dates(holidays)]);
+      await db.query('select public.finish_holiday_recompute($1::jsonb)', [JSON.stringify(holidays.map((h) => ({
+        date: h.date, kind: h.kind, announced_on: h.announcedOn,
+      })))]);
     }),
 
     runTimers: async (fractions, nowIso) => {

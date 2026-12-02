@@ -2,9 +2,8 @@ import { createCronHandler } from '../../../../lib/timers/cron-handler';
 import { createRestTimerDb } from '../../../../lib/timers/rest';
 import { TimerError } from '../../../../lib/timers/types';
 
-// Called by the scheduler (Supabase cron), never by a browser. It reads the clock and the database every time.
-export const dynamic = 'force-dynamic';
-
+// Called by the scheduler (Supabase cron), never by a browser. It reads the clock and the database every time:
+// it reads the request (its Authorization header), so the route is dynamic without `export const dynamic`.
 export async function POST(request: Request): Promise<Response> {
   return createCronHandler({
     secret: process.env.CRON_SECRET,

@@ -11,8 +11,9 @@
 --   holiday set that exists now (R03: a new holiday can only move an open answer deadline later).
 -- * public.run_timers(): the whole scan in one transaction. It takes its reminder fractions as an
 --   argument, so no product timing is written in SQL (they live in web/lib/config/app-settings.ts).
--- * public.move_deadline(): moves an open answer deadline later, never earlier. The working-day sum itself
---   is answerDeadline() in web/lib/rules, called by web/lib/timers: there is no second copy of it here.
+-- * public.move_deadline(): moves an open or overdue deadline later, never earlier, and tells the people
+--   concerned. Which holidays count is decided in web/lib/timers with the rules engine (R03, R09): there is
+--   no second copy of the day sums here.
 -- * Status moves go through public.transition_case(). The timer can only make a case overdue (the only
 --   move the system may make here); overdue -> escalated -> ledger_review stay the officer's.
 
@@ -20,7 +21,7 @@
 alter table public.deadlines add constraint deadlines_id_case_id_key unique (id, case_id);
 
 create type public.timer_event_kind as enum (
-  'reminder', 'overdue', 'suggest_investigate', 'suggest_assess_fee', 'deadline_moved'
+  'reminder', 'overdue', 'suggest_investigate', 'suggest_assess_fee', 'deadline_moved', 'holiday_check'
 );
 
 create table public.timer_events (
@@ -95,60 +96,95 @@ end $$;
 
 -- ---------- holidays ----------
 
--- A fingerprint of the holidays that exist now. Both sides compute it here, so nothing else has to agree with it.
+-- A holiday's announcement date (R03, R09: a holiday counts from the date it is announced, not the date it
+-- is entered). Nullable: a gazetted holiday with no date goes to an officer, and nothing moves for it. Only an
+-- admin sets it, by hand; no timer writes it.
+alter table public.public_holidays add column announced_on date;
+grant insert (announced_on), update (announced_on) on public.public_holidays to authenticated;
+
+-- A fingerprint of the holidays that exist now: date, announcement date and kind of each. Both sides compute
+-- it the same way (finish_holiday_recompute), so a change to any of the three shows up as recompute_needed.
 create function app.holiday_hash() returns text
 language sql stable security definer set search_path = '' as $$
-  select md5(coalesce(string_agg(date::text, ',' order by date), '')) from public.public_holidays
+  select md5(coalesce(string_agg(x, ',' order by x), ''))
+  from (select date::text || ':' || coalesce(announced_on::text, '') || ':' || kind::text as x
+        from public.public_holidays) as s
 $$;
 
--- The recompute calls this once it has worked out every open answer deadline against `p_holidays`.
--- run_timers refuses to run unless the holidays that exist now are the ones recorded here, so a
--- deadline is never marked overdue on holidays that were not yet counted (a holiday added meanwhile, or
--- a recompute that failed half way).
-create function public.finish_holiday_recompute(p_holidays date[]) returns void
+-- The recompute calls this once it has worked out every open or overdue deadline against the holidays it read,
+-- `p_holidays`: a JSON array of {date, announced_on, kind}. run_timers refuses to run unless the holidays that
+-- exist now are the ones recorded here, so a deadline is never marked overdue on holidays that were not yet
+-- counted (a holiday added or announced meanwhile, or a recompute that failed half way).
+create function public.finish_holiday_recompute(p_holidays jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_hash text := md5(coalesce((select string_agg(d::text, ',' order by d)
-                               from (select distinct d from unnest(p_holidays) as d where d is not null) as s), ''));
+  v_hash text;
 begin
+  select md5(coalesce(string_agg(x, ',' order by x), '')) into v_hash
+  from (select (h->>'date') || ':' || coalesce(h->>'announced_on', '') || ':' || (h->>'kind') as x
+        from jsonb_array_elements(coalesce(p_holidays, '[]'::jsonb)) as h
+        where h->>'date' is not null) as s;
   update public.timer_state set holiday_set_hash = v_hash, recomputed_at = now()
     where holiday_set_hash is distinct from v_hash;
 end $$;
 
--- When a deadline can no longer be moved by a new holiday. R03: a holiday added once the case is already
--- overdue changes nothing. The rules do not say whether "overdue" means the deadline's status or the clock
--- (R09 defines overdue as now >= expiry), so this is the one place that decides, and it is open for the
--- project owner to confirm. Today: only the status. An open deadline whose time has just passed, and that no
--- run has marked yet, still moves, so a holiday that lands just before a run cannot let that run mark the
--- case overdue early. To count the clock as well, make this `d.status <> 'open' or p_now >= d.due_at` in a
--- new migration, and change the test marked "boundary" in db/tests/timers.test.ts.
-create function app.deadline_is_frozen(d public.deadlines, p_now timestamptz) returns boolean
-language sql immutable set search_path = '' as $$
-  select d.status <> 'open'
-$$;
-
--- R03: when a holiday is added after a notice is served, the deadline is worked out again and can only
--- move later; the advocate is told the new date. Returns true when it moved.
-create function public.move_deadline(p_deadline_id uuid, p_new_last_day date, p_now timestamptz default null)
+-- R03 and R09: a holiday moves a deadline only when it counts (web/lib/timers works that out with the rules
+-- engine: answerDeadline for R03, feeNoteDeadline for R09). This function does what only the database can:
+-- it moves the deadline, and tells the people concerned, once for each event.
+--
+--   move_deadline(id, new_last_day)           the recompute found a later last day
+--   move_deadline(id, null, now, holiday)     an undated gazetted holiday that would change the deadline: an
+--                                             officer is told, and nothing moves
+--
+-- A deadline moves while it is open or overdue (R03: an overdue deadline's last day is corrected and its status
+-- stays overdue). An answer deadline moves only while its case is awaiting_advocate or overdue. Once the case has
+-- moved on (escalated and later) nothing moves: only the officer is told (the gap is in the PR). A fee-note
+-- deadline (R09) is not tied to the answer stage of the case; WP12 decides its case states.
+-- Returns true when it moved the deadline.
+create function public.move_deadline(p_deadline_id uuid, p_new_last_day date, p_now timestamptz default null,
+                                     p_holiday date default null)
 returns boolean
 language plpgsql security definer set search_path = '' as $$
 declare
   v_now timestamptz := coalesce(p_now, app.clock_now());
   d public.deadlines;
-  v_event uuid;
+  v_case_status public.case_status;
+  v_officer uuid;
   v_advocate_user uuid;
+  v_event uuid;
+  v_move boolean;
 begin
-  if p_new_last_day is null then
+  if p_new_last_day is null and p_holiday is null then
     raise exception 'deadline_day_required' using errcode = '22023';
   end if;
   select * into d from public.deadlines where id = p_deadline_id for update;
-  if not found or d.kind <> 'advocate_response' or app.deadline_is_frozen(d, v_now) then
+  if not found or d.kind not in ('advocate_response', 'fee_note_6d') or d.status not in ('open', 'overdue') then
     return false;
   end if;
-  if p_new_last_day < d.last_day then
-    raise exception 'deadline_only_moves_later' using errcode = '22023';
+  select status, assigned_officer_id into v_case_status, v_officer from public.cases where id = d.case_id;
+
+  if p_new_last_day is null then
+    v_move := false;
+  else
+    if p_new_last_day < d.last_day then
+      raise exception 'deadline_only_moves_later' using errcode = '22023';
+    end if;
+    if p_new_last_day = d.last_day then
+      return false;
+    end if;
+    v_move := d.kind = 'fee_note_6d' or v_case_status in ('awaiting_advocate', 'overdue');
   end if;
-  if p_new_last_day = d.last_day then
+
+  if not v_move then
+    insert into public.timer_events (case_id, deadline_id, kind, key, fired_at)
+      values (d.case_id, d.id, 'holiday_check',
+              case when p_holiday is not null then 'holiday:' || p_holiday::text else 'day:' || p_new_last_day::text end,
+              v_now)
+      on conflict do nothing returning id into v_event;
+    if v_event is not null and v_officer is not null then
+      insert into public.notifications (case_id, recipient_id, channel, template, timer_event_id)
+        values (d.case_id, v_officer, 'web', 'holiday_check', v_event);
+    end if;
     return false;
   end if;
 
@@ -164,6 +200,10 @@ begin
       from public.cases c join public.advocates a on a.id = c.advocate_id where c.id = d.case_id;
     insert into public.notifications (case_id, recipient_id, channel, template, timer_event_id)
       values (d.case_id, v_advocate_user, 'sms', 'deadline_moved', v_event);
+    if (d.kind = 'fee_note_6d' or d.status = 'overdue') and v_officer is not null then
+      insert into public.notifications (case_id, recipient_id, channel, template, timer_event_id)
+        values (d.case_id, v_officer, 'web', 'deadline_moved_officer', v_event);
+    end if;
   end if;
   return true;
 end $$;
@@ -339,6 +379,6 @@ create trigger record_audit after insert or update or delete on public.timer_sta
   for each row execute function app.record_audit();
 
 grant execute on function public.run_timers(numeric[], timestamptz) to service_role;
-grant execute on function public.move_deadline(uuid, date, timestamptz) to service_role;
-grant execute on function public.finish_holiday_recompute(date[]) to service_role;
+grant execute on function public.move_deadline(uuid, date, timestamptz, date) to service_role;
+grant execute on function public.finish_holiday_recompute(jsonb) to service_role;
 grant execute on function public.skip_demo_clock(integer) to authenticated;
