@@ -4,8 +4,8 @@ import { loadRespondPage, type RespondPage as Page } from "@/lib/advocate-link/p
 import { linkServices } from "@/lib/advocate-link/server";
 import { t } from "@/lib/i18n";
 
-// The link is the only key. Never cached, never indexed, and the referrer is not sent to other sites.
-export const dynamic = "force-dynamic";
+// The link is the only key. The page reads its params at request time, so it is never prerendered;
+// its headers (next.config.ts) keep it out of caches, search engines and referrers.
 
 export const metadata: Metadata = {
   title: t("sw", "respond.title"),
