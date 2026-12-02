@@ -19,4 +19,6 @@ export const APP_SETTINGS = {
   llmMaxTemperature: 0.3,
   /** The demo clock exists only when DEMO_MODE=true. */
   demoClockRequiresDemoMode: true,
+  /** A document is read as a type only at or above this confidence; below it the person is asked. */
+  documentTypeMinConfidence: 0.7,
 } as const;
