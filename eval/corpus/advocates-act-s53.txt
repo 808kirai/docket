@@ -1,0 +1,50 @@
+Source: Advocates Act (Cap. 16), Kenya Law, https://kenyalaw.org/akn/ke/act/1989/18/eng@2024-04-26
+Version: as at 26 April 2024. Retrieved: 2 December 2026. Transcribed from screenshots of that page; check against the page before relying on it.
+
+Part X – COMPLAINTS COMMISSION
+
+53. Establishment of Complaints Commission
+
+(1) There is hereby established a Complaints Commission (in this Part referred to as "the Commission") which shall consist of such commissioner or commissioners as shall be appointed by the President for the purpose of enquiring into complaints against any advocate, firm of advocates, or any member or employees thereof.
+
+(2) If a single commissioner is appointed under subsection (1) he shall be a person who is qualified to be appointed as a Judge of the High Court under Chapter Ten of the Constitution, and if more than one commissioner is appointed then one commissioner shall be so qualified.
+
+(3) The Commission may require any person, whom it considers necessary for the purpose of carrying out its duties under this section, to assist it in so doing.
+
+(3A) Any person who, without lawful excuse, fails or refuses to assist the Commission when required to do so under subsection (3) shall be guilty of an offence.
+
+(4) It shall be the duty of the Commission to receive and consider a complaint made by any person, regarding the conduct of any advocate, firm of advocates, or any member or employee thereof; and—
+
+(a) if it appears to the Commission that there is no substance in the complaint it shall reject the same forthwith; or
+
+(b) if it appears to the Commission whether before or after investigation that there is substance in the complaint but that the matter complained of constitutes or appears to constitute a disciplinary offence it shall forthwith refer the matter to the Disciplinary Committee for appropriate action by it under Part XI; or
+
+(c) if it appears to the Commission that there is substance in the complaint but that it does not constitute a disciplinary offence it shall forthwith notify the person or firm against whom the complaint has been made of the particulars of the complaint and call upon such person or firm to answer the complaint within such reasonable period as shall be specified by the Commission in such notification; or
+
+(d) upon the expiration of the period specified under paragraph (c), the Commission shall proceed to investigate the matter for which purpose it shall have power to summon witnesses, to require the production of such documents as it may deem necessary, to examine witnesses on oath and generally take all such steps as it may consider proper and necessary for the purpose of its inquiry and shall, after hearing any submissions made to it by or on behalf of the complainant and the person or firm against whom the complaint has been made, make such an order or award in accordance with this section as it shall in the circumstances of the case consider just and proper; or
+
+(e) if it appears to the Commission that there is substance in a complaint but that the circumstances of the case do not disclose a disciplinary offence with which the Disciplinary Committee can properly deal and that the Commission itself should not deal with the matter but that the proper remedy for the complainant is to refer the matter to the courts for appropriate redress the Commission shall forthwith so advise the complainant.
+
+(5) In all cases which do not appear to the Commission to be of serious or aggravated nature, the Commission shall endeavour to promote reconciliation and encourage and facilitate an amicable settlement between the parties to the complaint.
+
+(6) If the Commission considers that the complainant has suffered loss or damage by reason of the advocate's conduct, the Commission may, by order, award such complainant compensation or reimbursement not exceeding one hundred thousand shillings.
+
+(6A) An order made under subsection (6) shall be registered with the Court and shall thereupon be enforceable in the same manner as an order of the Court to the like effect.
+
+(6B) Where the matter before the Commission relates to surrender of funds or property by an advocate to a client, the Commission may order the surrender of all refunds or property which the advocate does not dispute:
+
+Provided that this subsection shall not apply where the complainant has filed a civil suit against the advocate in respect of the same funds or property.
+
+(6C) An advocate against whom an order is made under this section and who has not appealed against such order under section 62 may apply to the Disciplinary Committee for a review of the Order.
+
+(6D) The Commission may, in hearing a complaint against an advocate, order such advocate to produce to the Commission a detailed fee note for purposes of taxation of the bill of costs:
+
+Provided that where the advocate fails to produce such fee note within 14 days from the date of such order, the Commission may assess the advocate's fee in such sum as it deems fit.
+
+(6E) The Commission may investigate the accounts of an advocate against whom a complaint has been made and for that purpose may order such advocate to produce all relevant books and documents to the Commission or to an accountant engaged before the Commission in that behalf.
+
+(7) The Commission may issue a warrant for the levy of the amount of any sum ordered to be paid by virtue of this section on the immovable and movable property of the person or firm by whom the compensation is ordered to be paid by distress and sale under warrant, and such warrant shall be enforced as if it was a warrant issued by the Court.
+
+(8) Any party aggrieved by a decision or order of the Commission under this section may appeal to the High Court and the determination of any such appeal shall be final.
+
+(9) The Commission shall publish a quarterly report as to the complaints dealt with by it in that quarter and the report shall be made in such manner and be in such form as shall be prescribed by rules made under subsection (3) of section 54.

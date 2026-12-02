@@ -61,5 +61,21 @@
   "verification.certificate.current": "Kinatumika",
   "verification.certificate.notCurrent": "Hakitumiki",
   "verification.certificate.notChecked": "Bado hakijakaguliwa",
-  "verification.choose.notOnRoll": "Nimeangalia Orodha rasmi: mtu huyu hayumo"
+  "verification.choose.notOnRoll": "Nimeangalia Orodha rasmi: mtu huyu hayumo",
+  "mandate.heading": "Njia inayopendekezwa",
+  "mandate.label.suggestion": "Pendekezo",
+  "mandate.label.officerDecides": "Tume ndiyo inayoamua. Hili ni pendekezo tu.",
+  "mandate.label.citations": "Maandishi yanayotegemewa",
+  "mandate.label.reasons": "Sababu",
+  "mandate.label.missingFacts": "Ukweli bado unaokosekana",
+  "mandate.label.confidence": "Kiwango cha uhakika",
+  "mandate.confidence.low": "Chini",
+  "mandate.confidence.medium": "Wastani",
+  "mandate.confidence.high": "Juu",
+  "mandate.flag.R14_OUT_OF_SCOPE_RESPONDENT": "Mlalamikiwa ni jaji, hakimu, mfanyakazi wa mahakama au Wakili wa Serikali. Tume haishughulikii malalamiko haya.",
+  "mandate.flag.R15_NOT_ON_ROLL": "Mtu huyu hayumo kwenye Orodha ya Mawakili. Angalia kama malalamiko haya yako ndani ya mamlaka. Polisi au Chama cha Mawakili wa Kenya huenda ndio chombo sahihi.",
+  "mandate.flag.R20_FORGERY_OR_FRAUD": "Kama madai haya ni ya Tume au ya Idara ya Upelelezi wa Jinai ni jambo linalojadiliwa hadharani. Afisa ndiye anayeamua.",
+  "mandate.bothOptions": "Hakuna njia inayopendekezwa kwa malalamiko haya. Chagua moja kati ya chaguo mbili na utoe sababu.",
+  "mandate.discarded": "Pendekezo la modeli haliwezi kuthibitishwa dhidi ya maandishi ya chanzo, kwa hivyo hakuna pendekezo linaloonyeshwa. Afisa ndiye anayeamua.",
+  "mandate.needsHuman": "Hakuna pendekezo kwa sasa. Afisa ndiye anayeamua."
 }
