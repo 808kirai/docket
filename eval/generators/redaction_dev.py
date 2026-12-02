@@ -4,33 +4,39 @@ Run it from the repo root (Python only, no extra packages):
     python eval/generators/redaction_dev.py
 It writes eval/data/redaction-dev.jsonl. The same seed always gives the same file.
 
-Same style, mix and label rules as eval/data/redaction.jsonl (#42): 34 English, 33 Kiswahili and 33
-Sheng texts; 20 with no PII; the rest with 1 to 3 planted items. Every item is labelled split "dev".
-The texts are drafted by a model from templates and checked by a script (no text or name from #42,
-no near-copies). The spans are the exact places the script wrote each item, so they are right for
-the text, but no person has checked the texts or the labels: reviewed_by is null on every row.
-Names are invented. Phone numbers, ID numbers, KRA PINs and accounts are made up.
+Same style, mix and label rules as eval/data/redaction.jsonl (#42): 34 English, 33 Kiswahili and
+33 Sheng texts; 20 with no PII (some with numbers that are amounts, dates or references, which must
+stay); the rest with 1 to 4 planted items. The difficulty is close to #42's: names written as initials,
+as a first name alone, in capitals, in lowercase and at the start of a text; phones and IDs with
+spaces, brackets, a missing leading zero or an unusual length; some items with no label word before them.
+Every item is labelled split "dev".
+
+The texts are drafted by the model from templates and the spans are the exact places the script wrote
+each item. No person has checked the texts or the labels: reviewed_by is null on every row. Names and
+values are invented, and the file shares no text, name or value with redaction.jsonl (checked by a
+script when this was written).
 """
 
 import json
 import random
 from pathlib import Path
 
-SEED = 20261202
+SEED = 20261203
 OUT = Path(__file__).resolve().parents[1] / "data" / "redaction-dev.jsonl"
 
 FIRST = [
-    "Mwanaisha", "Kiprono", "Nduta", "Oyugi", "Rehema", "Sabuni", "Tabitha", "Ukiru", "Vincent",
-    "Wekesa", "Yusuf", "Zawadi", "Aziz", "Bahati", "Cherono", "Dedan", "Esther", "Fumo", "Gitau",
+    "Mwanaisha", "Kimaiyo", "Nduta", "Oyugi", "Rehema", "Sabuni", "Tabitha", "Ukiru", "Vusumzi",
+    "Wekesa", "Yusuf", "Zawadi", "Aziz", "Bahati", "Cherono", "Dedan", "Eunice", "Fumo", "Gitau",
     "Hawa", "Ibrahim", "Jebet", "Kaluki", "Lenana", "Mumbi", "Nyokabi", "Omari", "Pamela", "Quincy",
     "Rono", "Salome", "Tumaini", "Upendo", "Vuai", "Wangari", "Yvonne", "Zablon",
 ]
 LAST = [
-    "Mbugua", "Chumo", "Atieno", "Lusweti", "Mutinda", "Chebet", "Obwocha", "Nyaga", "Kabiru",
-    "Sewe", "Jumaa", "Mwadime", "Otieno", "Lemaiyan", "Ruto-Mwangi", "Kanini", "Muriuki", "Shiundu",
-    "Abdalla", "Nduku", "Ngetich", "Oloo", "Mbaruku", "Kilonzo", "Tirop", "Ngunjiri", "Okiya",
+    "Mwaniki", "Chumo", "Atieno", "Lusweti", "Mutinda", "Chebet", "Obwocha", "Nyamu", "Kabiru",
+    "Sewa", "Jumaa", "Mwadime", "Otieno", "Lenkoyan", "Ruto-Ndirangu", "Kanini", "Muriuki", "Shiundu",
+    "Mohamud", "Nduku", "Ngetich", "Kiprono", "Mbaruku", "Kilonzo", "Tirop", "Ngunjiri", "Okiya",
+    "Wanjala", "Kiruri", "Ayieko", "Gachuhi", "Simiyu", "Kemunto", "Mureithi", "Sakwa",
 ]
-
+NICKNAMES = ["kipkoech", "waniru", "oshy", "dedz", "lulu", "samo", "mzee", "ruthie", "tau", "bwana"]
 
 _USED_NAMES: set = set()
 
@@ -44,25 +50,55 @@ def person(rng: random.Random) -> str:
             return name
 
 
+def name_form(rng: random.Random, full: str) -> str:
+    """How a name is written in the text: full, lowercase, initials, first name only, or capitals."""
+    first, last = full.split(" ", 1)
+    roll = rng.random()
+    if roll < 0.35:
+        return full
+    if roll < 0.50:
+        return full.lower()
+    if roll < 0.65:
+        if rng.random() < 0.5:
+            return f"{first[0]}. {last}"
+        return f"{first[0].lower()} {last.lower()}"
+    if roll < 0.80:
+        return first.lower()
+    if roll < 0.90:
+        return full.upper()
+    return f"{first.lower()} {last}"
+
+
 def phone(rng: random.Random) -> str:
     digits = "".join(str(rng.randint(0, 9)) for _ in range(8))
-    style = rng.choice(["local", "spaced", "intl", "intl_spaced"])
+    style = rng.choice(["local", "spaced", "intl", "intl_spaced", "bracketed", "short_spaced"])
     if style == "local":
         return f"07{digits}"
     if style == "spaced":
         return f"07{digits[:2]} {digits[2:5]} {digits[5:]}"
     if style == "intl":
         return f"+2547{digits}"
-    return f"+254 7{digits[:1]} {digits[1:4]} {digits[4:]}"
+    if style == "intl_spaced":
+        return f"+254 7{digits[:1]} {digits[1:4]} {digits[4:]}"
+    if style == "bracketed":
+        return f"(07{digits[:2]}) {digits[2:5]} {digits[5:]}"
+    return f"07 {digits[:2]} {digits[2:5]}"
 
 
 def id_number(rng: random.Random) -> str:
-    return "".join(str(rng.randint(1 if i == 0 else 0, 9)) for i in range(8))
+    digits = "".join(str(rng.randint(1 if i == 0 else 0, 9)) for i in range(8))
+    style = rng.choice(["plain", "plain", "spaced", "seven"])
+    if style == "spaced":
+        return f"{digits[:3]} {digits[3:]}"
+    if style == "seven":
+        return digits[1:]
+    return digits
 
 
 def kra_pin(rng: random.Random) -> str:
     digits = "".join(str(rng.randint(0, 9)) for _ in range(9))
-    return f"A{digits}{rng.choice('ZXKLMQ')}"
+    pin = f"A{digits}{rng.choice('ZXKLMQ')}"
+    return pin.lower() if rng.random() < 0.25 else pin
 
 
 def account(rng: random.Random) -> str:
@@ -75,91 +111,102 @@ def email(rng: random.Random, name: str) -> str:
     return f"{local}{rng.randint(10, 99)}@{domain}"
 
 
-MAKERS = {
-    "phone": lambda rng, _: phone(rng),
-    "id_number": lambda rng, _: id_number(rng),
-    "kra_pin": lambda rng, _: kra_pin(rng),
-    "account": lambda rng, _: account(rng),
-    "email": lambda rng, name: email(rng, name),
-}
+def decoy(rng: random.Random) -> str:
+    """A number that is not personal: an amount, a date or a reference. Never labelled."""
+    return rng.choice([
+        f"ksh {rng.randint(10, 9999) * 1000}",
+        f"ksh {rng.randint(20, 900)},000",
+        f"{rng.randint(1, 28)} {rng.choice(['march', 'october', 'december'])} {rng.choice([2023, 2024, 2025])}",
+        f"ref {rng.randint(100000, 999999)}",
+        f"{rng.randint(2, 9)} receipts",
+    ])
 
-# {p} person, {ph} phone, {id} id number, {kra} KRA PIN, {acc} account, {e} email
+
+# {p} person (the form is chosen by the script), {nick} a first name alone, {ph} phone,
+# {id} id number, {kra} KRA PIN, {acc} account, {e} email, {dec} a number that is not personal.
 TEMPLATES = {
     "en": [
-        "my advocate {p} kept {acc} as the account for my fees and will not explain it, call me on {ph}",
-        "I am {p}, national id {id}. Please send the file to {e} because the firm did not reply",
-        "the receipts for the sale of the shamba are with {p}; the KRA pin on the agreement is {kra}",
-        "pay the money back to account {acc} or ring {ph}, the advocate {p} knows the number",
+        "{p} kept {acc} as the account for my fees, call {ph} when you read this",
+        "i am {p} id {id} please send the file to {e} the firm has not replied in {dec}",
+        "the receipts for the shamba are with {nick}, the kra pin on the agreement is {kra}",
+        "pay the money back to {acc} or ring {ph} {p} knows the number",
         "{p} took the deposit in march and has not written since, my email is {e}",
-        "the cheque from the land deal bounced and {p} blames the bank; reach me through {ph}",
-        "my kra pin {kra} and id {id} are on the form, the advocate is {p} from Nyeri",
-        "please ask {p} to explain the {acc} transfer, the complainant can be reached at {e}",
-        "wakili {p} told me the matter is closed but he still holds {id}s copy, phone {ph}",
-        "the firm of {p} and partners asked for more money and never gave a receipt",
-        "I paid into {acc} on the 3rd of may. {p} signed the acknowledgement, contact {ph}",
-        "send the statement to {e}; {p} is the person who collected the money in person",
+        "it is {nick} who holds the papers, reach me through {ph}, not the office",
+        "my kra pin {kra} and id {id} are on the form, the advocate is {p} from nyeri",
+        "please ask {p} about the {acc} transfer of {dec}, the complainant is at {e}",
+        "{p} told me the matter is closed but still holds the copy with id {id}, phone {ph}",
+        "the firm of {p} and partners asked for {dec} and never gave a receipt",
+        "{nick} signed the acknowledgement; i paid into {acc} on the third, contact {ph}",
+        "send the statement to {e} {p} is the one who collected the money in person",
+        "{p} {ph} was the number i used the first time, the rest is in my file",
+        "tell {p} the {dec} is still not back in my account {acc}, he can ring {ph}",
     ],
     "sw": [
         "wakili wangu {p} alichukua pesa zangu za shamba na hajanilipa, nipigie {ph}",
-        "mimi ni {p}, kitambulisho namba {id}. Tafadhali tuma taarifa kwa {e}",
-        "nimelipa kwenye akaunti {acc} lakini {p} anasema hakupokea pesa hizo",
-        "namba yangu ya KRA ni {kra} na simu yangu ni {ph}, nisaidieni kesi hii",
-        "{p} hajajibu barua yangu tangu mwezi wa tatu. Anwani yake ya barua pepe ni {e}",
-        "pesa ya kiwanja ilikuwa kwa {p}; tafadhali wasiliana nami kwa {ph}",
+        "mimi ni {p}, kitambulisho namba {id}. tafadhali tuma taarifa kwa {e}",
+        "nimelipa kwenye akaunti {acc} lakini {nick} anasema hakupokea pesa hizo, {dec}",
+        "namba yangu ya kra ni {kra} na simu yangu ni {ph}, nisaidieni kesi hii",
+        "{p} hajajibu barua yangu tangu mwezi wa tatu. anwani yake ni {e}",
+        "pesa ya kiwanja ilikuwa kwa {nick}; tafadhali wasiliana nami kwa {ph}",
         "kitambulisho changu ni {id} na jina langu ni {p}, nimeandika kila kitu",
-        "mteja wa {p} amelipa shilingi laki nane lakini hakuna risiti, akaunti {acc}",
-        "hati ya mauzo iko kwa {p}, pin yangu ya KRA {kra}, mawasiliano {e}",
+        "mteja wa {p} amelipa {dec} lakini hakuna risiti, akaunti {acc}",
+        "hati ya mauzo iko kwa {p}, pin yangu ya kra {kra}, mawasiliano {e}",
         "tuliahidiwa kwamba {p} atarudisha pesa wiki iliyopita, bado sijapata chochote",
         "wakili {p} hakuniambia kuhusu ada, unaweza kumuuliza kupitia {ph}",
         "nitumie majibu kwa {e} au piga {ph}, {p} ndiye aliyepokea malipo",
+        "{ph} ni namba ya {nick}, {id} ndiyo kitambulisho chake, nimeambiwa na mjomba",
+        "{p} alisema {dec} itarudi wiki hii, sasa ni wiki ya tatu, akaunti {acc}",
     ],
     "sheng": [
         "bro {p} alinidin pesa za plot, reach me on {ph} sasa hivi",
         "mimi ni {p} ID {id}, nataka refund yangu iende kwa {acc}",
         "wakili {p} ni fala, mail yake ni {e} lakini hajibu kabisa",
-        "nimemsend {p} hela kwa {acc} lakini hakuna receipt, KRA yangu ni {kra}",
+        "nimemsend {nick} hela kwa {acc} lakini hakuna receipt, kra yangu ni {kra}",
         "niko na proof, nicheki {ph} ama {e}, {p} anajua kila kitu",
-        "dem {p} eti yuko busy, namba yake ni {ph} tupigie hiyo",
-        "hii case ni ya {p} ID {id}, msee wa kesi anaitwa hivyo na yuko Nairobi",
-        "{p} alisema tuma pesa kwa {acc} then kila kitu ita-sort, sasa imeenda",
-        "sistaa {p} anapiga simu {ph} lakini haachi kuchelewa, mail {e}",
-        "ako na form yangu, KRA {kra}, na {p} alisign. Njoo kwangu au {ph}",
+        "dem {nick} eti yuko busy, namba yake ni {ph} tupigie hiyo",
+        "hii case ni ya {p} ID {id}, msee wa kesi yuko nairobi na anajua",
+        "{p} alisema tuma pesa kwa {acc} then kila kitu ita-sort, sasa ni {dec}",
+        "sistaa {nick} anapiga simu {ph} lakini haachi kuchelewa, mail {e}",
+        "ako na form yangu, kra {kra}, na {p} alisign. njoo kwangu au {ph}",
         "mtu anaitwa {p} alichukua hela ya ardhi, nicheki kwa {e}",
-        "wakili {p}, ID {id}, na akaunti {acc}: hizo ndizo details zake",
+        "wakili {p}, id {id}, na akaunti {acc}: hizo ndizo details zake",
+        "{nick} ako na {dec} za plot, ile ya mwaka jana, {ph} ndiyo namba yake",
+        "bro {p} hajanijibu tangu {dec}, ID yangu ni {id}, nitumie via {e}",
     ],
 }
 
 CLEAN = {
     "en": [
-        "the advocate did not answer my letter and I want the case to move forward",
-        "the plot is in Kitengela and the sale was agreed in March, the rest is on the form",
+        "the advocate did not answer my letter and i want the case to move forward",
+        "the plot is in kitengela and the sale was agreed in march, the rest is on the form",
         "the statement shows fees of fifty shillings each month and nothing else",
-        "I want to know how long the Commission takes after the answer date has passed",
+        "i want to know how long the commission takes after the answer date has passed",
         "the money was paid in two parts and the second part has no receipt at all",
-        "I gave the advocate an advance last month and nobody can tell me where it went",
-        "the case has been quiet for six weeks and I would like someone to call me back",
+        "i gave the advocate an advance last month and nobody can tell me where it went",
+        "the case has been quiet for six weeks and i would like someone to call me back",
+        "the bank says the transfer was ref 482913 on the fourth, which is the one on the form",
     ],
     "sw": [
         "wakili hakujibu barua yangu na nataka kesi isonge mbele",
-        "kiwanja kiko Kitengela na mauzo yalikubaliwa mwezi wa tatu, mengine yako kwenye fomu",
+        "kiwanja kiko kitengela na mauzo yalikubaliwa mwezi wa tatu, mengine yako kwenye fomu",
         "taarifa inaonyesha ada ya shilingi hamsini kila mwezi na hakuna zaidi",
         "nataka kujua muda wa kujibu unaisha lini baada ya notisi",
         "malipo yalifanyika kwa awamu mbili na ya pili haina risiti kabisa",
         "nilimpa wakili malipo ya awali mwezi uliopita, hatujui yalipelekwa wapi",
         "kesi yangu imekaa wiki sita bila jibu, naomba mtu anipigie simu",
+        "benki inasema uhamisho ulikuwa ref 482913 tarehe nne, ndiyo ile kwenye fomu",
     ],
     "sheng": [
         "wakili hajarespond mpaka leo, tunataka kesi iende mbele fasta",
-        "plot iko Kitengela, deal ilifanyika March, the rest iko kwa form",
+        "plot iko kitengela, deal ilifanyika march, the rest iko kwa form",
         "statement inaonyesha fees za hamsini kila mwezi tu, hakuna kitu kingine",
         "tunataka kujua itachukua muda gani baada ya deadline kupita",
         "hela ilitoka kwa mbili, ya pili haina receipt kabisa, si sawa",
         "nilimpa wakili advance mwezi uliopita, sasa hatujui zilienda wapi",
         "kesi yangu imekaa wiki sita bila jibu, naomba msaada wa haraka",
+        "bank inasema transfer ilikuwa ref 482913 tarehe nne, ni ile ya form",
     ],
 }
-
-PLACEHOLDER = "{"
 
 
 def render(template: str, rng: random.Random):
@@ -172,8 +219,10 @@ def render(template: str, rng: random.Random):
             end = template.index("}", i)
             key = template[i + 1:end]
             if key == "p":
-                value = names.setdefault("p", person(rng))
-                kind = "person"
+                value, kind = name_form(rng, names.setdefault("p", person(rng))), "person"
+            elif key == "nick":
+                full = names.setdefault("p", person(rng))
+                value, kind = rng.choice([full.split(" ")[0].lower(), rng.choice(NICKNAMES)]), "person"
             elif key == "ph":
                 value, kind = phone(rng), "phone"
             elif key == "id":
@@ -183,10 +232,13 @@ def render(template: str, rng: random.Random):
             elif key == "acc":
                 value, kind = account(rng), "account"
             elif key == "e":
-                value, kind = email(rng, names.get("p", person(rng))), "email"
+                value, kind = email(rng, names.setdefault("p", person(rng))), "email"
+            elif key == "dec":
+                value, kind = decoy(rng), None
             else:
                 raise ValueError(key)
-            spans.append({"start": len(text), "end": len(text) + len(value), "kind": kind, "text": value})
+            if kind is not None:
+                spans.append({"start": len(text), "end": len(text) + len(value), "kind": kind, "text": value})
             text += value
             i = end + 1
         else:
@@ -206,8 +258,10 @@ def tags_for(text: str, spans: list) -> list:
             tags.append("phone_spaced")
         if span["kind"] == "phone" and span["text"].startswith("+"):
             tags.append("phone_intl")
-        if span["kind"] == "id_number":
-            tags.append("id_8_digits")
+        if span["kind"] == "id_number" and " " in span["text"]:
+            tags.append("id_spaced")
+        if span["kind"] == "person" and span["text"].isupper():
+            tags.append("caps")
     return sorted(set(tags))
 
 
@@ -219,14 +273,17 @@ def build() -> list:
     clean_seen = {lang: 0 for lang in quotas}
     for index, lang in enumerate(order):
         is_clean = index % 5 == 0  # 20 of the 100
-        if is_clean:
+        if is_clean and clean_seen[lang] % 3 == 2:
+            # a clean text that carries a number which is not personal (an amount, date or reference)
+            text, spans = render(f"{CLEAN[lang][clean_seen[lang] % len(CLEAN[lang])]} {{dec}}", rng)
+            clean_seen[lang] += 1
+        elif is_clean:
             pool = CLEAN[lang]
             text = pool[clean_seen[lang] % len(pool)]
             clean_seen[lang] += 1
             spans = []
         else:
-            template = rng.choice(TEMPLATES[lang])
-            text, spans = render(template, rng)
+            text, spans = render(rng.choice(TEMPLATES[lang]), rng)
         rows.append({
             "id": f"d-{index + 1:03d}",
             "split": "dev",
