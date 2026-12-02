@@ -61,5 +61,19 @@
   "verification.certificate.current": "Kinatumika",
   "verification.certificate.notCurrent": "Hakitumiki",
   "verification.certificate.notChecked": "Bado hakijakaguliwa",
-  "verification.choose.notOnRoll": "Nimeangalia Orodha rasmi: mtu huyu hayumo"
+  "verification.choose.notOnRoll": "Nimeangalia Orodha rasmi: mtu huyu hayumo",
+  "checklist.item.id_document": "Hati ya utambulisho",
+  "checklist.item.authorisation_letter": "Idhini ya maandishi ya kulalamika kwa niaba ya mtu mwingine",
+  "checklist.item.correspondence": "Nakala za malalamiko ya maandishi na barua na wakili",
+  "checklist.item.fee_note": "Hati ya ada, ankara au hati ya gharama",
+  "checklist.item.fee_agreement": "Makubaliano ya ada ya maandishi",
+  "checklist.item.fee_receipts": "Risiti za ada zilizolipwa",
+  "checklist.item.court_documents": "Nyaraka za mahakama za kesi",
+  "checklist.item.police_abstract": "Nakala ya ripoti ya polisi (police abstract)",
+  "checklist.item.statement": "Taarifa ya malipo (M-Pesa au benki)",
+  "checklist.item.sale_agreement": "Mkataba wa mauzo",
+  "checklist.missing": "Hakipo",
+  "checklist.present": "Kipo",
+  "checklist.askWhich": "Hii ni hati gani?",
+  "checklist.checkList": "Kagua orodha hii kabla ya kuitegemea. Bado haijathibitishwa."
 }
