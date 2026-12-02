@@ -1,3 +1,4 @@
+import { FIELD_TYPE, type FieldId, type FieldType } from '../intake/fields';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import en from '../i18n/en.json';
@@ -45,4 +46,23 @@ describe('the checklist data', () => {
       expect(sw).toHaveProperty(key);
     }
   });
+});
+
+// The conditions are read from the help form's answers as the merged intake schema stores them. A
+// condition must name a real field, and its kind must fit that field's type.
+describe('every checklist condition fits the real intake schema', () => {
+  const KIND_TYPE: Record<string, FieldType[]> = {
+    answer_yes: ['bool'],
+    answer_no: ['bool'],
+    answer_filled: ['text'],
+    answer_equals: ['enum'],
+  };
+  for (const item of CHECKLIST_ITEMS) {
+    const c = item.condition;
+    if (c.kind === 'always' || c.kind === 'rule') continue;
+    it(`${item.id}: ${c.kind} on ${c.field} uses a field of a matching type`, () => {
+      expect(Object.keys(FIELD_TYPE)).toContain(c.field);
+      expect(KIND_TYPE[c.kind]).toContain(FIELD_TYPE[c.field as FieldId]);
+    });
+  }
 });

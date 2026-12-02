@@ -1,0 +1,28 @@
+{
+  "fixture": false,
+  "sources": [
+    {
+      "id": "advocates-act-s53",
+      "title": "Advocates Act (Cap. 16), section 53, as at 26 April 2024",
+      "url": "https://kenyalaw.org/akn/ke/act/1989/18/eng@2024-04-26",
+      "retrievedOn": "2026-12-02",
+      "sha256": "83e24dcccc4a3e8b58aaa821c2e90c42305a700748d87af1d24a409b0b0c9633",
+      "split": {
+        "lineStart": "^(\\d+[A-Z]?\\.|\\(\\d+[A-Z]?\\))\\s"
+      }
+    },
+    {
+      "id": "lsk-code-2017",
+      "title": "Law Society of Kenya, Code of Standards of Professional Practice and Ethical Conduct (Gazette Notice No. 5212, 26 May 2017)",
+      "url": "Kenya Gazette Special Issue Vol. CXIX No. 69, 26 May 2017 (supplied as PDF)",
+      "retrievedOn": "2026-12-02",
+      "sha256": "5ff65c05498d7ee66040a7a61d22f65280da2586660502331d3411224c2585be",
+      "split": {
+        "lineStart": "^\\d+\\. ",
+        "drop": [
+          { "from": "^PART III", "to": "^PART IV" }
+        ]
+      }
+    }
+  ]
+}

@@ -39,9 +39,18 @@ describe('the conditions of each item', () => {
     expect(ids(checklistFor({ s15c_suit_particulars: '   ' }))).not.toContain('court_documents');
   });
 
-  it('the police abstract is asked for a road accident only', () => {
-    expect(ids(checklistFor({ app_estate_or_accident: 'road_accident' }))).toContain('police_abstract');
-    expect(ids(checklistFor({ app_estate_or_accident: 'estate' }))).not.toContain('police_abstract');
+  it('the police abstract is asked for a road accident only (app_estate_or_accident false = accident, as the schema stores it)', () => {
+    expect(ids(checklistFor({ app_estate_or_accident: false }))).toContain('police_abstract');
+    expect(ids(checklistFor({ app_estate_or_accident: true }))).not.toContain('police_abstract');
+    expect(ids(checklistFor({}))).not.toContain('police_abstract');
+  });
+
+  it('answer_no is true only for an explicit false', () => {
+    const cond = { kind: 'answer_no' as const, field: 'x' };
+    expect(requiredBy(cond, { x: false })).toBe(true);
+    expect(requiredBy(cond, { x: true })).toBe(false);
+    expect(requiredBy(cond, { x: null })).toBe(false);
+    expect(requiredBy(cond, {})).toBe(false);
   });
 
   it('the identity document and the two app items are always asked', () => {
@@ -67,5 +76,24 @@ describe('present or missing', () => {
 
   it('a document that has not been accepted as a type counts for nothing', () => {
     expect(checklistStatus(required, [{ type: null }]).every((s) => s.status === 'missing')).toBe(true);
+  });
+
+  it('one other document marks only the item it is confirmed for, not every item that accepts other', () => {
+    const others = CHECKLIST_ITEMS.filter((i) => i.accepts.length === 1 && i.accepts[0] === 'other');
+    expect(others.length).toBeGreaterThan(1);
+    const one = { type: 'other' as const, item: 'fee_note' };
+    const status = checklistStatus(others, [one]);
+    expect(status.filter((s) => s.status === 'present').map((s) => s.item.id)).toEqual(['fee_note']);
+  });
+
+  it('an other document with no item confirmed satisfies no item', () => {
+    const others = CHECKLIST_ITEMS.filter((i) => i.accepts.includes('other'));
+    expect(checklistStatus(others, [{ type: 'other' }]).every((s) => s.status === 'missing')).toBe(true);
+  });
+
+  it('a confirmed upload does not satisfy an item it was not confirmed for, even when the type fits', () => {
+    const letters = CHECKLIST_ITEMS.filter((i) => i.accepts.includes('letter'));
+    const status = checklistStatus(letters, [{ type: 'letter', item: 'correspondence' }]);
+    expect(status.every((s) => (s.item.id === 'correspondence') === (s.status === 'present'))).toBe(true);
   });
 });

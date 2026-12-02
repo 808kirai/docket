@@ -16,6 +16,8 @@ export function requiredBy(condition: Condition, answers: Answers): boolean {
       return condition.rule === 'R18' && answers.s6_on_behalf === true;
     case 'answer_yes':
       return answers[condition.field] === true;
+    case 'answer_no':
+      return answers[condition.field] === false;
     case 'answer_filled': {
       const value = answers[condition.field];
       return typeof value === 'string' && value.trim().length > 0;
@@ -33,6 +35,8 @@ export function checklistFor(answers: Answers, items: readonly ChecklistItem[] =
 export interface UploadedDocument {
   /** The type the document was read as, once accepted (see detect.ts). Null when not accepted yet. */
   type: DocumentType | null;
+  /** The checklist item the person confirmed this upload is for. Required for an 'other' document. */
+  item?: string;
 }
 
 export interface ChecklistStatus {
@@ -40,10 +44,21 @@ export interface ChecklistStatus {
   status: 'present' | 'missing';
 }
 
-/** Each required item is present when an accepted document of an accepted type is uploaded, else missing. */
+/**
+ * Whether one upload satisfies one item. An upload confirmed for an item (item set) satisfies only that item,
+ * and only if its type is accepted there. An unconfirmed upload satisfies items by type, but an 'other'
+ * document never does: it needs the item it is for. So one 'other' upload cannot mark four items present.
+ */
+export function satisfies(item: ChecklistItem, doc: UploadedDocument): boolean {
+  if (doc.type === null || !item.accepts.includes(doc.type)) return false;
+  if (doc.item !== undefined) return doc.item === item.id;
+  return doc.type !== 'other';
+}
+
+/** Each required item is present when a document satisfies it (see satisfies), else missing. */
 export function checklistStatus(required: readonly ChecklistItem[], documents: readonly UploadedDocument[]): ChecklistStatus[] {
   return required.map((item) => ({
     item,
-    status: documents.some((d) => d.type !== null && item.accepts.includes(d.type)) ? 'present' : 'missing',
+    status: documents.some((d) => satisfies(item, d)) ? 'present' : 'missing',
   }));
 }

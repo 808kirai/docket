@@ -12,6 +12,7 @@ export type Condition =
   | { kind: 'always' }
   | { kind: 'rule'; rule: 'R18' }
   | { kind: 'answer_yes'; field: string }
+  | { kind: 'answer_no'; field: string }
   | { kind: 'answer_filled'; field: string }
   | { kind: 'answer_equals'; field: string; value: string };
 
@@ -59,9 +60,9 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
     assumption: 'Form 15(c) has no printed condition. "Filled in" stands in for "a suit was filed", which is the form\'s own description of 15(c).',
   },
   {
-    id: 'police_abstract', accepts: ['other'], source: { kind: 'form', ref: '21' }, condition: { kind: 'answer_equals', field: 'app_estate_or_accident', value: 'road_accident' },
+    id: 'police_abstract', accepts: ['other'], source: { kind: 'form', ref: '21' }, condition: { kind: 'answer_no', field: 'app_estate_or_accident' },
     labelKey: 'checklist.item.police_abstract',
-    assumption: 'The app question that opens Section 4 is assumed to store "road_accident" for a road accident.',
+    assumption: 'app_estate_or_accident is a yes/no (true = estate). The police abstract is asked when it is false (an accident).',
   },
   {
     id: 'statement', accepts: ['mpesa_statement', 'bank_statement'], source: { kind: 'app', ref: 'plan M2' }, condition: { kind: 'always' },
