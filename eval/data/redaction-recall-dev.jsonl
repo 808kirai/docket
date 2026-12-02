@@ -1,0 +1,133 @@
+{"id":"mpesa-d1","class":"mpesa_sms","text":"TLK3X9ABCD Confirmed. Ksh45,000.00 sent to WANJIKU KAMAU 0712345678 on 3/3/25 at 2:14 PM. New M-PESA balance is Ksh1,200.00. Transaction cost, Ksh30.00.","pii":["WANJIKU KAMAU","0712345678"]}
+{"id":"mpesa-d2","class":"mpesa_sms","text":"TLK4Y8EFGH Confirmed. You have received Ksh5,000.00 from JOHN OTIENO ODHIAMBO 0722 111 222 on 4/3/25 at 9:05 AM. New M-PESA balance is Ksh6,200.00.","pii":["JOHN OTIENO ODHIAMBO","0722 111 222"]}
+{"id":"mpesa-d3","class":"mpesa_sms","text":"TLK5Z7IJKL Confirmed. Ksh2,500.00 sent to Mary Akinyi 0733-333-444 on 5/3/25 at 6:40 PM.","pii":["Mary Akinyi","0733-333-444"]}
+{"id":"mpesa-d4","class":"mpesa_sms","text":"Confirmed. Ksh10,000.00 sent to FATUMA HASSAN ALI 254711111222 on 6/3/25.","pii":["FATUMA HASSAN ALI","254711111222"]}
+{"id":"mpesa-d5","class":"mpesa_sms","text":"TLK6A1MNOP Confirmed. Ksh700.00 paid to PETER MUTUA. on 7/3/25 at 1:12 PM.","pii":["PETER MUTUA"]}
+{"id":"mpesa-d6","class":"mpesa_sms","text":"TLK7B2QRST Confirmed.Ksh3,000.00 sent to KIPKORIR CHEBET 0700000111 on 8/3/25 at 4:55 PM. Pay Bill? Send via M-PESA.","pii":["KIPKORIR CHEBET","0700000111"]}
+{"id":"mpesa-d7","class":"mpesa_sms","text":"M-PESA reversal. TLK8C3UVWX Reversal of transaction to BRIAN OMONDI 0711 222 333 completed on 9/3/25.","pii":["BRIAN OMONDI","0711 222 333"]}
+{"id":"mpesa-d8","class":"mpesa_sms","text":"You have received Ksh 12,000.00 from GRACE NJOKI WAWERU 0722222333 on 10/3/25 at 11:30 AM. You can now withdraw.","pii":["GRACE NJOKI WAWERU","0722222333"]}
+{"id":"mpesa-d9","class":"mpesa_sms","text":"Confirmed. Ksh1,000.00 sent to Daniel Kiprop 0100000123 for account 0123456789 on 11/3/25.","pii":["Daniel Kiprop","0100000123","0123456789"]}
+{"id":"bank-d1","class":"bank_narration","text":"05/03/2025 TRF FROM J KAMAU DEP 30,000.00 CR","pii":["J KAMAU"]}
+{"id":"bank-d2","class":"bank_narration","text":"06/03/2025 MPESA WITHDRAWAL WANJIKU NJERI 0712345678 DR 5,000.00","pii":["WANJIKU NJERI","0712345678"]}
+{"id":"bank-d3","class":"bank_narration","text":"07/03/2025 CHQ 004512 DEPOSIT - MARY A OTIENO CR 45,000.00","pii":["MARY A OTIENO"]}
+{"id":"bank-d4","class":"bank_narration","text":"08/03/2025 RTGS/ PETER MUTUA KILONZO ACC 0123456789 DR 120,000.00","pii":["PETER MUTUA KILONZO","0123456789"]}
+{"id":"bank-d5","class":"bank_narration","text":"09/03/2025 IFT TO ADVOCATE ACCOUNT C/O MWANGI J. 1234567890 DR 60,000.00","pii":["MWANGI J.","1234567890"]}
+{"id":"bank-d6","class":"bank_narration","text":"10/03/2025 EFT FROM OLOO FRANCIS OTIENO REF SCHOOL FEES CR 18,000.00","pii":["OLOO FRANCIS OTIENO"]}
+{"id":"bank-d7","class":"bank_narration","text":"11/03/2025 AIRTIME 0722000111 DR 100.00","pii":["0722000111"]}
+{"id":"bank-d8","class":"bank_narration","text":"12/03/2025 SALARY JANE W. MAINA ID 23456789 CR 85,000.00","pii":["JANE W. MAINA","23456789"]}
+{"id":"bank-d9","class":"bank_narration","text":"13/03/2025 CASH DEPOSIT BY HASSAN ABDI FARAH CR 7,000.00","pii":["HASSAN ABDI FARAH"]}
+{"id":"email-d1","class":"email","text":"From: Wanjiku Kamau <wanjiku.kamau@example.com>\nTo: The Secretary\nSubject: Complaint against advocate","pii":["Wanjiku Kamau","wanjiku.kamau@example.com"],"keep":["Subject: Complaint against advocate"]}
+{"id":"email-d2","class":"email","text":"Dear Sir,\n\nPlease find my complaint attached.\n\nRegards,\nWanjiku","pii":["Wanjiku"]}
+{"id":"email-d3","class":"email","text":"Yours faithfully,\n\nPeter Otieno\nAdvocate of the High Court\n+254 722 000 111","pii":["Peter Otieno","+254 722 000 111"]}
+{"id":"email-d4","class":"email","text":"Re: Complaint by Njeri Mwangi, plot 45 Kitengela","pii":["Njeri Mwangi"],"keep":["Kitengela"]}
+{"id":"email-d5","class":"email","text":"Sent from my iPhone\n\n> On 3 Mar 2025, Otieno Odhiambo <otieno.o@example.com> wrote:","pii":["Otieno Odhiambo","otieno.o@example.com"]}
+{"id":"email-d6","class":"email","text":"Hi Brian,\n\nThanks for the update. I paid Mercy Wanjiru Ksh 20,000 on Monday.\n\nCheers,\nAlice","pii":["Brian","Mercy Wanjiru","Alice"]}
+{"id":"email-d7","class":"email","text":"Kind regards,\nDr. Samuel Kiprono Rotich\nMobile: 0733 444 555","pii":["Samuel Kiprono Rotich","0733 444 555"]}
+{"id":"email-d8","class":"email","text":"CC: grace.njoki@example.com, david.mwangi@example.org","pii":["grace.njoki@example.com","david.mwangi@example.org"]}
+{"id":"email-d9","class":"email","text":"Dear Ms Achieng,\n\nWe acknowledge receipt of your letter dated 3 March 2025.","pii":["Achieng"]}
+{"id":"letter-d1","class":"complaint_letter","text":"I, Wanjiku Njeri Kamau, ID No. 12345678, of P.O. Box 123, Nairobi, wish to complain against my former advocate.","pii":["Wanjiku Njeri Kamau","12345678"],"keep":["Nairobi"]}
+{"id":"letter-d2","class":"complaint_letter","text":"My name is John Otieno. I paid the advocate Ksh 45,000 as a deposit for a plot in Kitengela and he has not given me the title.","pii":["John Otieno"],"keep":["Kitengela"]}
+{"id":"letter-d3","class":"complaint_letter","text":"I instructed Mr. Peter Mwangi to handle the sale. He received the money but refused to pay my sister Mary.","pii":["Peter Mwangi","Mary"]}
+{"id":"letter-d4","class":"complaint_letter","text":"The advocate, Grace Chebet, told me the funds would be returned within a week. My KRA PIN is A123456789B.","pii":["Grace Chebet","A123456789B"]}
+{"id":"letter-d5","class":"complaint_letter","text":"My late husband Joseph Kariuki left the plot to our children. The advocate Samuel Karanja sold it without telling me.","pii":["Joseph Kariuki","Samuel Karanja"]}
+{"id":"letter-d6","class":"complaint_letter","text":"I can be reached on 0712 345 678 or at wanjiku@example.com. My ID is 23456789.","pii":["0712 345 678","wanjiku@example.com","23456789"]}
+{"id":"letter-d7","class":"complaint_letter","text":"Complainant: Esther Muthoni Githinji (ID 34567890). Respondent: Kamau & Associates, represented by David Kamau.","pii":["Esther Muthoni Githinji","34567890","David Kamau"]}
+{"id":"letter-d8","class":"complaint_letter","text":"I gave the money to the advocate's clerk, a lady called Faith, at the Thika office. She did not issue a receipt.","pii":["Faith"],"keep":["Thika"]}
+{"id":"letter-d9","class":"complaint_letter","text":"On 3 March 2025 I met Mr Okello at his office in Kisumu. He said that Ms. Wambui would handle my file.","pii":["Okello","Wambui"],"keep":["Kisumu"]}
+{"id":"sw-d1","class":"swahili","text":"Naitwa Wanjiku Kamau, kitambulisho namba 12345678. Nina malalamiko dhidi ya wakili wangu.","pii":["Wanjiku Kamau","12345678"]}
+{"id":"sw-d2","class":"swahili","text":"Nilimpa wakili Otieno shilingi elfu arobaini na tano kwa ajili ya shamba la Kitengela, lakini hajanipa hati.","pii":["Otieno"],"keep":["Kitengela"]}
+{"id":"sw-d3","class":"swahili","text":"Mke wangu, Mary Wambui, alienda ofisini kwake Nairobi lakini aliambiwa arudi wiki ijayo.","pii":["Mary Wambui"],"keep":["Nairobi"]}
+{"id":"sw-d4","class":"swahili","text":"Nilimtumia pesa kupitia M-Pesa kwa namba 0712 345 678, jina lilikuwa Juma Hamisi Mwinyi.","pii":["0712 345 678","Juma Hamisi Mwinyi"]}
+{"id":"sw-d5","class":"swahili","text":"Bw. Kiprono alisema kesi ni ya mahakama kuu, lakini sijawahi kumwona hakimu.","pii":["Kiprono"]}
+{"id":"sw-d6","class":"swahili","text":"Dada yangu Akinyi alinipigia simu jana na kuniambia wakili amehama ofisi.","pii":["Akinyi"]}
+{"id":"sw-d7","class":"swahili","text":"Wakili Hassan Ali Bakari alikataa kunirudishia pesa, akidai ni ada ya kazi.","pii":["Hassan Ali Bakari"]}
+{"id":"sw-d8","class":"swahili","text":"Mzee Njoroge aliniambia nitafute Mama Kevin kwa msaada.","pii":["Njoroge","Kevin"]}
+{"id":"sw-d9","class":"swahili","text":"Barua pepe yangu ni njeri.kamau@example.com na pasipoti yangu ni A1234567.","pii":["njeri.kamau@example.com","A1234567"]}
+{"id":"sheng-d1","class":"sheng_chat","text":"Msee Brian alinitext jana, anasema ile pesa ameshatuma kwa Kamau wa kibanda.","pii":["Brian","Kamau"]}
+{"id":"sheng-d2","class":"sheng_chat","text":"Pole Mzee Otieno, nimekuona leo ofisini.","pii":["Otieno"]}
+{"id":"sheng-d3","class":"sheng_chat","text":"Habari Mama Wanjiku, ile deposit ya mwezi jana imeingia?","pii":["Wanjiku"]}
+{"id":"sheng-d4","class":"sheng_chat","text":"Niko na mpango na Otis, ataniunganisha na advocate Kimani.","pii":["Otis","Kimani"]}
+{"id":"sheng-d5","class":"sheng_chat","text":"Bro Kevo ameniambia ukimpigia 0700 111 222 atakusort.","pii":["Kevo","0700 111 222"]}
+{"id":"sheng-d6","class":"sheng_chat","text":"Baba Achieng alisema tukutane kesho saa nne.","pii":["Achieng"]}
+{"id":"sheng-d7","class":"sheng_chat","text":"Sasa Jaymo ndio ameshika ile file, mimi nimebaki nje.","pii":["Jaymo"]}
+{"id":"sheng-d8","class":"sheng_chat","text":"Mzee amekataa kutoa ile hati, anasema ni ya Mama Wairimu.","pii":["Wairimu"]}
+{"id":"sheng-d9","class":"sheng_chat","text":"Dem Shiku alituma ile ID: 23456789 kwa WhatsApp.","pii":["Shiku","23456789"]}
+{"id":"form-d1","class":"form_fields","text":"Name: WANJIKU KAMAU\nID: 12345678\nPhone: 0712345678","pii":["WANJIKU KAMAU","12345678","0712345678"]}
+{"id":"form-d2","class":"form_fields","text":"Complainant | Otieno Odhiambo | 0722 111 222","pii":["Otieno Odhiambo","0722 111 222"]}
+{"id":"form-d3","class":"form_fields","text":"Customer Name: ASHA WAMBUI\nAccount No: 0123456789","pii":["ASHA WAMBUI","0123456789"]}
+{"id":"form-d4","class":"form_fields","text":"1. Peter Mutua - plot A12 - paid 50,000\n2. Jane Kariuki - plot B07 - paid 30,000","pii":["Peter Mutua","Jane Kariuki"]}
+{"id":"form-d5","class":"form_fields","text":"Advocate: Samuel Rotich\nFirm: Rotich & Co\nPractising certificate: 2025/1234","pii":["Samuel Rotich"]}
+{"id":"form-d6","class":"form_fields","text":"Next of kin: Grace Wanjiru (sister), 0733 444 555","pii":["Grace Wanjiru","0733 444 555"]}
+{"id":"form-d7","class":"form_fields","text":"KRA PIN: P123456789Q\nTaxpayer: MWANGI KIBET","pii":["P123456789Q","MWANGI KIBET"]}
+{"id":"form-d8","class":"form_fields","text":"Witness 1: Hassan Ali\nWitness 2: Mary Njeri","pii":["Hassan Ali","Mary Njeri"]}
+{"id":"form-d9","class":"form_fields","text":"Full names: Joseph Ochieng Otieno\nDate of birth: 04/05/1985\nID No: 34567890","pii":["Joseph Ochieng Otieno","34567890"]}
+{"id":"reply-d1","class":"advocate_reply","text":"We act for the advocate, Mr. Peter Otieno Ouma, and respond as follows. Our client admits receiving Ksh 45,000 from the complainant, Mrs. Wanjiku Kamau.","pii":["Peter Otieno Ouma","Wanjiku Kamau"]}
+{"id":"reply-d2","class":"advocate_reply","text":"Our client received the deposit from Mr Brian Mwangi on 3 March 2025 and paid it to the seller, Kamau Njoroge, on 5 March 2025.","pii":["Brian Mwangi","Kamau Njoroge"]}
+{"id":"reply-d3","class":"advocate_reply","text":"Yours faithfully,\n\nGrace A. Okello\nAdvocate","pii":["Grace A. Okello"]}
+{"id":"reply-d4","class":"advocate_reply","text":"The complainant was advised by our associate, Ms. Faith Wanjiku, that the fees were Ksh 20,000.","pii":["Faith Wanjiku"]}
+{"id":"reply-d5","class":"advocate_reply","text":"Per our client, Mr. Abdi Farah, the funds were transferred to the account of Hassan Yusuf at the complainant's request.","pii":["Abdi Farah","Hassan Yusuf"]}
+{"id":"reply-d6","class":"advocate_reply","text":"We refer to your letter of 3 March 2025 concerning Mrs. Njeri\nMwangi.","pii":["Njeri\nMwangi"]}
+{"id":"reply-d7","class":"advocate_reply","text":"Our client, Samuel Kiprono Rotich (ID 12345678), denies the allegations. He can be reached on 0722 000 111.","pii":["Samuel Kiprono Rotich","12345678","0722 000 111"]}
+{"id":"reply-d8","class":"advocate_reply","text":"The sum of Ksh 45,000 was held in the client account and released to the complainant's brother, Moses.","pii":["Moses"]}
+{"id":"reply-d9","class":"advocate_reply","text":"c/o Mwangi Kariuki, P.O. Box 55, Thika.","pii":["Mwangi Kariuki"],"keep":["Thika"]}
+{"id":"ident-d1","class":"identifiers","text":"ID No. 12345678","pii":["12345678"]}
+{"id":"ident-d2","class":"identifiers","text":"Kitambulisho: 23456789, simu: 0722 111 000","pii":["23456789","0722 111 000"]}
+{"id":"ident-d3","class":"identifiers","text":"Passport No. A1234567 issued in Nairobi","pii":["A1234567"],"keep":["Nairobi"]}
+{"id":"ident-d4","class":"identifiers","text":"PIN: A123456789B","pii":["A123456789B"]}
+{"id":"ident-d5","class":"identifiers","text":"Tel: 0722-555-666 / 0733-555-777","pii":["0722-555-666","0733-555-777"]}
+{"id":"ident-d6","class":"identifiers","text":"Account number 1234567890123 at the bank","pii":["1234567890123"]}
+{"id":"ident-d7","class":"identifiers","text":"phone: 07 12 345 678","pii":["07 12 345 678"]}
+{"id":"ident-d8","class":"identifiers","text":"Huduma number 123456789 and ID 45678901","pii":["123456789","45678901"]}
+{"id":"ident-d9","class":"identifiers","text":"WhatsApp +254-712-345-678","pii":["+254-712-345-678"]}
+{"id":"clean-d1","class":"clean","text":"Please attach a copy of the sale agreement and the receipt for the deposit.","pii":[]}
+{"id":"clean-d2","class":"clean","text":"The Commission will write to the advocate within the time set in the Act.","pii":[]}
+{"id":"clean-d3","class":"clean","text":"Habari za asubuhi. Tafadhali tuma risiti ya malipo kabla ya Ijumaa.","pii":[]}
+{"id":"clean-d4","class":"clean","text":"Confirmed. Ksh500.00 paid to KPLC PREPAID for account 14253 on 3/3/25 at 7:10 PM.","pii":[]}
+{"id":"clean-d5","class":"clean","text":"The hearing is on Monday 10 March 2025 at the Nairobi offices of the Commission.","pii":[]}
+{"id":"clean-d6","class":"clean","text":"Dear Sir/Madam, I write to request a status update on my complaint.","pii":[]}
+{"id":"clean-d7","class":"clean","text":"Nimesubiri wiki mbili sasa na bado sijapata jibu kutoka kwa wakili.","pii":[]}
+{"id":"clean-d8","class":"clean","text":"The advocate admitted part of the claim and disputed the rest.","pii":[]}
+{"id":"clean-d9","class":"clean","text":"Total received: Ksh 45,000.00. Total paid out: Ksh 0.00. Balance held: Ksh 45,000.00.","pii":[]}
+{"id":"clean-d10","class":"clean","text":"Kenya Commercial Bank branch at Kitengela was closed on Good Friday.","pii":[]}
+{"id":"clean-d11","class":"clean","text":"Thanks, will do. Sawa, tutaonana kesho.","pii":[]}
+{"id":"clean-d12","class":"clean","text":"The Senior Officer will review the response and the draft order.","pii":[]}
+{"id":"clean-d13","class":"clean","text":"Mambo vipi? Niko poa, nimefika Nakuru salama.","pii":[]}
+{"id":"clean-d14","class":"clean","text":"Section 53 of the Act allows the Commission to order surrender of funds.","pii":[]}
+{"id":"clean-d15","class":"clean","text":"The fee note was issued on 4 March 2025 and is due within the period.","pii":[]}
+{"id":"clean-d16","class":"clean","text":"Please confirm if you will accept a settlement in three instalments.","pii":[]}
+{"id":"clean-d17","class":"clean","text":"Nilituma pesa kwa M-Pesa lakini ujumbe haukufika.","pii":[]}
+{"id":"clean-d18","class":"clean","text":"On Tuesday the complainant uploaded the sale agreement and a bank statement.","pii":[]}
+{"id":"clean-d19","class":"clean","text":"Good morning. Please find attached the response to the notice.","pii":[]}
+{"id":"clean-d20","class":"clean","text":"Plot number 45 in Kitengela was sold for Ksh 850,000 on 3 March 2025.","pii":[]}
+{"id":"mpesa-dx1","class":"mpesa_sms","text":"TLM1Q2WERT Confirmed. Ksh8,000.00 sent to GACHERU NDIRITU 0711 000 321 on 16/3/25 at 7:45 AM.","pii":["GACHERU NDIRITU","0711 000 321"]}
+{"id":"mpesa-dx2","class":"mpesa_sms","text":"You have received Ksh 3,200.00 from AKOTH ADONGO 0722 456 789 on 17/3/25.","pii":["AKOTH ADONGO","0722 456 789"]}
+{"id":"mpesa-dx3","class":"mpesa_sms","text":"TLN2R3SDFG Confirmed. Ksh900.00 paid to KIPROTICH KIPLANGAT. on 18/3/25 at 12:01 PM.","pii":["KIPROTICH KIPLANGAT"]}
+{"id":"mpesa-dx4","class":"mpesa_sms","text":"Confirmed. Ksh4,500.00 sent to Zainabu Kahindi 0733 654 987 on 19/3/25.","pii":["Zainabu Kahindi","0733 654 987"]}
+{"id":"bank-dx1","class":"bank_narration","text":"18/03/2025 TRF FROM KIARIE NJENGA CR 15,000.00","pii":["KIARIE NJENGA"]}
+{"id":"bank-dx2","class":"bank_narration","text":"19/03/2025 CASH DEPOSIT BY NYAWIRA KANINI CR 2,000.00","pii":["NYAWIRA KANINI"]}
+{"id":"bank-dx3","class":"bank_narration","text":"20/03/2025 CHQ 005001 PAID TO C. MOKAYA DR 11,000.00","pii":["C. MOKAYA"]}
+{"id":"bank-dx4","class":"bank_narration","text":"21/03/2025 EFT FROM MILLICENT CHEROTICH REF FEES CR 40,000.00","pii":["MILLICENT CHEROTICH"]}
+{"id":"email-dx1","class":"email","text":"From: Mbithi Musembi <mbithi.m@example.com>\nSubject: Re: deposit","pii":["Mbithi Musembi","mbithi.m@example.com"],"keep":["Subject: Re: deposit"]}
+{"id":"email-dx2","class":"email","text":"Regards,\nCherotich Kipsang\nTel: 0700 123 456","pii":["Cherotich Kipsang","0700 123 456"]}
+{"id":"email-dx3","class":"email","text":"Hi Karisa,\n\nPlease send the agreement.\n\nThanks,\nIan","pii":["Karisa","Ian"]}
+{"id":"email-dx4","class":"email","text":"Dear Mr. Kuntai,\n\nWe have received your letter.","pii":["Kuntai"]}
+{"id":"letter-dx1","class":"complaint_letter","text":"I, Lemayian Kuntai, ID No. 22334455, complain against the advocate who sold my land in Narok.","pii":["Lemayian Kuntai","22334455"],"keep":["Narok"]}
+{"id":"letter-dx2","class":"complaint_letter","text":"The advocate, Ndiritu Gacheru, took Ksh 120,000 from me and has not returned it.","pii":["Ndiritu Gacheru"]}
+{"id":"letter-dx3","class":"complaint_letter","text":"My brother Njenga told me to see Wakili Kahindi at his office in Mombasa.","pii":["Njenga","Kahindi"],"keep":["Mombasa"]}
+{"id":"letter-dx4","class":"complaint_letter","text":"I paid the money to Ms. Nyawira Adongo on 3 March 2025 at the bank in Eldoret.","pii":["Nyawira Adongo"],"keep":["Eldoret"]}
+{"id":"sw-dx1","class":"swahili","text":"Naitwa Kiarie Mbithi na nina malalamiko dhidi ya wakili wangu.","pii":["Kiarie Mbithi"]}
+{"id":"sw-dx2","class":"swahili","text":"Wakili Musembi alinitaka nimlipe shilingi elfu hamsini kabla ya kusajili shamba.","pii":["Musembi"]}
+{"id":"sw-dx3","class":"swahili","text":"Nilimtumia Zainabu pesa kupitia M-Pesa lakini hajanijibu.","pii":["Zainabu"]}
+{"id":"sw-dx4","class":"swahili","text":"Mzee Omollo na Mama Akoth walikuwa mashahidi wakati wa mauzo.","pii":["Omollo","Akoth"]}
+{"id":"sheng-dx1","class":"sheng_chat","text":"Msee Njenga ameniambia ile deal imekwama kwa Mbithi.","pii":["Njenga","Mbithi"]}
+{"id":"sheng-dx2","class":"sheng_chat","text":"Pole Mama Kanini, nimepata ujumbe wako.","pii":["Kanini"]}
+{"id":"sheng-dx3","class":"sheng_chat","text":"Niko na Ochola, tunaenda kwa advocate Kiprotich kesho.","pii":["Ochola","Kiprotich"]}
+{"id":"sheng-dx4","class":"sheng_chat","text":"Baba Cherotich alituma ile ID: 22334455 kwa WhatsApp.","pii":["Cherotich","22334455"]}
+{"id":"form-dx1","class":"form_fields","text":"Name: KIPLANGAT MOKAYA\nID: 33445566\nPhone: 0711 222 444","pii":["KIPLANGAT MOKAYA","33445566","0711 222 444"]}
+{"id":"form-dx2","class":"form_fields","text":"Seller | Gacheru Kiarie | ID 44556677","pii":["Gacheru Kiarie","44556677"]}
+{"id":"form-dx3","class":"form_fields","text":"Advocate: Millicent Kipsang\nBuyer: Ian Musembi","pii":["Millicent Kipsang","Ian Musembi"]}
+{"id":"form-dx4","class":"form_fields","text":"Next of kin: Nyawira Kahindi (mother)","pii":["Nyawira Kahindi"]}
+{"id":"reply-dx1","class":"advocate_reply","text":"We write on behalf of Mr. Karisa Kuntai, our client, in reply to your notice.","pii":["Karisa Kuntai"]}
+{"id":"reply-dx2","class":"advocate_reply","text":"Mrs. Akoth Ochola has confirmed that she paid the money to Mr. Mbithi Njenga.","pii":["Akoth Ochola","Mbithi Njenga"]}
+{"id":"reply-dx3","class":"advocate_reply","text":"Signed: Lemayian Adongo\nFor the Respondent","pii":["Lemayian Adongo"]}
+{"id":"reply-dx4","class":"advocate_reply","text":"Our client, Ndiritu Kanini (ID 55667788), can be reached on 0733 888 999.","pii":["Ndiritu Kanini","55667788","0733 888 999"]}
