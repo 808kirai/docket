@@ -47,13 +47,6 @@ export interface Party {
 }
 export interface RedactOptions {
   parties?: readonly Party[];
-  /**
-   * Strict mode, off by default: besides everything below, every capitalised word that is not an
-   * ordinary word and does not start a sentence is taken for part of a name. More is redacted
-   * (places, firms and merchants too), so less is missed. The words keep their own placeholder
-   * for each way of writing them, so restore() still gives the text back exactly.
-   */
-  strict?: boolean;
 }
 /** placeholder -> original text. Never stored, logged or sent anywhere. */
 export type TokenMap = ReadonlyMap<string, string>;
@@ -121,7 +114,6 @@ interface Span {
 }
 
 const PRIORITY = {
-  strict: 30,
   party: 100,
   email: 90,
   pin: 85,
@@ -573,27 +565,6 @@ function detectCapitalisedRuns(text: string, words: Word[], spans: Span[]): void
 
 const isParticle = (w: Word) => NAME_PARTICLES.has(plain(w.base));
 
-/** Strict mode: each run of capitalised words that are not ordinary words, away from the start of a
- *  sentence, becomes one span. A word that starts a sentence counts only if it is all in capitals or
- *  a name from the list. The key is the text as written, so each way of writing gets its own
- *  placeholder and restore() is exact. */
-function detectStrict(text: string, words: Word[], spans: Span[]): void {
-  const candidate = (w: Word) =>
-    (isCapital(w) || isAllCaps(w)) && w.base.length >= 2 && !inStoplist(w) && !isTitle(w) && !isParticle(w);
-  const listed = (w: Word) => forms(w).some((f) => NAMES.has(f));
-  let i = 0;
-  while (i < words.length) {
-    const w = words[i];
-    if (!candidate(w) || (atSentenceStart(text, w) && !isAllCaps(w) && !listed(w))) {
-      i++;
-      continue;
-    }
-    let j = i;
-    while (j + 1 < words.length && candidate(words[j + 1]) && adjacent(text, words[j], words[j + 1])) j++;
-    spans.push(spanOf(words, i, j, { kind: "PERSON", key: `strict:${text.slice(words[i].start, words[j].end)}`, priority: PRIORITY.strict }));
-    i = j + 1;
-  }
-}
 
 /**
  * Extend a found name to the words that belong to it. The detectors above each see part of a
@@ -732,7 +703,6 @@ function findPii(input: string, options: RedactOptions): { original: string; kep
   detectCues(text, words, spans);
   detectListedNames(text, words, spans);
   detectCapitalisedRuns(text, words, spans);
-  if (options.strict) detectStrict(text, words, spans);
   joinNames(text, words, spans);
 
   // Map to the original text, then keep the strongest spans that do not overlap.
@@ -783,9 +753,7 @@ export function redactMany(
     let out = "";
     let at = 0;
     for (const s of kept) {
-      // In strict mode a person is keyed by the exact text, so "Kamau" and "KAMAU" are two
-      // placeholders and restore() gives back each as it was written.
-      const id = options.strict && s.kind === "PERSON" ? `${s.kind}\u0000=${original.slice(s.start, s.end)}` : `${s.kind}\u0000${s.key}`;
+      const id = `${s.kind}\u0000${s.key}`;
       let token = tokenOf.get(id);
       if (!token) {
         const n = s.partyNo ?? (counters[s.kind] = (counters[s.kind] ?? 0) + 1);
