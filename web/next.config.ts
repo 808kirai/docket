@@ -1,5 +1,13 @@
 import type { NextConfig } from "next";
 
+// The advocate's answer page is reached by a token in its address. Nothing on it may be cached,
+// indexed, or handed to another site as a referrer (see lib/advocate-link/headers.ts).
+export const ANSWER_PAGE_HEADERS = [
+  { key: "Cache-Control", value: "no-store" },
+  { key: "Referrer-Policy", value: "no-referrer" },
+  { key: "X-Robots-Tag", value: "noindex, nofollow" },
+];
+
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
@@ -11,6 +19,12 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async headers() {
+    return [
+      { source: "/respond/:token", headers: ANSWER_PAGE_HEADERS },
+      { source: "/sw/respond/:token", headers: ANSWER_PAGE_HEADERS },
+    ];
   },
 };
 
