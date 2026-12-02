@@ -62,7 +62,6 @@
   "verification.certificate.notCurrent": "Not current",
   "verification.certificate.notChecked": "Not checked yet",
   "verification.choose.notOnRoll": "I checked the official Roll: this person is not on it",
-<<<<<<< HEAD
   "channel.sms.reminder_50": "ACC reminder: a response on case {ref} is due by {date}. Use your secure link to respond.",
   "channel.sms.reminder_90": "ACC reminder: the response on case {ref} is due by {date}. Please respond soon using your secure link.",
   "channel.sms.deadline_moved": "ACC: the deadline on case {ref} has moved to {date}. Use your secure link for details.",
@@ -92,7 +91,6 @@
   "channel.status.settlement_tracking": "Settlement being tracked",
   "channel.status.closed_recovered": "Closed: money recovered",
   "channel.status.reopened": "Reopened",
-=======
   "checklist.item.id_document": "Identity document",
   "checklist.item.authorisation_letter": "Written authorisation to complain for another person",
   "checklist.item.correspondence": "Copies of the written complaint and correspondence with the advocate",
@@ -107,7 +105,6 @@
   "checklist.present": "Present",
   "checklist.askWhich": "Which document is this?",
   "checklist.checkList": "Check this list before relying on it. It is not yet confirmed.",
->>>>>>> origin/main
   "mandate.heading": "Suggested route",
   "mandate.label.suggestion": "Suggestion",
   "mandate.label.officerDecides": "The Commission decides. This is a suggestion only.",
