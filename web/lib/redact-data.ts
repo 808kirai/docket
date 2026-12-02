@@ -204,6 +204,26 @@ export const NAME_PHRASES: readonly string[] = [
   "mlalamikaji",
   "mlalamikiwa",
 ];
+// Words after which a CAPITALISED word that is not an ordinary word is read as a person, with no
+// title and no list hit needed: a relationship ("my brother Njenga"), a greeting ("Hi Karisa"),
+// a sign-off ("Thanks, Ian") and the Kiswahili "na" / "kwa" ("Niko na Ochola", "kwa Mbithi").
+// A cue is not enough on its own: the word must be capitalised, not on the stop list, and not
+// followed by an organisation word ("Regards, Records Office", "kwa Kamau Advocates").
+export const PERSON_CUES: readonly string[] = [
+  // a relationship
+  "my brother", "my sister", "my wife", "my husband", "my son", "my daughter", "my nephew",
+  "my niece", "my uncle", "my aunt", "my cousin", "my father", "my mother", "my friend",
+  "my neighbour", "my neighbor", "my colleague", "my landlord", "my tenant", "my client",
+  "kaka yangu", "dada yangu", "mke wangu", "mume wangu", "mtoto wangu", "mama yangu",
+  "baba yangu", "rafiki yangu", "jirani yangu", "mjomba wangu", "shangazi yangu", "mwanangu",
+  // a greeting or a sign-off
+  "hi", "hello", "hey", "dear", "habari", "pole", "asante", "mambo", "sasa", "niaje", "vipi",
+  "thanks", "thank you", "regards", "kind regards", "best regards", "warm regards",
+  "best wishes", "cheers", "sincerely", "yours sincerely", "yours truly", "ciao",
+  // Kiswahili with / to
+  "na", "kwa",
+];
+
 // Of the phrases above, these are strong enough to take lower-case words as the name.
 export const STRONG_NAME_PHRASES: ReadonlySet<string> = new Set([
   "my name is",
@@ -238,6 +258,10 @@ export const NOT_NAMES: ReadonlySet<string> = new Set(
   western northern southern upper lower main road street avenue estate apartments plaza house
   building floor
   senior officers
+  again everyone team teams client clients colleagues friends guys folks family sirs care desk
+  records box kplc prepaid postpaid kra pin nhif nssf id tel ref cc re fwd am pm commercial
+  tume mahakama serikali wizara ofisi kamati bodi chama benki shule hospitali kanisa msikiti
+  mungu mkurugenzi mkuu katibu msajili jaji hakimu mwenyekiti
   act section sections regulations rules code conduct chapter cap order orders ihadr
   mpesa safaricom airtel equity kcb cooperative bank family absa stanbic ncba dtb nbk
   statement transaction transactions customer transfer funds received receipt withdraw withdrawn
