@@ -1,6 +1,6 @@
 // Source of truth: docs/legal-rules.md. Changing a value needs legal sign-off.
 /** Always equal to the Version line of docs/legal-rules.md (tested). */
-export const RULES_VERSION = '2026-12-01-v1.3';
+export const RULES_VERSION = '2026-12-02-v1.4';
 
 /** R22 · Q6: statute text the rules follow. Shown in every order draft footer. */
 export const STATUTE_TEXT_VERSION = 's.53 as consolidated 26 Apr 2024';
