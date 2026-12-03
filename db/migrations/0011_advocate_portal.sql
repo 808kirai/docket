@@ -187,7 +187,7 @@ $$;
 
 -- Errors carry a bare code for the web server to translate:
 --   link_unknown, link_revoked, link_used, link_expired   the link cannot be used
---   case_not_open        the case is not waiting for an answer (awaiting_advocate or overdue)
+--   case_not_open        the case cannot take this answer (see the table below)
 --   nothing_to_answer    no line is open
 --   lines_mismatch       the lines sent are not exactly the lines still open
 --   bad_answer           an answer that does not fit its line
@@ -254,10 +254,20 @@ begin
   end if;
   -- R03 (rules v1.4): an answer that arrives after the case has moved past overdue is stored, marked
   -- late and shown to the officer. The status does not change and no ledger line changes.
+  -- Decision for each of the 18 statuses (an assumption until the user confirms it):
+  --   open         awaiting_advocate, overdue                         answer accepted
+  --   stored late  escalated, ledger_review, investigation, ihadr,     answer accepted and stored late,
+  --                order_drafted, order_issued, settlement_tracking,   only if the case has an overdue
+  --                referred_tribunal, advised_to_court,                event (it moved past overdue);
+  --                closed_recovered, reopened, rejected_no_substance   otherwise case_not_open
+  --   refused      received, preliminary_enquiry, advocate_responded    case_not_open
+  --                (already answered), redirected_out_of_scope
+  --                (cannot follow an overdue: only from received or preliminary)
   if c.status in ('awaiting_advocate', 'overdue') then
     v_stored_only := false;
   elsif c.status in ('escalated', 'ledger_review', 'investigation', 'ihadr', 'order_drafted',
-                     'referred_tribunal', 'advised_to_court', 'closed_recovered')
+                     'order_issued', 'settlement_tracking', 'referred_tribunal', 'advised_to_court',
+                     'closed_recovered', 'reopened', 'rejected_no_substance')
         and exists (select 1 from public.case_events e where e.case_id = c.id and e.to_status = 'overdue') then
     v_stored_only := true;
   else

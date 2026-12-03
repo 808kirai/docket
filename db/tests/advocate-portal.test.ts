@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { applyAnswer, type Answer } from '../../web/lib/ledger/lines';
 import { ledgerSummary } from '../../web/lib/ledger/summary';
 import type { LineRow } from '../../web/lib/ledger/types';
-import { RULES_VERSION } from '../../web/lib/rules/constants';
+import { CASE_STATUSES, RULES_VERSION } from '../../web/lib/rules/constants';
 import { deadlineExpiresAt, isOverdue } from '../../web/lib/rules/index';
 import { forceStatus } from './fixture';
 import { ANON, become, errorOf, SERVER, SERVER_URL, signedIn, startDb, type TestDb } from './harness';
@@ -637,6 +637,49 @@ describe('sending the same submit again', () => {
 });
 
 // ---------- late ----------
+
+// R03 v1.4, decided for each of the 18 statuses (see the table in 0011). A status either takes the answer,
+// stores it late (only when the case has an overdue event), or refuses it with case_not_open.
+describe('which statuses take an answer, store it late, or refuse it', () => {
+  const OPEN = ['awaiting_advocate', 'overdue'];
+  const STORED_LATE = ['escalated', 'ledger_review', 'investigation', 'ihadr', 'order_drafted', 'order_issued',
+    'settlement_tracking', 'referred_tribunal', 'advised_to_court', 'closed_recovered', 'reopened', 'rejected_no_substance'];
+  const REFUSED = ['received', 'preliminary_enquiry', 'redirected_out_of_scope', 'advocate_responded'];
+  const ALL = [...OPEN, ...STORED_LATE, ...REFUSED];
+
+  it('decides every one of the 18 statuses exactly once', () => {
+    expect([...ALL].sort()).toEqual([...CASE_STATUSES].sort());
+    expect(new Set(ALL).size).toBe(18);
+  });
+
+  const expected = (status: string, overdueEvent: boolean): 'accepted' | 'stored_late' | 'refused' =>
+    OPEN.includes(status) ? 'accepted' : STORED_LATE.includes(status) && overdueEvent ? 'stored_late' : 'refused';
+
+  for (const status of CASE_STATUSES) {
+    for (const overdueEvent of [false, true]) {
+      it(`${status}, with${overdueEvent ? '' : 'out'} an overdue event: ${expected(status, overdueEvent)}`, async () => {
+        const s = await makeCase();
+        const link = await issue(s);
+        const outcome = await db.undo(async () => {
+          await forceStatus(db, s.caseId, status);
+          if (overdueEvent) {
+            await db.query(`insert into public.case_events (case_id, from_status, to_status, actor_type) values ($1, null, 'overdue', 'system')`, [s.caseId]);
+          }
+          await become(db, SERVER);
+          try {
+            const [row] = await db.query<{ r: Result }>(CALL, argsOf(link.hash, usual(s)));
+            return { accepted: true, late: row!.r.late };
+          } catch (error) {
+            return { accepted: false, message: (error as Error).message };
+          }
+        });
+        const want = expected(status, overdueEvent);
+        if (want === 'refused') expect(outcome).toMatchObject({ accepted: false, message: expect.stringContaining('case_not_open') });
+        else expect(outcome).toMatchObject({ accepted: true, late: want === 'stored_late' ? true : expect.any(Boolean) });
+      });
+    }
+  }
+});
 
 describe('a late answer', () => {
   // The notice's last day, 14 December: the answer period expires at 00:00 in Nairobi on the 15th, 21:00 UTC on the 14th.
