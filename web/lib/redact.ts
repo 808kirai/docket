@@ -33,6 +33,9 @@ import {
   PERSON_CUES,
   NOT_NAMES,
   plain,
+  LOWER_NOT_NAMES,
+  POST_NAME_CUES,
+  PRE_NAME_CUES,
   STRONG_NAME_PHRASES,
 } from "./redact-data";
 
@@ -190,6 +193,7 @@ const BARE_ID = new RegExp("(?<![\\d.,])\\d{7,8}(?!\\d)(?!\\.\\d)(?!,\\d)", "g")
 // The same ID written with spaces: 12 345 678, 1 234 567. Two groups ("12 345", "2023 2024") are
 // never taken for one: dates, years and plot numbers look like that.
 const BARE_ID_SPACED = new RegExp("(?<![\\d.,])\\d{1,2} \\d{3} \\d{3}(?!\\d)(?! \\d)(?!\\.\\d)(?!,\\d)", "g");
+const BARE_ID_SPACED_3_5 = new RegExp("(?<![\\d.,])\\d{3} \\d{5}(?!\\d)(?!\\.\\d)(?!,\\d)", "g");
 
 // "account 0123456789", "a/c no. 01-234-567-890", "akaunti namba 1234567890".
 const ACCOUNT_WORDS = "(?:account|acct|acc|a\\/c|akaunti)";
@@ -249,7 +253,7 @@ function detectPatterns(text: string, spans: Span[]): void {
   for (const m of matches(BARE_ACCOUNT, text)) {
     add(m.index, m.index + m[0].length, "ACCOUNT", m[0], PRIORITY.account);
   }
-  for (const pattern of [BARE_ID, BARE_ID_SPACED]) {
+  for (const pattern of [BARE_ID, BARE_ID_SPACED, BARE_ID_SPACED_3_5]) {
     for (const m of matches(pattern, text)) {
       // 7-8 digits are an ID unless they are an amount: "KSh 1500000" or "1500000/=".
       const before = text.slice(Math.max(0, m.index - 8), m.index);
@@ -496,7 +500,8 @@ function detectCues(text: string, words: Word[], spans: Span[]): void {
     const first = startAt.get(m.index);
     const last = startAt.get(m.index + m[1].length);
     if (first === undefined || last === undefined || !isNameLike(words[last])) continue;
-    const atLineStart = /(^|\n)[ \t]*$/.test(text.slice(Math.max(0, m.index - 12), m.index));
+    // Only after a new line: a single initial at the very start of a text is a name ("K. Ayieko alisema").
+    const atLineStart = /\n[ \t]*$/.test(text.slice(Math.max(0, m.index - 12), m.index));
     const single = (m[1].match(/\./g) ?? []).length === 1;
     if (atLineStart && single && !isAllCaps(words[last])) continue;
     spans.push(spanOf(words, first, last, { kind: "PERSON", key: personKey(words, first, last), priority: PRIORITY.nameTrigger }));
@@ -564,6 +569,77 @@ function detectCapitalisedRuns(text: string, words: Word[], spans: Span[]): void
 }
 
 const isParticle = (w: Word) => NAME_PARTICLES.has(plain(w.base));
+
+const PERSON_CUE_WORDS: ReadonlySet<string> = new Set(PERSON_CUES.flatMap((c) => c.split(" ")));
+const CUE_WORDS: ReadonlySet<string> = new Set([...PERSON_CUE_WORDS, ...PRE_NAME_CUES.flatMap((c) => c.split(" ")), ...POST_NAME_CUES]);
+
+/** A lower-case word that could be a first or second part of a name: not an ordinary word, long
+ *  enough, and not a cue or a particle. Only used next to a cue, never on its own. */
+function isLowerNameCandidate(w: Word): boolean {
+  const p = plain(w.base);
+  return (
+    w.base === w.base.toLowerCase() &&
+    LETTER.test(w.base) &&
+    p.length >= 3 &&
+    !NOT_NAMES.has(p) &&
+    !HONORIFICS.has(p) &&
+    !NAME_PARTICLES.has(p) &&
+    !POST_NAME_CUES.has(p) &&
+    !LOWER_NOT_NAMES.has(p) &&
+    !CUE_WORDS.has(p)
+  );
+}
+
+/** Names written in lower case, next to a cue: "with lulu,", "mteja wa oyugi amelipa",
+ *  "lulu anasema", "dedan tirop alisign". One or two lower-case words. Capitalised words are left
+ *  to the other detectors. */
+const GENERIC_PRE: ReadonlySet<string> = new Set(["wakili", "advocate", "msee", "dem", "bro", "sistaa", "tell", "with", "ndugu", "rafiki", "dada", "kaka", "i am", "mteja wa", "niko na", "namba ya", "mama", "baba", "mzee", "mjomba", "shangazi"]);
+
+function detectLowercaseCued(text: string, words: Word[], spans: Span[]): void {
+  const pre = PRE_NAME_CUES.map((c) => c.split(" "));
+  for (let i = 0; i < words.length; i++) {
+    // A one-letter initial in lower case ("k. ouma", "j kiptoo") starts a run when a name word follows it.
+    const initialHere =
+      words[i].base.length === 1 && LETTER.test(words[i].base) && i + 1 < words.length &&
+      isLowerNameCandidate(words[i + 1]) && /^\.?[ \t]+$/.test(text.slice(words[i].end, words[i + 1].start));
+    const core = initialHere ? i + 1 : i;
+    if (!initialHere && !isLowerNameCandidate(words[i])) continue;
+    // Run of one or two lower-case candidates, joined by spaces only.
+    let last = core;
+    if (core + 1 < words.length && (isLowerNameCandidate(words[core + 1]) || isNameLike(words[core + 1])) && /^[ \t]+$/.test(text.slice(words[core].end, words[core + 1].start))) last = core + 1;
+    // Post-cue: the next word after the run is a cue verb.
+    const after = words[last + 1];
+    const postCue = after !== undefined && POST_NAME_CUES.has(plain(after.base)) && /^[ \t,]*$/.test(text.slice(words[last].end, after.start));
+    // A number right after the run is a phone or an ID in most of these texts: "bahati 0766...".
+    const numberNext = /^[ \t]+\d/.test(text.slice(words[last].end, words[last].end + 12));
+    // A comma right after the run: "with lulu, the kra pin".
+    const commaNext = /^,/.test(text.slice(words[last].end, words[last].end + 1));
+    // Pre-cue: the text before the run ends with a cue phrase, then spaces, a comma or a colon.
+    // Works on the words before this one, so it costs the same however long the text is.
+    const preCue = pre.some((cue) => {
+      // A generic cue (msee, dem, bro, tell, with, sistaa) is also an ordinary word before any word:
+      // it counts only when the run is followed by a cue verb or a number.
+      if (GENERIC_PRE.has(cue.join(" ")) && !postCue && !numberNext && !commaNext) return false;
+      const L = cue.length;
+      if (i - L < 0) return false;
+      for (let k = 0; k < L; k++) {
+        const w = words[i - L + k];
+        if (plain(w.base) !== cue[k]) return false;
+        if (k < L - 1 && !/^[ \t]+$/.test(text.slice(w.end, words[i - L + k + 1].start))) return false;
+      }
+      return /^[ \t,:]+$/.test(text.slice(words[i - 1].end, words[i].start));
+    });
+    if (!postCue && !preCue) continue;
+    // Extend to the capitalised or lower-case name words beside the run (at most three in all):
+    // "jebet Sakwa", "Zablon jumaa", "dedan tirop". Ordinary lower-case words are never taken.
+    let first = i;
+    let end = last;
+    while (end + 1 < words.length && end - first < 2 && adjacent(text, words[end], words[end + 1]) && (isNameLike(words[end + 1]) || isLowerNameCandidate(words[end + 1]))) end++;
+    while (first > 0 && end - first < 2 && adjacent(text, words[first - 1], words[first]) && (isNameLike(words[first - 1]) || isLowerNameCandidate(words[first - 1]))) first--;
+    spans.push(spanOf(words, first, end, { kind: "PERSON", key: personKey(words, first, end), priority: PRIORITY.nameTrigger }));
+    i = end;
+  }
+}
 
 
 /**
@@ -703,6 +779,7 @@ function findPii(input: string, options: RedactOptions): { original: string; kep
   detectCues(text, words, spans);
   detectListedNames(text, words, spans);
   detectCapitalisedRuns(text, words, spans);
+  detectLowercaseCued(text, words, spans);
   joinNames(text, words, spans);
 
   // Map to the original text, then keep the strongest spans that do not overlap.
