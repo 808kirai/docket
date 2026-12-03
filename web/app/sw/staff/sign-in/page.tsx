@@ -3,6 +3,9 @@ import { StaffSignIn } from "@/components/staff-pages";
 import { safeNextPath } from "@/lib/staff/next-path";
 import { t } from "@/lib/i18n";
 
+// Reads the request at request time: a blocking route, never prerendered.
+export const instant = false;
+
 export const metadata: Metadata = {
   title: t("sw", "staff.signIn.title"),
   robots: { index: false, follow: false },
