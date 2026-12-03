@@ -116,8 +116,14 @@ export async function buildWorld(db: TestDb): Promise<World> {
           [caseId, USERS.officer, RULES_VERSION]);
         const evidence = await document(advocateUser, 'advocate');
         const response = await insert(
-          `insert into public.advocate_responses (case_id, advocate_id, statement, document_ids) values ($1, $2, 'PII-statement', array[$3::uuid])`,
-          [caseId, advocates[against], evidence]);
+          `insert into public.advocate_responses (case_id, advocate_id, statement) values ($1, $2, 'PII-statement')`,
+          [caseId, advocates[against]]);
+        await db.query(
+          `insert into public.response_documents (case_id, response_id, document_id) values ($1, $2, $3)`,
+          [caseId, response, evidence]);
+        await db.query(
+          `insert into public.advocate_links (case_id, advocate_id, token_hash, expires_at) values ($1, $2, $3, now() + interval '72 hours')`,
+          [caseId, advocates[against], createHash('sha256').update('link:' + caseId).digest('hex')]);
         await db.query(
           `insert into public.response_lines (case_id, response_id, ledger_line_id, position, reason) values ($1, $2, $3, 'dispute', 'PII-reason')`,
           [caseId, response, line]);
@@ -134,7 +140,14 @@ export async function buildWorld(db: TestDb): Promise<World> {
       b1: await addCase('b', 'y', false),
       b2: await addCase('b', 'y', true),
     };
+    // One timer event, on the case with no answer called for, so the timer tests never touch it.
+    await db.query(
+      `insert into public.timer_events (case_id, deadline_id, kind, key, fired_at)
+       select case_id, id, 'reminder', '0.5', now() from public.deadlines where case_id = $1 and kind = 'advocate_response'`, [cases.b1]);
     await db.query(`insert into public.public_holidays (date, name, kind) values ('2026-12-25', 'Christmas Day', 'fixed')`);
+    await db.query(
+      `insert into public.report_exports (created_by, report, as_of, row_count) values ($1, 'backlog', '2026-12-10', 3)`,
+      [USERS.officer]);
     return { complainants, advocates, cases, suggestionId, ledgerLineA1 };
   });
 }
