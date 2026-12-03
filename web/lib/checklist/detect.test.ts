@@ -39,6 +39,14 @@ describe('document type from the text', () => {
     expect(got.decision).toBe('ask_user');
   });
 
+  it('asks when two types each match 3 of 4 patterns, even though 3 of 4 is above the threshold', () => {
+    // mpesa: safaricom, transaction, paid in (3 of 4). bank: account statement, bank, debit (3 of 4).
+    // Without the tie reduction this would be accepted as the first type at 0.75.
+    const got = detectDocumentType('Safaricom transaction paid in account statement bank debit');
+    expect(got.confidence).toBeLessThan(0.7);
+    expect(got.decision).toBe('ask_user');
+  });
+
   it('uses the threshold it is given: a lower one accepts a weaker reading', () => {
     const weak = 'M-PESA balance';
     expect(detectDocumentType(weak, 0.7).decision).toBe('ask_user');
