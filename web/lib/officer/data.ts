@@ -1,0 +1,94 @@
+// The officer's reads and writes, as the signed-in officer (their own token, so row-level security applies
+// to every call). Each function takes the Rest client it is given. A bad id is refused before any call.
+// Lists carry no name, phone or number: the complainant and advocate are not selected here.
+import type { Rest } from '../advocate-link/rest';
+import { CASE_STATUSES, TERMINAL_STATUSES } from '../rules/constants';
+import type { CaseStatus } from '../rules/types';
+import type { RouteMove } from './route';
+import type { QueueRow } from './queue';
+import { queueOrder } from './queue';
+import type { ReviewRow } from './review';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function uuid(id: string): string {
+  if (!UUID.test(id)) throw new RangeError('not an id');
+  return id;
+}
+
+/** Every status that is not terminal: the queue shows open cases only. */
+const OPEN_STATUSES = `(${CASE_STATUSES.filter((s) => !(TERMINAL_STATUSES as readonly string[]).includes(s)).join(',')})`;
+
+/** The queue: open cases, overdue first. */
+export async function listQueue(rest: Rest): Promise<QueueRow[]> {
+  const cases = await rest.select('cases', `select=id,file_ref,status&status=in.${OPEN_STATUSES}&order=file_ref.asc&limit=200`);
+  const deadlines = await rest.select('deadlines', `select=case_id,due_at,status&status=in.(open,overdue)&kind=eq.advocate_response&limit=1000`);
+  const rows: QueueRow[] = cases.map((c) => {
+    const mine = deadlines.filter((d) => d.case_id === c.id);
+    const dueAt = mine.map((d) => String(d.due_at)).sort()[0] ?? null;
+    const overdue = mine.some((d) => d.status === 'overdue');
+    return { caseId: String(c.id), reference: String(c.file_ref), status: String(c.status), dueAt, overdue };
+  });
+  return queueOrder(rows);
+}
+
+export interface CaseView {
+  id: string;
+  reference: string;
+  status: CaseStatus;
+  suggestions: { id: string; kind: string; output: unknown; createdAt: string }[];
+  deadlines: { kind: string; startsOn: string | null; servedAt: string | null; dueAt: string; status: string }[];
+  drafts: { id: string; kind: string; status: string; version: number; approvedBy1: string | null; approvedBy2: string | null }[];
+  audit: { created_at: string; action: string; entity: string; actor_db_role: string | null; case_id: string | null }[];
+}
+
+/** One case for the case view. Only the columns the officer's screens use. */
+export async function loadCase(rest: Rest, caseId: string): Promise<CaseView | null> {
+  const id = uuid(caseId);
+  const [caseRow] = await rest.select('cases', `select=id,file_ref,status&id=eq.${id}&limit=1`);
+  if (!caseRow) return null;
+  const suggestions = await rest.select('ai_suggestions', `select=id,kind,output_json,created_at&case_id=eq.${id}&order=created_at.desc`);
+  const deadlines = await rest.select('deadlines', `select=kind,starts_on,served_at,due_at,status&case_id=eq.${id}&order=due_at.asc`);
+  const drafts = await rest.select('drafts', `select=id,kind,status,version,approved_by_1,approved_by_2&case_id=eq.${id}&order=created_at.asc`);
+  const audit = await rest.select('audit_log', `select=created_at,action,entity,actor_db_role,case_id&case_id=eq.${id}&order=created_at.asc&limit=200`);
+  return {
+    id,
+    reference: String(caseRow.file_ref),
+    status: caseRow.status as CaseStatus,
+    suggestions: suggestions.map((s) => ({ id: String(s.id), kind: String(s.kind), output: s.output_json, createdAt: String(s.created_at) })),
+    deadlines: deadlines.map((d) => ({
+      kind: String(d.kind),
+      startsOn: d.starts_on === null ? null : String(d.starts_on),
+      servedAt: d.served_at === null ? null : String(d.served_at),
+      dueAt: String(d.due_at),
+      status: String(d.status),
+    })),
+    drafts: drafts.map((d) => ({
+      id: String(d.id), kind: String(d.kind), status: String(d.status), version: Number(d.version),
+      approvedBy1: d.approved_by_1 === null ? null : String(d.approved_by_1),
+      approvedBy2: d.approved_by_2 === null ? null : String(d.approved_by_2),
+    })),
+    audit: audit as CaseView['audit'],
+  };
+}
+
+/** The only call that moves a case. The database works out the officer from the token. */
+export async function transitionCase(rest: Rest, move: RouteMove): Promise<string> {
+  const status = await rest.rpc('transition_case', {
+    p_case_id: uuid(move.caseId), p_to: move.to, p_reason: move.reason,
+    p_route: move.route, p_rules_version: move.rulesVersion,
+  });
+  if (typeof status !== 'string') throw new Error('transition_case returned no status');
+  return status;
+}
+
+export async function saveReview(rest: Rest, row: ReviewRow): Promise<void> {
+  await rest.insert('review_decisions', row as unknown as Record<string, unknown>);
+}
+
+/** Four eyes: the database names the officer (auth.uid()) and says whether this was the first or the second approval. */
+export async function approveDraft(rest: Rest, draftId: string): Promise<'first' | 'second'> {
+  const step = await rest.rpc('approve_draft', { p_draft_id: uuid(draftId) });
+  if (step !== 'first' && step !== 'second') throw new Error('approve_draft returned no step');
+  return step;
+}
