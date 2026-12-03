@@ -14,10 +14,23 @@
 
 alter table public.instalments add column confirmed_by uuid references public.users (id);
 
--- Who confirmed a payment is set here, never by the caller. A paid instalment is final.
+-- Who confirmed a payment is set here, never by the caller. A paid instalment is final. A row made already
+-- paid is confirmed the same way as a payment marked later: only an officer may make it.
 create function app.confirm_payment() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
+  if tg_op = 'INSERT' then
+    if new.paid_at is null then
+      new.confirmed_by := null;
+      return new;
+    end if;
+    if auth.uid() is null or not exists (
+      select 1 from public.users u where u.id = auth.uid() and u.role::text in ('officer', 'senior_officer')) then
+      raise exception 'payment_not_confirmed_by_officer' using errcode = '42501';
+    end if;
+    new.confirmed_by := auth.uid();
+    return new;
+  end if;
   if old.paid_at is null and new.paid_at is not null then
     -- No signed-in user (the server key) or no officer role: refused. The role is read from public.users here.
     if auth.uid() is null or not exists (
@@ -33,16 +46,18 @@ begin
   return new;
 end $$;
 
-create trigger confirm_payment before update on public.instalments
+create trigger confirm_payment before insert or update on public.instalments
   for each row execute function app.confirm_payment();
 
 -- The missed-instalment reopen. Only a case still in settlement_tracking is looked at, so it runs once per
--- case: the first run moves it, and every later run finds it reopened. Counts only come back.
-create function app.reopen_missed_instalments(p_now timestamptz, p_grace_days integer) returns integer
+-- case: the first run moves it, and every later run finds it reopened. Each case is its own block: a case that
+-- fails is counted in errors and rolled back alone, and the others still reopen. Counts only come back.
+create function app.reopen_missed_instalments(p_now timestamptz, p_grace_days integer) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   c record;
-  v_count integer := 0;
+  v_reopened integer := 0;
+  v_errors integer := 0;
   v_user uuid;
 begin
   if p_grace_days is null or p_grace_days < 0 then
@@ -56,19 +71,23 @@ begin
     order by cs.id
     for update of cs skip locked
   loop
-    perform public.transition_case(c.id, 'reopened');
-    v_count := v_count + 1;
-    select user_id into v_user from public.complainants where id = c.complainant_id;
-    if v_user is not null then
-      insert into public.notifications (case_id, recipient_id, channel, template)
-        values (c.id, v_user, 'sms', 'instalment_missed');
-    end if;
-    if c.assigned_officer_id is not null then
-      insert into public.notifications (case_id, recipient_id, channel, template)
-        values (c.id, c.assigned_officer_id, 'web', 'instalment_missed');
-    end if;
+    begin
+      perform public.transition_case(c.id, 'reopened');
+      select user_id into v_user from public.complainants where id = c.complainant_id;
+      if v_user is not null then
+        insert into public.notifications (case_id, recipient_id, channel, template)
+          values (c.id, v_user, 'sms', 'instalment_missed');
+      end if;
+      if c.assigned_officer_id is not null then
+        insert into public.notifications (case_id, recipient_id, channel, template)
+          values (c.id, c.assigned_officer_id, 'web', 'instalment_missed');
+      end if;
+      v_reopened := v_reopened + 1;
+    exception when others then
+      v_errors := v_errors + 1;
+    end;
   end loop;
-  return v_count;
+  return jsonb_build_object('reopened', v_reopened, 'errors', v_errors);
 end $$;
 
 -- The only change to run_timers: it takes the grace days (see the header).
@@ -97,6 +116,7 @@ declare
   v_fee integer := 0;
   v_errors integer := 0;
   v_saved integer[];
+  v_reopened jsonb;
   d public.deadlines;
   c public.cases;
 begin
@@ -116,7 +136,8 @@ begin
 
   -- Missed instalments (R21 and WP16): a settlement case that missed one goes to reopened. Once per case:
   -- the status moves once, and the notices are written in the same transaction.
-  perform app.reopen_missed_instalments(v_now, p_instalment_grace_days);
+  v_reopened := app.reopen_missed_instalments(v_now, p_instalment_grace_days);
+  v_errors := v_errors + (v_reopened->>'errors')::integer;
 
   for d in
     select * from public.deadlines
@@ -211,9 +232,10 @@ begin
     end;
   end loop;
 
-  return jsonb_build_object(
+  return jsonb_strip_nulls(jsonb_build_object(
     'reminders_sent', v_sent, 'reminders_skipped', v_skipped, 'overdue', v_overdue,
-    'fee_suggestions', v_fee, 'errors', v_errors);
+    -- 'reopened' is left out when no case reopened, so a run with nothing to do reports what it always did.
+    'fee_suggestions', v_fee, 'errors', v_errors, 'reopened', nullif((v_reopened->>'reopened')::integer, 0)));
 end $$;
 
 grant execute on function public.run_timers(numeric[], timestamptz, integer) to service_role;

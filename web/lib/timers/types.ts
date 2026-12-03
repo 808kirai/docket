@@ -26,6 +26,8 @@ export interface TimerCounts {
   overdue: number;
   feeSuggestions: number;
   errors: number;
+  /** Missed instalments that reopened a settlement case (WP16). Present when the database reports it. */
+  reopened?: number;
 }
 
 /** Everything the job needs from the database. A fake in tests, PostgREST in production. */

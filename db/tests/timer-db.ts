@@ -62,7 +62,7 @@ export function sqlTimerDb(db: TestDb, hooks: Hooks = {}): TimerDb {
             'select public.run_timers($1::numeric[], $2::timestamptz, $3::integer) as r', [`{${fractions.join(',')}}`, nowIso ?? null, instalmentGraceDays ?? 0]))[0]!.r;
           const counts: TimerCounts = {
             remindersSent: row.reminders_sent!, remindersSkipped: row.reminders_skipped!, overdue: row.overdue!,
-            feeSuggestions: row.fee_suggestions!, errors: row.errors!,
+            feeSuggestions: row.fee_suggestions!, errors: row.errors!, reopened: row.reopened,
           };
           return counts;
         } catch (error) {

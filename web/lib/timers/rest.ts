@@ -80,6 +80,7 @@ export function createRestTimerDb({ url, serviceKey, fetch: fetchFn = fetch }: O
         remindersSent: Number(row.reminders_sent ?? 0), remindersSkipped: Number(row.reminders_skipped ?? 0),
         overdue: Number(row.overdue ?? 0), feeSuggestions: Number(row.fee_suggestions ?? 0), errors: Number(row.errors ?? 0),
       };
+      if (row.reopened !== undefined) counts.reopened = Number(row.reopened);
       return counts;
     },
   };

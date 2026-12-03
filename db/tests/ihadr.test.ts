@@ -22,17 +22,17 @@ async function asCaller<T>(caller: Caller, work: () => Promise<T>): Promise<T> {
 }
 
 /** a1 in settlement_tracking, with one instalment (due DUE) and nothing paid. */
-async function settlementCase(status = 'settlement_tracking') {
+async function settlementCase(status = 'settlement_tracking', caseId = world.cases.a1) {
   // the fixture gives a1 an unpaid instalment already: take it out, so these tests own the only one
-  await db.query(`delete from public.instalments where settlement_id in (select id from public.settlements where case_id = $1)`, [world.cases.a1]);
-  await db.query(`delete from public.settlements where case_id = $1`, [world.cases.a1]);
-  await db.query(`select set_config('app.moving_case', $1, true)`, [world.cases.a1]);
+  await db.query(`delete from public.instalments where settlement_id in (select id from public.settlements where case_id = $1)`, [caseId]);
+  await db.query(`delete from public.settlements where case_id = $1`, [caseId]);
+  await db.query(`select set_config('app.moving_case', $1, true)`, [caseId]);
   await db.query('update public.cases set status = $2::public.case_status, assigned_officer_id = $3 where id = $1',
-    [world.cases.a1, status, USERS.officer]);
+    [caseId, status, USERS.officer]);
   await db.query(`select set_config('app.moving_case', '', true)`);
   const [settlement] = await db.query<{ id: string }>(
     `insert into public.settlements (case_id, terms, total_cents, agreed_at) values ($1, 'PII-terms', 3000000, now()) returning id`,
-    [world.cases.a1]);
+    [caseId]);
   const [instalment] = await db.query<{ id: string }>(
     `insert into public.instalments (settlement_id, due_at, amount_cents) values ($1, $2, 1500000) returning id`,
     [settlement!.id, DUE]);
@@ -135,6 +135,57 @@ describe('the demo clock reopens a settlement case with no time given', () => {
       });
       expect(await status()).toBe('reopened');
       expect(await missedNotices()).toEqual(['instalment_missed:sms', 'instalment_missed:web']);
+    });
+  });
+});
+
+describe('a payment recorded at insert is confirmed the same way', () => {
+  it('the server key cannot insert an instalment that is already paid', async () => {
+    await db.undo(async () => {
+      const [settlement] = await db.query<{ id: string }>(
+        `insert into public.settlements (case_id, terms, total_cents, agreed_at) values ($1, 'PII-terms', 3000000, now()) returning id`, [world.cases.a1]);
+      expect(await errorOf(asCaller(SERVER, () => db.query(
+        `insert into public.instalments (settlement_id, due_at, amount_cents, paid_at) values ($1, now(), 1500000, now())`, [settlement!.id]))))
+        .toMatch(/^42501 payment_not_confirmed_by_officer/);
+    });
+  });
+
+  it('an officer can insert an instalment that is already paid, and the database records the officer', async () => {
+    await db.undo(async () => {
+      const [settlement] = await db.query<{ id: string }>(
+        `insert into public.settlements (case_id, terms, total_cents, agreed_at) values ($1, 'PII-terms', 3000000, now()) returning id`, [world.cases.a1]);
+      const [row] = await asCaller(signedIn(USERS.officer), () => db.query<{ id: string }>(
+        `insert into public.instalments (settlement_id, due_at, amount_cents, paid_at) values ($1, now(), 1500000, now()) returning id`, [settlement!.id]));
+      expect(await db.query<{ confirmed_by: string }>('select confirmed_by from public.instalments where id = $1', [row!.id]))
+        .toEqual([{ confirmed_by: USERS.officer }]);
+    });
+  });
+
+  it('the server key can insert an instalment that is not paid; nobody is recorded as having paid it', async () => {
+    await db.undo(async () => {
+      const [settlement] = await db.query<{ id: string }>(
+        `insert into public.settlements (case_id, terms, total_cents, agreed_at) values ($1, 'PII-terms', 3000000, now()) returning id`, [world.cases.a1]);
+      const [row] = await asCaller(SERVER, () => db.query<{ id: string }>(
+        `insert into public.instalments (settlement_id, due_at, amount_cents) values ($1, now(), 1500000) returning id`, [settlement!.id]));
+      expect(await db.query<{ confirmed_by: string | null }>('select confirmed_by from public.instalments where id = $1', [row!.id]))
+        .toEqual([{ confirmed_by: null }]);
+    });
+  });
+});
+
+describe('one case that fails does not stop the others', () => {
+  it('the failing case is counted in errors and rolled back alone; the other case still reopens', async () => {
+    await db.undo(async () => {
+      await settlementCase();                                  // a1: will fail
+      await settlementCase('settlement_tracking', world.cases.b2); // b2: must still reopen
+      await db.query(`create function public.poison_notice() returns trigger language plpgsql as $$
+        begin if new.case_id = '${world.cases.a1}' and new.template = 'instalment_missed' then raise exception 'poisoned'; end if; return new; end $$`);
+      await db.query(`create trigger poison before insert on public.notifications for each row execute function public.poison_notice()`);
+      const counts = await run(DUE);
+      expect(counts).toMatchObject({ reopened: 1, errors: 1 });
+      expect(await status()).toBe('settlement_tracking');
+      expect(await db.query<{ s: string }>('select status::text as s from public.cases where id = $1', [world.cases.b2]))
+        .toEqual([{ s: 'reopened' }]);
     });
   });
 });
