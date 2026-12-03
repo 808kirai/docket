@@ -835,7 +835,7 @@ describe.runIf(SERVER_URL)('an answer and the timer at the same moment (real ser
     const previous = db;
     db = main; // the helpers above use `db`
     try {
-      complainant ??= (await main.query<{ id: string }>(`insert into public.complainants (name) values ('Demo Complainant') returning id`))[0]!.id;
+      complainant = (await main.query<{ id: string }>(`insert into public.complainants (name) values ('Demo Complainant') returning id`))[0]!.id;
       advocateA = (await main.query<{ id: string }>(
         `insert into public.advocates (full_name, admission_no) values ('Wakili Sampuli', $1) returning id`, [`DEMO/RACE/${randomUUID().slice(0, 8).toUpperCase()}`]))[0]!.id;
       const s = await makeCase({ lastDay: LAST_DAY, advocate: advocateA });
