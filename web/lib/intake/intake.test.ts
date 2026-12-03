@@ -5,7 +5,7 @@ import { FIELD_IDS, FIELD_TYPE, FORM_FIELDS, APP_FIELDS, NO_UNKNOWN, UNKNOWN } f
 import { helpFormSchema, missingFields, parseIsoDate, parseKesToCents, requiredFields } from "./schema";
 import type { HelpForm } from "./schema";
 import { formatKesCents, isConfirmed, readbackKey, readbackLines, READBACK_FIELDS } from "./readback";
-import { intakeTurn } from "./turn";
+import { intakeTurn, partiesOf } from "./turn";
 import { MemoryLlmCache } from "../llm-cache";
 import { LlmProviderError } from "../llm-providers";
 import type { LlmProvider } from "../llm-providers";
@@ -277,5 +277,31 @@ describe("one intake turn (fake provider, invented text)", () => {
     };
     const r = await intakeTurn({ scope: "case-1", form: {}, personText: "x" }, deps(provider));
     expect(r.ok).toBe(false);
+  });
+});
+
+describe("the form's own names reach the redactor", () => {
+  it("a lower-case party name in the person's text never reaches the provider", async () => {
+    const seen: string[] = [];
+    const provider: LlmProvider = {
+      name: "fake",
+      model: "fake-1",
+      async generate(request) {
+        seen.push(request.user);
+        return JSON.stringify({ reply: "ok", next_field: null, suggestions: [] });
+      },
+    };
+    const form: HelpForm = { s1_1a_first_name: "Peter", s1_1a_surname: "Nyokabi", s8_advocate_surname: "Odhiambo" };
+    const r = await intakeTurn({ scope: "case-1", form, personText: "my name is nyokabi and peter came, the advocate odhiambo did not reply" }, { provider, cache: new MemoryLlmCache() });
+    expect(r.ok).toBe(true);
+    const sent = seen.join("\n").toLowerCase();
+    expect(sent).not.toContain("nyokabi");
+    expect(sent).not.toContain("peter");
+    expect(sent).not.toContain("odhiambo");
+  });
+
+  it("an unknown name is not passed as a party", () => {
+    expect(partiesOf({ s1_1a_surname: "unknown" })).toEqual([]);
+    expect(partiesOf({ s12a_new_name: "Achieng Otieno" })).toEqual([{ role: "ADVOCATE", names: ["Achieng Otieno"] }]);
   });
 });

@@ -7,6 +7,7 @@ import type { LlmDeps } from "../llm";
 import { FIELD_IDS } from "./fields";
 import type { FieldId } from "./fields";
 import { missingFields } from "./schema";
+import type { Party } from "../redact";
 import type { HelpForm } from "./schema";
 
 export const TURN_PROMPT_VERSION = "intake-turn-1";
@@ -36,6 +37,23 @@ const INSTRUCTIONS = [
   "Never work out money, dates or outcomes. Never say a complaint is rejected or too old.",
 ].join("\n");
 
+/** The people the form already names, from the Help Form fields (never from the model). Complainant
+ *  names come from section 1; advocate names from section 8 and 12(a). Unknown is skipped. */
+export function partiesOf(form: HelpForm): Party[] {
+  const names = (...parts: unknown[]) =>
+    parts.filter((p): p is string => typeof p === "string" && p !== "unknown" && p.trim() !== "").join(" ").trim();
+  const parties: Party[] = [];
+  const complainant = names(form.s1_1a_first_name, form.s1_1a_other_name, form.s1_1a_surname);
+  if (complainant) parties.push({ role: "COMPLAINANT", names: [complainant] });
+  // s7a is a name AND an address in one field: it is not passed here, so the address words are not
+  // taken for names (a known gap, see the PR).
+  const advocate = names(form.s8_advocate_first_name, form.s8_advocate_other_name, form.s8_advocate_surname);
+  if (advocate) parties.push({ role: "ADVOCATE", names: [advocate] });
+  const newAdvocate = typeof form.s12a_new_name === "string" && form.s12a_new_name !== "unknown" ? form.s12a_new_name : "";
+  if (newAdvocate) parties.push({ role: "ADVOCATE", names: [newAdvocate] });
+  return parties;
+}
+
 export interface TurnInput {
   scope: string;
   form: HelpForm;
@@ -61,6 +79,8 @@ export async function intakeTurn(input: TurnInput, deps: LlmDeps = {}): Promise<
       schema: turnSchema,
       scope: input.scope,
       promptVersion: TURN_PROMPT_VERSION,
+      // The people the form already names: every part of their names is redacted, in any case.
+      parties: partiesOf(input.form),
     },
     deps,
   );
