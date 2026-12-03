@@ -13,11 +13,11 @@ const TABLES = [
   'advocate_responses', 'advocates', 'ai_suggestions', 'audit_log', 'case_events', 'cases', 'complainants',
   'deadlines', 'documents', 'drafts', 'extracted_transactions', 'help_forms', 'instalments', 'ledger_lines',
   'money_movements', 'notifications', 'public_holidays', 'response_lines', 'review_decisions', 'settlements',
-  'users', 'verification_records',
+  'timer_events', 'timer_state', 'users', 'verification_records',
 ];
 
 describe('schema', () => {
-  it('has the 22 tables of docs/plan.md', async () => {
+  it('has the 24 tables of docs/plan.md', async () => {
     expect(await names(`select tablename as name from pg_tables where schemaname = 'public' order by 1`)).toEqual(TABLES);
   });
 
@@ -132,8 +132,8 @@ describe('grants', () => {
     const callable = (role: string) => names(
       `select p.proname as name from pg_proc p join pg_namespace n on n.oid = p.pronamespace
        where n.nspname = 'public' and has_function_privilege('${role}', p.oid, 'execute') order by 1`);
-    expect(await callable('authenticated')).toEqual(['transition_case']);
-    expect(await callable('service_role')).toEqual(['check_tracking_pin', 'create_case', 'transition_case']);
+    expect(await callable('authenticated')).toEqual(['skip_demo_clock', 'transition_case']);
+    expect(await callable('service_role')).toEqual(['check_tracking_pin', 'create_case', 'finish_holiday_recompute', 'move_deadline', 'run_timers', 'transition_case']);
   });
 
   it('starts new tables and functions with no access at all', async () => {

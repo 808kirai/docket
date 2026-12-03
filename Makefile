@@ -10,7 +10,7 @@ else
   VENV_PY := .venv/bin/python
 endif
 
-.PHONY: setup test test-web test-docsvc test-db test-secrets dev-web dev-docsvc seed migrate eval e2e
+.PHONY: setup test test-web test-docsvc test-db test-secrets dev-web dev-docsvc seed migrate timers eval e2e
 
 ## One-time setup: git hook, web and db packages, Python virtual env for docsvc.
 setup:
@@ -54,6 +54,10 @@ seed:
 ## Applies new migrations to the hosted demo database and keeps its data.
 migrate:
 	cd db && npm run migrate
+
+## Runs the timer job once against the hosted project, as the hourly scheduler does. Prints counts only.
+timers:
+	cd db && npm run timers
 
 eval:
 	@echo make eval is not built yet: the eval harness is issue 21 && exit 1
