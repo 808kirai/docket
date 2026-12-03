@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Rest } from '../advocate-link/rest';
 import { RULES_VERSION } from '../rules/constants';
-import { approveDraft, loadCase, listQueue, saveReview, transitionCase } from './data';
+import { approveDraft, issueOrder, loadCase, loadLedger, listQueue, saveDraft, saveReview, transitionCase } from './data';
 
 const CASE_ID = '11111111-2222-3333-4444-555555555555';
 
@@ -92,4 +92,27 @@ describe('writes', () => {
 
 it('no spy was needed: the module uses only the Rest it is given', () => {
   expect(vi.isMockFunction(fakeRest().rest.rpc)).toBe(false);
+});
+
+describe('drafts and the issue move', () => {
+  it('the ledger lines are read for the case, by id, with no name or phone', async () => {
+    const { rest, calls } = fakeRest({ ledger_lines: [{ id: 'l1', case_id: CASE_ID, description: 'Fees', amount_cents: 100, status: 'admitted' }] });
+    const lines = await loadLedger(rest, CASE_ID);
+    expect(lines).toHaveLength(1);
+    expect(calls.select[0]!.query).not.toMatch(/name|phone/);
+    await expect(loadLedger(rest, 'bad')).rejects.toThrow('not an id');
+  });
+
+  it('a draft is inserted into drafts with its amount and rules version, for the case given', async () => {
+    const { rest, calls } = fakeRest();
+    await saveDraft(rest, { case_id: CASE_ID, kind: 'surrender_order', body: 'text', version: 1, rules_version: RULES_VERSION, amount_cents: 600_000_00 });
+    expect(calls.insert).toEqual([{ table: 'drafts', row: { case_id: CASE_ID, kind: 'surrender_order', body: 'text', version: 1, rules_version: RULES_VERSION, amount_cents: 600_000_00 } }]);
+    await expect(saveDraft(rest, { case_id: 'bad', kind: 'summary', body: 'x', version: 1, rules_version: RULES_VERSION, amount_cents: null })).rejects.toThrow('not an id');
+  });
+
+  it('issuing is the one move order_drafted -> order_issued, with no route and no reason', async () => {
+    const { rest, calls } = fakeRest({}, 'order_issued');
+    expect(await issueOrder(rest, CASE_ID)).toBe('order_issued');
+    expect(calls.rpc).toEqual([{ name: 'transition_case', body: { p_case_id: CASE_ID, p_to: 'order_issued', p_reason: null, p_route: null, p_rules_version: null } }]);
+  });
 });
