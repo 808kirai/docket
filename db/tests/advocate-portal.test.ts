@@ -133,7 +133,7 @@ const refused = (link: Link, lines: unknown, extra?: Extra) => errorOf(db.tryAs(
 const num = (value: unknown) => Number(value);
 
 async function ledgerOf(caseId: string) {
-  return (await db.query<LineRow>(
+  return (await db.query<LineRow & Record<string, unknown>>(
     `select id, case_id, transaction_id, description, amount_cents, status, admitted_cents, not_admitted_reason, source_ref
      from public.ledger_lines where case_id = $1 order by description`, [caseId]))
     .map((row) => ({ ...row, amount_cents: num(row.amount_cents), admitted_cents: row.admitted_cents === null ? null : num(row.admitted_cents) }));
@@ -725,7 +725,7 @@ describe('a late answer', () => {
       const link = await issue(s);
       const state = await db.undo(async () => {
         await become(db, SERVER);
-        await db.query('select public.finish_holiday_recompute($1::date[])', ['{}']);
+        await db.query('select public.finish_holiday_recompute($1::jsonb)', ['[]']);
         await db.query(CALL, argsOf(link.hash, usual(s)));
         const [run] = await db.query<{ r: Record<string, number> }>(`select public.run_timers('{0.5,0.9}'::numeric[], $1::timestamptz) as r`, ['2099-12-31T21:00:00Z']);
         await db.run('reset role');
@@ -793,11 +793,12 @@ describe('property: the SQL answer is the ledger code\'s answer', () => {
 
           const rows = await ledgerOf(s.caseId);
           let admitted = 0;
-          for (const [i, a] of answers.entries()) {
+          for (let i = 0; i < answers.length; i++) {
+            const a = answers[i]!;
             const expected = applyAnswer({ amount_cents: amounts[i]! }, a);
             const row = rows.find((r) => r.id === s.lines[i]!.id)!;
             expect({ status: row.status, admitted_cents: row.admitted_cents, not_admitted_reason: row.not_admitted_reason }, `line ${i}`).toEqual(expected);
-            admitted += a.position === 'admit' ? amounts[i]! : a.position === 'admit_part' ? a.admittedCents : 0;
+            admitted += a.position === 'admit' ? amounts[i]! : a.position === 'admit_part' ? a.admittedCents! : 0;
           }
           expect(ledgerSummary([], rows).claim.admittedCents).toBe(admitted);
           expect(await statusOf(s.caseId)).toBe('advocate_responded');
@@ -822,7 +823,7 @@ describe.runIf(SERVER_URL)('an answer and the timer at the same moment (real ser
       await main.query('insert into auth.users (id, email) values ($1, $2)', [ids[name], `${name}@docket.example`]);
       await main.query('insert into public.users (id, role, full_name) values ($1, $2, $3)', [ids[name], role, `Demo ${name}`]);
     }
-    await main.query('select public.finish_holiday_recompute($1::date[])', ['{}']);
+    await main.query('select public.finish_holiday_recompute($1::jsonb)', ['[]']);
     timer = await main.connect();
     answer = await main.connect();
     for (const connection of [main, timer, answer]) await connection.run(`set lock_timeout = '15s'`);
