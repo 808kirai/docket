@@ -7,6 +7,9 @@ import { t } from "@/lib/i18n";
 // The link is the only key. The page reads its params at request time, so it is never prerendered;
 // its headers (next.config.ts) keep it out of caches, search engines and referrers.
 
+// A blocking route: it reads its params and the database at request time, so it is never prerendered.
+export const instant = false;
+
 export const metadata: Metadata = {
   title: t("sw", "respond.title"),
   robots: { index: false, follow: false },
