@@ -5,6 +5,9 @@ import { officerRest, OFFICER_ROLES } from "@/lib/officer/server";
 import { requireStaff } from "@/lib/staff/require";
 import { t } from "@/lib/i18n";
 
+// Reads the staff session at request time: a blocking route, never prerendered.
+export const instant = false;
+
 export const metadata: Metadata = {
   title: t("sw", "officer.queue.title"),
   robots: { index: false, follow: false },

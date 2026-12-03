@@ -7,6 +7,9 @@ import { notFound } from "next/navigation";
 import { decideApproval, decideReview, decideRoute } from "@/app/staff/cases/[id]/actions";
 import { t } from "@/lib/i18n";
 
+// Reads the staff session at request time: a blocking route, never prerendered.
+export const instant = false;
+
 export const metadata: Metadata = {
   title: t("sw", "officer.case.audit"),
   robots: { index: false, follow: false },
