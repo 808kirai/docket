@@ -7,3 +7,5 @@ pdfplumber==0.11.11
 pdfminer.six==20260107
 python-multipart==0.0.34
 tzdata==2026.6
+# PDF layout for the complaint working copy (WP7).
+reportlab==5.1.2
