@@ -54,12 +54,12 @@ export function sqlTimerDb(db: TestDb, hooks: Hooks = {}): TimerDb {
       })))]);
     }),
 
-    runTimers: async (fractions, nowIso) => {
+    runTimers: async (fractions, nowIso, instalmentGraceDays) => {
       if (!ran) { ran = true; await hooks.beforeFirstRun?.(); }
       return asServer(async () => {
         try {
           const row = (await db.query<{ r: Record<string, number> }>(
-            'select public.run_timers($1::numeric[], $2::timestamptz) as r', [`{${fractions.join(',')}}`, nowIso ?? null]))[0]!.r;
+            'select public.run_timers($1::numeric[], $2::timestamptz, $3::integer) as r', [`{${fractions.join(',')}}`, nowIso ?? null, instalmentGraceDays ?? 0]))[0]!.r;
           const counts: TimerCounts = {
             remindersSent: row.reminders_sent!, remindersSkipped: row.reminders_skipped!, overdue: row.overdue!,
             feeSuggestions: row.fee_suggestions!, errors: row.errors!,
