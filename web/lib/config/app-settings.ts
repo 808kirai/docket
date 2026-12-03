@@ -19,6 +19,9 @@ export const APP_SETTINGS = {
   llmMaxTemperature: 0.3,
   /** The demo clock exists only when DEMO_MODE=true. */
   demoClockRequiresDemoMode: true,
+  /** USSD PIN tries: this many wrong tries per file reference, or per phone, inside the window, then refused. */
+  ussdMaxPinAttempts: 5,
+  ussdAttemptWindowMinutes: 15,
   /** A document is read as a type only at or above this confidence; below it the person is asked. */
   documentTypeMinConfidence: 0.7,
   /** An instalment is missed this many days after its due instant, and only if not paid by then (a product choice). */
