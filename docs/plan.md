@@ -113,7 +113,7 @@ There are 14 modules. P0 modules must work in the demo; P1 modules should work; 
 
 ## Data model
 
-There are 24 Postgres tables in Supabase. Money is stored as integer cents (`amount_kes_cents`), never as floats. Every table has `id` (uuid), `created_at`, `created_by` and `case_id` where relevant, and is covered by row-level security.
+There are 25 Postgres tables in Supabase: the 22 of the core flow, `timer_events` and `timer_state` (0009), and `report_exports` (0010). Money is stored as integer cents (`amount_kes_cents`), never as floats. Every table has `id` (uuid), `created_at`, `created_by` and `case_id` where relevant, and is covered by row-level security.
 
 | Table | Key fields | Notes |
 | --- | --- | --- |

@@ -13,7 +13,7 @@ make timers     # runs the timer job once against the hosted project (counts onl
 | --- | --- |
 | `migrations/` | SQL files, applied once each in name order. Never edit one that has been applied anywhere: add a new file |
 | `lib/` | Connection, migration runner, wipe guard, demo logins |
-| `seed/` | Demo people, demo dates, the rebuild |
+| `seed/` | Demo people, demo dates, the rebuild, the opt-in dashboard cases |
 | `scripts/` | What `make seed` and `make migrate` run |
 | `tests/` | The same tests run on PGlite locally and on Postgres 17 in CI |
 | `certs/` | Supabase's public root certificate, so the connection is verified |
@@ -49,6 +49,39 @@ await supabase.rpc('transition_case', {
 | server (`service_role`) | Everything | Everything except status, history, anything that carries an officer's name, and who is on the Roll (an advocate's `on_roll`, `practising_status` and `verification_source`: an officer confirms those) |
 
 Nobody can delete.
+
+## The Commission dashboard
+
+Migration `0010` adds eight views, `dashboard_*`, with the numbers behind the Commission dashboard (WP17). They are views, not functions, because the API may call only `transition_case` (`tests/schema.test.ts` pins that). Each one:
+
+- runs as the signed-in caller (`security_invoker`), so row-level security still applies, and returns rows only to staff (officer, senior officer, commissioner). Anyone else, including an admin, gets none. Anon and the server key are refused, so the page must read them with the officer's own session;
+- holds no name, phone number or text: cases, advocates and officers are ids, and the page looks a name up only for a staff member who needs it;
+- never calls `now()`. A stage that has not ended has `left_at` null and `seconds` null, and the page measures it against the date it is shown for.
+
+The definitions are product choices, not legal rules. The page prints each one next to its chart.
+
+| View | What it shows |
+| --- | --- |
+| `dashboard_backlog` | Cases by status, every status present. `is_open` is false for the statuses a case does not leave (`app.terminal_statuses()`, which must equal `TERMINAL_STATUSES` in `web/lib/rules`) |
+| `dashboard_stage_spans` | One row per stay in a non-terminal status, from the event that entered it to the next event |
+| `dashboard_money` | One row: claimed, admitted, scheduled and recovered cents. Each ledger line counts once, whatever its status or how many answers it has had. Admitted is a line's whole amount if admitted, its `admitted_cents` if partly admitted, else 0. Recovered is the sum of instalments with a recorded payment (`paid_at`), and nothing else |
+| `dashboard_ledger_status` | The same claim split by line status. Its rows add up to `dashboard_money` |
+| `dashboard_repeat_advocates` | Advocates named on two or more complaints, most first |
+| `dashboard_officer_workload` | Open and closed cases per assigned officer; `officer_id` null is cases nobody has been given |
+| `dashboard_ai_decisions` | Accepted, edited and overridden decisions per kind of AI suggestion. The page divides, and shows no rate while `decisions` is 0 |
+| `dashboard_quarter_totals` | Per calendar quarter, in Nairobi dates: received, disposed (reached a terminal status), pending at the quarter's end, and the KSh claimed and admitted on the complaints received that quarter, and recovered in it. "Quarter totals" is a product report, not the s.53(9) report |
+
+Every export of these numbers adds a row to `report_exports`: which report, the day it was measured for and how many rows, by whom (`created_by`). It never holds the rows. Staff add a row in their own name and read the log. Like the audit log it can only be added to, and each insert is audit-logged.
+
+### Seed data for the dashboard
+
+The demo database has three persona cases. To fill the dashboard too, add 42 made-up cases (every status, advocates with repeat complaints, answers, settlements, instalments and AI decisions over three quarters):
+
+```
+DASHBOARD_DATA=1 make seed
+```
+
+Without `DASHBOARD_DATA=1` the seed is unchanged. The cases go in through `app.insert_case` and `app.apply_transition`, so every history is one the rules allow, each move by an actor that may make it. All names are invented. `seed/dashboard.ts` also works out the expected numbers from its own spec, in plain TypeScript, and `tests/dashboard.test.ts` checks every view against them and against separate SQL on the base tables.
 
 ## Timers
 

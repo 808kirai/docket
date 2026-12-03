@@ -5,16 +5,26 @@ import { deadlineExpiresAt } from '../../web/lib/rules/index';
 import type { Db } from '../lib/db';
 import { applyMigrations } from '../lib/migrations';
 import { markAsDemo, wipeDemo } from '../lib/reset';
+import { addDashboardData } from './dashboard';
 import { ADVOCATES, BRIAN_COMPLAINANT_ID, BRIAN_DEPOSIT_CENTS, COMPLAINANTS, HOLIDAYS, PEOPLE } from './data';
 import { addDays, assertDemoDate, brianLastDay, brianServedOn, nairobi } from './demo-date';
 
-export interface SeedResult { brian: { fileRef: string; trackingPin: string; lastDayToAnswer: string } }
+export interface SeedResult {
+  brian: { fileRef: string; trackingPin: string; lastDayToAnswer: string };
+  /** How many extra cases the dashboard data added; 0 unless asked for. */
+  dashboardCases: number;
+}
+
+export interface SeedOptions {
+  /** Also add the made-up cases the Commission dashboard shows (seed/dashboard.ts). Off by default. */
+  dashboard?: boolean;
+}
 
 /**
  * Call it inside a transaction: if anything fails, the old database stays as it was. The people in
  * PEOPLE must already exist in auth.users.
  */
-export async function rebuildDemo(db: Db, demoDate: string): Promise<SeedResult> {
+export async function rebuildDemo(db: Db, demoDate: string, options: SeedOptions = {}): Promise<SeedResult> {
   assertDemoDate(demoDate);
   await wipeDemo(db);
   await applyMigrations(db);
@@ -24,9 +34,10 @@ export async function rebuildDemo(db: Db, demoDate: string): Promise<SeedResult>
 
   await addPeople(db, demoDate);
   const brian = await addBrian(db, demoDate);
+  const dashboardCases = options.dashboard ? (await addDashboardData(db, demoDate)).cases : 0;
 
   await markAsDemo(db);
-  return { brian };
+  return { brian, dashboardCases };
 }
 
 async function addPeople(db: Db, demoDate: string): Promise<void> {
