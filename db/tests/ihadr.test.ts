@@ -200,6 +200,16 @@ describe('payment is confirmed by an officer only', () => {
     });
   });
 
+  it('the server key cannot choose who confirmed a payment: the trigger keeps the recorded officer', async () => {
+    await db.undo(async () => {
+      const { instalment } = await settlementCase();
+      await asCaller(signedIn(USERS.officer), () => db.query(`update public.instalments set paid_at = now() where id = $1`, [instalment]));
+      await asCaller(SERVER, () => db.query(`update public.instalments set confirmed_by = $2 where id = $1`, [instalment, USERS.advocateX]));
+      expect(await db.query<{ confirmed_by: string }>('select confirmed_by from public.instalments where id = $1', [instalment]))
+        .toEqual([{ confirmed_by: USERS.officer }]);
+    });
+  });
+
   it('every change to an instalment is in the audit log', async () => {
     await db.undo(async () => {
       const { instalment } = await settlementCase();
