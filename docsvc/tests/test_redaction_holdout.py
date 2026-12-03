@@ -8,7 +8,8 @@ from generators.redaction_holdout import KINDS, OUT, build_rows, check
 def test_every_span_matches_its_text_and_the_file_is_the_generator_output() -> None:
     rows = build_rows()
     assert check(rows) == []
-    assert OUT.read_text(encoding="utf-8") == "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)
+    expected = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)
+    assert OUT.read_text(encoding="utf-8") == expected
 
 
 def test_the_set_has_100_texts_with_20_clean_and_only_known_kinds() -> None:
