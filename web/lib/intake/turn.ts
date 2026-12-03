@@ -45,8 +45,9 @@ export function partiesOf(form: HelpForm): Party[] {
   const parties: Party[] = [];
   const complainant = names(form.s1_1a_first_name, form.s1_1a_other_name, form.s1_1a_surname);
   if (complainant) parties.push({ role: "COMPLAINANT", names: [complainant] });
-  // s7a is a name AND an address in one field: it is not passed here, so the address words are not
-  // taken for names (a known gap, see the PR).
+  // 7(a) is asked as two app fields, so only the name goes in; the address words are not names.
+  const otherName = typeof form.app_s7a_name === "string" && form.app_s7a_name !== "unknown" ? form.app_s7a_name : "";
+  if (otherName) parties.push({ role: "COMPLAINANT", names: [otherName] });
   const advocate = names(form.s8_advocate_first_name, form.s8_advocate_other_name, form.s8_advocate_surname);
   if (advocate) parties.push({ role: "ADVOCATE", names: [advocate] });
   const newAdvocate = typeof form.s12a_new_name === "string" && form.s12a_new_name !== "unknown" ? form.s12a_new_name : "";

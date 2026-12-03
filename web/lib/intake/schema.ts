@@ -67,6 +67,14 @@ export const helpFormSchema = z.object(
 
 export type HelpForm = Partial<Record<FieldId, string | number | boolean>>;
 
+/** The form field 7(a) is the join of the two app questions: name, then address. */
+export function formS7a(form: HelpForm): string | undefined {
+  const name = form.app_s7a_name, address = form.app_s7a_address;
+  if (name === undefined || address === undefined) return undefined;
+  if (name === UNKNOWN || address === UNKNOWN) return UNKNOWN;
+  return `${name}, ${address}`;
+}
+
 /** Fields intake must have before it can finish. Each conditional one is named with its trigger. */
 export function requiredFields(form: HelpForm): FieldId[] {
   const needed: FieldId[] = [

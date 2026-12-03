@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import { readFileSync } from "node:fs";
 import { FIELD_IDS, FIELD_TYPE, FORM_FIELDS, APP_FIELDS, NO_UNKNOWN, UNKNOWN } from "./fields";
-import { helpFormSchema, missingFields, parseIsoDate, parseKesToCents, requiredFields } from "./schema";
+import { formS7a, helpFormSchema, missingFields, parseIsoDate, parseKesToCents, requiredFields } from "./schema";
 import type { HelpForm } from "./schema";
 import { formatKesCents, isConfirmed, readbackKey, readbackLines, READBACK_FIELDS } from "./readback";
 import { intakeTurn, partiesOf } from "./turn";
@@ -73,7 +73,7 @@ describe("the Help Form field list matches docs/help-form-fields.md", () => {
   const doc = readFileSync(new URL("../../../docs/help-form-fields.md", import.meta.url), "utf8");
 
   it("every form field id in the code appears in the document, and every id in the document is in the code", () => {
-    const inDoc = [...doc.matchAll(/`((?:s\d+|decl)[a-z0-9_]*|app_[a-z_]+)`/g)].map((m) => m[1]);
+    const inDoc = [...doc.matchAll(/`((?:s\d+|decl)[a-z0-9_]*|app_[a-z0-9_]+)`/g)].map((m) => m[1]);
     expect(new Set(inDoc.filter((id) => !id.startsWith("app_")))).toEqual(new Set(FORM_FIELDS));
     expect(new Set(inDoc.filter((id) => id.startsWith("app_")))).toEqual(new Set(APP_FIELDS));
   });
@@ -303,5 +303,19 @@ describe("the form's own names reach the redactor", () => {
   it("an unknown name is not passed as a party", () => {
     expect(partiesOf({ s1_1a_surname: "unknown" })).toEqual([]);
     expect(partiesOf({ s12a_new_name: "Achieng Otieno" })).toEqual([{ role: "ADVOCATE", names: ["Achieng Otieno"] }]);
+  });
+});
+
+describe("7(a) is asked as a name and an address, and only the name is a party", () => {
+  it("the form field is the name then the address", () => {
+    expect(formS7a({ app_s7a_name: "Esther Muthoni", app_s7a_address: "P.O. Box 123, Nairobi" })).toBe("Esther Muthoni, P.O. Box 123, Nairobi");
+    expect(formS7a({ app_s7a_name: "Esther Muthoni" })).toBeUndefined();
+    expect(formS7a({ app_s7a_name: "unknown", app_s7a_address: "Nairobi" })).toBe("unknown");
+  });
+
+  it("the name is passed as a party, the address is not", () => {
+    const parties = partiesOf({ app_s7a_name: "Esther Muthoni", app_s7a_address: "Kitengela Road" });
+    expect(parties).toEqual([{ role: "COMPLAINANT", names: ["Esther Muthoni"] }]);
+    expect(JSON.stringify(parties)).not.toContain("Kitengela");
   });
 });
