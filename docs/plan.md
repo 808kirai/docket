@@ -33,7 +33,7 @@ We are building an intake-first case management system for the Advocates Complai
 
 **Out of scope (say so in the pitch):** forgery detection, any automatic rejection, real personal data, scraping the LSK or Judiciary sites, a live USSD short code, and a production deployment.
 
-**Done on 11 December means:**
+**Done on 18 December means:**
 
 - a hosted demo link, a public repo, a demo video, a README, a one-page compliance sheet and an evaluation report;
 - three scripted personas run end to end with no manual database edits.
@@ -113,7 +113,7 @@ There are 14 modules. P0 modules must work in the demo; P1 modules should work; 
 
 ## Data model
 
-There are 25 Postgres tables in Supabase: the 22 of the core flow, `timer_events` and `timer_state` (0009), and `report_exports` (0010). Money is stored as integer cents (`amount_kes_cents`), never as floats. Every table has `id` (uuid), `created_at`, `created_by` and `case_id` where relevant, and is covered by row-level security.
+There are 27 Postgres tables in Supabase: the 22 of the core flow, `timer_events` and `timer_state` (0009), `report_exports` (0010), and `advocate_links` and `response_documents` (0011). Money is stored as integer cents (`amount_kes_cents`), never as floats. Every table has `id` (uuid), `created_at`, `created_by` and `case_id` where relevant, and is covered by row-level security.
 
 | Table | Key fields | Notes |
 | --- | --- | --- |
@@ -334,7 +334,7 @@ Every results file records: run id, git commit, model version, prompt version, d
 
 ## Day-by-day build plan
 
-The plan freezes features on 8 December and submits on the morning of 11 December, which leaves two full days for joining modules and testing. With agents doing most of the coding, each person's job is to specify, review and test their area.
+The plan freezes features on 10 December and submits on 18 December, which leaves eight days for joining modules and testing. The day-by-day table below was drawn for an earlier schedule (freeze on 8 December, submission on 11 December) and has not been re-planned: read its dates after 6 December as relative order, not as deadlines. With agents doing most of the coding, each person's job is to specify, review and test their area.
 
 **Roles:** A = full-stack and CMS lead. B = AI and retrieval. C = documents, OCR, voice, SMS and USSD. D = legal, evaluation, compliance and pitch (ideally a law student).
 
@@ -631,7 +631,7 @@ The biggest risks are a wrong legal figure in a draft order, a broken live demo 
 | --- | --- | --- | --- | --- | --- |
 | 1 | Planning | Building to a rubric you guessed while the real one asks for something else (e.g. a specific deliverable format) | When you register, save a copy of the rules and deliverables and check this plan against them | The rules ask for something this plan doesn't produce | H |
 | 2 | Planning | Team of 3–4 not registered correctly, or no mixed-university bonus | Confirm registration and team rules now | No confirmation email | H |
-| 3 | Planning | Scope creep: adding features after the freeze | Hard freeze on 8 Dec; new ideas go to a "roadmap" list | "Just one more feature" on Day 9+ | H |
+| 3 | Planning | Scope creep: adding features after the freeze | Hard freeze on 10 Dec; new ideas go to a "roadmap" list | "Just one more feature" on Day 9+ | H |
 | 4 | Legal | Undisputed amount computed from the complainant's evidence alone | Only admitted lines count toward 6B (see the legal rules table) | A surrender order exists before the advocate has responded | H |
 | 5 | Legal | Compensation over KES 100,000, or 6B used after a civil suit | Hard-coded cap and block, with unit tests | Tests for these rules are missing | H |
 | 6 | Legal | Agent invents a legal rule, a time limit or a section number | Rules come only from the signed-off table; the citation check rejects text not found in the corpus | A citation you can't find on Kenya Law | H |
@@ -663,7 +663,7 @@ The biggest risks are a wrong legal figure in a draft order, a broken live demo 
 | 32 | Demo | Live demo depends on the internet, a quota and a cold start all at once | Rehearse 5 times; a recorded backup video; a seeded demo database | A rehearsal fails even once | H |
 | 33 | Demo | Demo shows features instead of a story | Three personas with a beginning, middle and end; KSh recovered as the climax | A tour of menus in rehearsal | M |
 | 34 | Demo | Kiswahili UI copy has mistakes | A native speaker reviews every string | Literal-sounding translations | M |
-| 35 | Submission | Missing the deadline because of a last-minute upload or format problem | Submit by noon on 11 Dec; confirm receipt | Still recording on 11 Dec | H |
+| 35 | Submission | Missing the deadline because of a last-minute upload or format problem | Submit by noon on 18 Dec; confirm receipt | Still recording on 18 Dec | H |
 | 36 | Submission | Repo private, broken links, or secrets in history | Check in incognito; rotate any key that was ever committed | Link needs a login | H |
 | 37 | Submission | README doesn't say how to run it | Copy-paste setup steps tested on a clean machine | A teammate can't run it from the README alone | M |
 | 38 | Pitch | Overclaiming ("clears the backlog", "detects fraud", "verifies documents") | Claim only measured results; use the eval numbers | Words like "eliminates" or "guarantees" | H |
@@ -674,7 +674,7 @@ The biggest risks are a wrong legal figure in a draft order, a broken live demo 
 
 ## Submission, demo and pitch checklist
 
-Submit by noon on 11 December with every item below ticked; anything unticked on 10 December gets cut or fixed that day.
+Submit by noon on 18 December with every item below ticked; anything unticked on 17 December gets cut or fixed that day.
 
 **Deliverables:**
 

@@ -26,6 +26,8 @@ export interface TimerCounts {
   overdue: number;
   feeSuggestions: number;
   errors: number;
+  /** Missed instalments that reopened a settlement case (WP16). Present when the database reports it. */
+  reopened?: number;
 }
 
 /** Everything the job needs from the database. A fake in tests, PostgREST in production. */
@@ -41,7 +43,7 @@ export interface TimerDb {
   /** Says the recompute has finished for exactly these holidays. */
   finishHolidayRecompute(holidays: readonly Holiday[]): Promise<void>;
   /** Raises TimerError('recompute_needed') if the holidays changed since finishHolidayRecompute. */
-  runTimers(fractions: readonly number[], nowIso?: string): Promise<TimerCounts>;
+  runTimers(fractions: readonly number[], nowIso?: string, instalmentGraceDays?: number): Promise<TimerCounts>;
 }
 
 export type TimerErrorCode =

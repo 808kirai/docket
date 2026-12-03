@@ -133,5 +133,7 @@
   "mandate.flag.R20_FORGERY_OR_FRAUD": "Kama madai haya ni ya Tume au ya Idara ya Upelelezi wa Jinai ni jambo linalojadiliwa hadharani. Afisa ndiye anayeamua.",
   "mandate.bothOptions": "Hakuna njia inayopendekezwa kwa malalamiko haya. Chagua moja kati ya chaguo mbili na utoe sababu.",
   "mandate.discarded": "Pendekezo la modeli haliwezi kuthibitishwa dhidi ya maandishi ya chanzo, kwa hivyo hakuna pendekezo linaloonyeshwa. Afisa ndiye anayeamua.",
-  "mandate.needsHuman": "Hakuna pendekezo kwa sasa. Afisa ndiye anayeamua."
+  "mandate.needsHuman": "Hakuna pendekezo kwa sasa. Afisa ndiye anayeamua.",
+  "ihadr.suggest.reconcile": "Pendekezo: fikiria IHADR. Tume ndiyo inayoamua kama jambo ni zito au kali.",
+  "instalment.missed.notice": "Malipo ya awamu hayakulipwa kufikia tarehe yake. Kesi imefunguliwa upya kwa ukaguzi. Afisa ndiye anayeamua hatua inayofuata."
 }
