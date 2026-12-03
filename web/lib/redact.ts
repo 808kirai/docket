@@ -593,7 +593,7 @@ function isLowerNameCandidate(w: Word): boolean {
 /** Names written in lower case, next to a cue: "with lulu,", "mteja wa oyugi amelipa",
  *  "lulu anasema", "dedan tirop alisign". One or two lower-case words. Capitalised words are left
  *  to the other detectors. */
-const GENERIC_PRE: ReadonlySet<string> = new Set(["msee", "dem", "bro", "sistaa", "tell", "with", "ndugu", "rafiki", "dada", "kaka"]);
+const GENERIC_PRE: ReadonlySet<string> = new Set(["wakili", "advocate", "msee", "dem", "bro", "sistaa", "tell", "with", "ndugu", "rafiki", "dada", "kaka", "i am", "mteja wa", "niko na", "namba ya", "mama", "baba", "mzee", "mjomba", "shangazi"]);
 
 function detectLowercaseCued(text: string, words: Word[], spans: Span[]): void {
   const pre = PRE_NAME_CUES.map((c) => c.split(" "));
