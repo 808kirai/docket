@@ -24,4 +24,6 @@ export const APP_SETTINGS = {
   ussdAttemptWindowMinutes: 15,
   /** A document is read as a type only at or above this confidence; below it the person is asked. */
   documentTypeMinConfidence: 0.7,
+  /** An instalment is missed this many days after its due instant, and only if not paid by then (a product choice). */
+  instalmentGraceDays: 0,
 } as const;

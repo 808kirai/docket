@@ -63,7 +63,7 @@ describe('createRestTimerDb', () => {
     expect(seen.map((s) => [s.method, s.url.split('/rest/v1/')[1], s.body])).toEqual([
       ['POST', 'rpc/move_deadline', { p_deadline_id: 'abc', p_new_last_day: '2026-12-16', p_now: null, p_holiday: null }],
       ['POST', 'rpc/finish_holiday_recompute', { p_holidays: [{ date: '2026-12-09', kind: 'gazetted', announced_on: null }] }],
-      ['POST', 'rpc/run_timers', { p_reminder_fractions: [0.5, 0.9], p_now: '2026-12-20T00:00:00.000Z' }],
+      ['POST', 'rpc/run_timers', { p_reminder_fractions: [0.5, 0.9], p_now: '2026-12-20T00:00:00.000Z', p_instalment_grace_days: 0 }],
     ]);
   });
 
