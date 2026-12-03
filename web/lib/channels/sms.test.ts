@@ -25,7 +25,8 @@ describe('the Africa\'s Talking sandbox SMS sender', () => {
       return reply({ SMSMessageData: { Recipients: [{ status: 'Success', messageId: 'ATXid_123', statusCode: 101 }] } })(url, init);
     };
     expect(await sendSms(CONFIG, TO, MSG, fetchFn)).toEqual({ status: 'sent', messageId: 'ATXid_123', providerStatus: 'Success' });
-    expect(seenUrl).toBe(`${SANDBOX_HOST}/version1/messages`);
+    expect(seenUrl).toBe('https://api.sandbox.africastalking.com/version1/messages');
+    expect(SANDBOX_HOST).toBe('https://api.sandbox.africastalking.com');
   });
 
   it('any other sandbox answer is failed, with no sent result', async () => {

@@ -42,12 +42,13 @@ export async function ussdReply(text: string, phone: string, deps: UssdDeps): Pr
   const [, ref, pin] = parts as [string, string, string];
   const keys = [attemptKey('ref', ref), attemptKey('phone', phone)];
   if (deps.limiter.isLocked(keys)) return end('en', 'channel.ussd.locked');
+  // Reserve this try before the database is asked. The check and the reservation run with no await
+  // between them, so parallel requests cannot all pass the check first. A success gives the try back.
+  deps.limiter.recordFailure(keys);
 
   const found = REF.test(ref) && PIN.test(pin) ? await deps.checkPin(ref, pin) : null;
   const c = found ? await deps.getCase(found) : null;
-  if (!c) {
-    deps.limiter.recordFailure(keys);
-    return end('en', 'channel.ussd.not_found');
-  }
+  if (!c) return end('en', 'channel.ussd.not_found');
+  deps.limiter.undo(keys);
   return end(c.language, 'channel.ussd.found', { ref, status: t(c.language, `channel.status.${c.status}` as MessageKey) });
 }

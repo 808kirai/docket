@@ -1,8 +1,8 @@
 // Africa's Talking USSD callback. The path segment must equal AT_CALLBACK_SECRET (constant-time check).
 // The reply is plain text starting with CON or END. Nothing from the request is logged.
-import { callbackAuthorised } from '@/lib/channels/callback-auth';
-import { ussdDeps } from '@/lib/channels/db';
-import { ussdReply } from '@/lib/channels/ussd';
+import { callbackAuthorised } from '../../../../lib/channels/callback-auth';
+import { ussdDeps } from '../../../../lib/channels/db';
+import { ussdReply } from '../../../../lib/channels/ussd';
 
 export async function POST(request: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;

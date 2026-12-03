@@ -27,6 +27,16 @@ export class AttemptLimiter {
     for (const key of keys) this.failures.set(key, [...this.recent(key), at]);
   }
 
+  /** Gives back the most recent try for each key (a check that succeeded). */
+  undo(keys: string[]): void {
+    for (const key of keys) {
+      const list = this.failures.get(key);
+      if (!list || list.length === 0) continue;
+      list.pop();
+      if (list.length === 0) this.failures.delete(key);
+    }
+  }
+
   private recent(key: string): number[] {
     const cutoff = this.now() - this.windowMs;
     const kept = (this.failures.get(key) ?? []).filter((at) => at > cutoff);

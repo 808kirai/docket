@@ -68,6 +68,11 @@ export const ussdLimiter = new AttemptLimiter(
   APP_SETTINGS.ussdAttemptWindowMinutes * 60_000,
 );
 
-export function ussdDeps(env: ServiceEnv = serviceEnv()): UssdDeps {
-  return { checkPin: checkTrackingPinRpc(env), getCase: getCaseRpc(env), limiter: ussdLimiter };
+/** The database is read only when a PIN is checked, so the menu works without it. */
+export function ussdDeps(env?: ServiceEnv): UssdDeps {
+  return {
+    checkPin: async (fileRef, pin) => checkTrackingPinRpc(env ?? serviceEnv())(fileRef, pin),
+    getCase: async (caseId) => getCaseRpc(env ?? serviceEnv())(caseId),
+    limiter: ussdLimiter,
+  };
 }

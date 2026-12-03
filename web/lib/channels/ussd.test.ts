@@ -78,3 +78,41 @@ describe('the USSD check-my-case menu', () => {
     expect(await ussdReply(`1*${REF}*${PIN}*9`, PHONE, deps())).toBe('END Invalid choice.');
   });
 });
+
+describe('the PIN limit holds under parallel requests and across the fields it counts', () => {
+  it('N parallel wrong guesses at one reference reach the PIN check at most max times', async () => {
+    let calls = 0;
+    const d = deps({
+      checkPin: async () => {
+        calls += 1;
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        return null;
+      },
+    });
+    const replies = await Promise.all(Array.from({ length: 50 }, (_, i) => ussdReply(`1*${REF}*${String(i).padStart(6, '0')}`, PHONE, d)));
+    expect(calls).toBeLessThanOrEqual(3);
+    expect(replies.filter((r) => r === 'END Too many attempts. Please try again later.').length).toBeGreaterThan(0);
+  });
+
+  it('the reference counts across phones: three phones fail on one reference, and a fourth phone with the right PIN is locked', async () => {
+    const d = deps();
+    for (const phone of ['+254711000001', '+254711000002', '+254711000003']) {
+      await ussdReply(`1*${REF}*000000`, phone, d);
+    }
+    expect(await ussdReply(`1*${REF}*${PIN}`, '+254711000004', d)).toBe('END Too many attempts. Please try again later.');
+  });
+
+  it('a malformed PIN gets the same words as a wrong PIN', async () => {
+    const wrong = await ussdReply(`1*${REF}*000000`, PHONE, deps());
+    expect(await ussdReply(`1*${REF}*12`, PHONE, deps())).toBe(wrong);
+    expect(await ussdReply(`1*${REF}*abcdef`, PHONE, deps())).toBe(wrong);
+  });
+
+  it('a successful check gives its try back, so one right answer does not use up the allowance', async () => {
+    const d = deps();
+    await ussdReply(`1*${REF}*000000`, PHONE, d);
+    await ussdReply(`1*${REF}*000000`, PHONE, d);
+    expect(await ussdReply(`1*${REF}*${PIN}`, PHONE, d)).toContain('Waiting for the advocate response');
+    expect(await ussdReply(`1*${REF}*${PIN}`, PHONE, d)).toContain('Waiting for the advocate response');
+  });
+});

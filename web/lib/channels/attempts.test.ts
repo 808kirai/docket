@@ -30,3 +30,15 @@ describe('the USSD PIN limiter', () => {
     expect(key).toMatch(/^phone:[0-9a-f]{64}$/);
   });
 });
+
+describe('giving a try back', () => {
+  it('undo removes one try for each key, so a successful check does not count', () => {
+    const limiter = new AttemptLimiter(2, 1000, () => 0);
+    const keys = [attemptKey('ref', 'ACC/2026/000001')];
+    limiter.recordFailure(keys);
+    limiter.recordFailure(keys);
+    expect(limiter.isLocked(keys)).toBe(true);
+    limiter.undo(keys);
+    expect(limiter.isLocked(keys)).toBe(false);
+  });
+});
