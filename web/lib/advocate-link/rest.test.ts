@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LinkError } from './errors';
-import { createRest } from './rest';
+import { createRest, createRestAs } from './rest';
 
 const KEY = 'service-key-do-not-leak-0123456789';
 const URL_BASE = 'https://db.example.test';
@@ -62,5 +62,22 @@ describe('the REST client', () => {
   it('returns no rows when the response is not a list', async () => {
     const rest = createRest({ url: URL_BASE, serviceKey: KEY, fetch: fakeFetch(() => json({ unexpected: true })).fn });
     expect(await rest.select('x', 'select=id')).toEqual([]);
+  });
+});
+
+describe('the REST client as a signed-in user', () => {
+  it('sends the public key and the user\'s token, never the service key', async () => {
+    const { fn, calls } = fakeFetch(() => json([{ role: 'officer' }]));
+    const rest = createRestAs({ url: `${URL_BASE}/`, anonKey: 'anon-public', accessToken: 'user-token', fetch: fn });
+    expect(await rest.select('users', 'select=role')).toEqual([{ role: 'officer' }]);
+    const headers = calls[0]!.init.headers as Record<string, string>;
+    expect(headers.apikey).toBe('anon-public');
+    expect(headers.Authorization).toBe('Bearer user-token');
+    expect(JSON.stringify(calls[0]!.init)).not.toContain(KEY);
+  });
+
+  it('refuses to start without a token or a public key', () => {
+    expect(() => createRestAs({ url: URL_BASE, anonKey: '', accessToken: 't' })).toThrow(new LinkError('secret_missing'));
+    expect(() => createRestAs({ url: URL_BASE, anonKey: 'a', accessToken: '' })).toThrow(new LinkError('secret_missing'));
   });
 });
