@@ -266,6 +266,17 @@ function detectPatterns(text: string, spans: Span[]): void {
 
 // ---- names -----------------------------------------------------------------------------------
 
+const PLAIN_OF = new WeakMap<Word, string>();
+/** plain(w.base), computed once per word: the lookups repeat it many times on a long text. */
+function plainOf(w: Word): string {
+  let p = PLAIN_OF.get(w);
+  if (p === undefined) {
+    p = plain(w.base);
+    PLAIN_OF.set(w, p);
+  }
+  return p;
+}
+
 interface Word {
   text: string; // as written, possessive included
   base: string; // without a trailing 's
@@ -288,7 +299,7 @@ function wordsOf(text: string): Word[] {
 
 /** The forms of a word to look up: "Kamauni" is also "Kamau" (the -ni ending). */
 function forms(word: Word): string[] {
-  const lower = plain(word.base);
+  const lower = plainOf(word);
   return lower.endsWith("ni") && lower.length > 4 ? [lower, lower.slice(0, -2)] : [lower];
 }
 
@@ -297,7 +308,7 @@ const isAllCaps = (w: Word) => w.base.length >= 3 && w.base === w.base.toUpperCa
 const isInitial = (w: Word) => w.base.length === 1 && UPPER.test(w.base);
 const inStoplist = (w: Word) => forms(w).some((f) => NOT_NAMES.has(f));
 // A title ("Mr", "Bi", "Wakili") is not part of a name: the name starts after it.
-const isTitle = (w: Word) => HONORIFICS.has(plain(w.base));
+const isTitle = (w: Word) => HONORIFICS.has(plainOf(w));
 const isNameLike = (w: Word) => isCapital(w) && w.base.length >= 2 && !inStoplist(w) && !isTitle(w);
 
 /** Do these two words touch, with nothing between them but spaces, a hyphen, or the dot of an
@@ -467,14 +478,14 @@ const CUES_BY_FIRST_WORD: ReadonlyMap<string, string[][]> = (() => {
 
 function detectCues(text: string, words: Word[], spans: Span[]): void {
   for (let i = 0; i < words.length; i++) {
-    const candidates = CUES_BY_FIRST_WORD.get(plain(words[i].base));
+    const candidates = CUES_BY_FIRST_WORD.get(plainOf(words[i]));
     if (!candidates) continue;
     for (const cue of candidates) {
       // The rest of the cue, one word at a time, with only spaces between its words.
       let last = i;
       while (last - i + 1 < cue.length) {
         const w = words[last + 1];
-        if (!w || plain(w.base) !== cue[last - i + 1] || !/^[ \t]+$/.test(text.slice(words[last].end, w.start))) break;
+        if (!w || plainOf(w) !== cue[last - i + 1] || !/^[ \t]+$/.test(text.slice(words[last].end, w.start))) break;
         last++;
       }
       if (last - i + 1 < cue.length) continue;
@@ -568,7 +579,7 @@ function detectCapitalisedRuns(text: string, words: Word[], spans: Span[]): void
   }
 }
 
-const isParticle = (w: Word) => NAME_PARTICLES.has(plain(w.base));
+const isParticle = (w: Word) => NAME_PARTICLES.has(plainOf(w));
 
 const PERSON_CUE_WORDS: ReadonlySet<string> = new Set(PERSON_CUES.flatMap((c) => c.split(" ")));
 const CUE_WORDS: ReadonlySet<string> = new Set([...PERSON_CUE_WORDS, ...PRE_NAME_CUES.flatMap((c) => c.split(" ")), ...POST_NAME_CUES]);
@@ -576,7 +587,7 @@ const CUE_WORDS: ReadonlySet<string> = new Set([...PERSON_CUE_WORDS, ...PRE_NAME
 /** A lower-case word that could be a first or second part of a name: not an ordinary word, long
  *  enough, and not a cue or a particle. Only used next to a cue, never on its own. */
 function isLowerNameCandidate(w: Word): boolean {
-  const p = plain(w.base);
+  const p = plainOf(w);
   return (
     w.base === w.base.toLowerCase() &&
     LETTER.test(w.base) &&
@@ -609,7 +620,7 @@ function detectLowercaseCued(text: string, words: Word[], spans: Span[]): void {
     if (core + 1 < words.length && (isLowerNameCandidate(words[core + 1]) || isNameLike(words[core + 1])) && /^[ \t]+$/.test(text.slice(words[core].end, words[core + 1].start))) last = core + 1;
     // Post-cue: the next word after the run is a cue verb.
     const after = words[last + 1];
-    const postCue = after !== undefined && POST_NAME_CUES.has(plain(after.base)) && /^[ \t,]*$/.test(text.slice(words[last].end, after.start));
+    const postCue = after !== undefined && POST_NAME_CUES.has(plainOf(after)) && /^[ \t,]*$/.test(text.slice(words[last].end, after.start));
     // A number right after the run is a phone or an ID in most of these texts: "bahati 0766...".
     const numberNext = /^[ \t]+\d/.test(text.slice(words[last].end, words[last].end + 12));
     // A comma right after the run: "with lulu, the kra pin".
@@ -624,7 +635,7 @@ function detectLowercaseCued(text: string, words: Word[], spans: Span[]): void {
       if (i - L < 0) return false;
       for (let k = 0; k < L; k++) {
         const w = words[i - L + k];
-        if (plain(w.base) !== cue[k]) return false;
+        if (plainOf(w) !== cue[k]) return false;
         if (k < L - 1 && !/^[ \t]+$/.test(text.slice(w.end, words[i - L + k + 1].start))) return false;
       }
       return /^[ \t,:]+$/.test(text.slice(words[i - 1].end, words[i].start));

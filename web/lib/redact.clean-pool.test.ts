@@ -1,4 +1,4 @@
-import { it } from "vitest";
+import { expect, it } from "vitest";
 import { redact } from "./redact";
 
 // Ordinary paragraphs with no personal data, written by hand for this check. Every one should come
@@ -32,4 +32,6 @@ const CLEAN = [
 it("clean pool", () => {
   const touched = CLEAN.filter((t) => redact(t).text !== t);
   if (process.env.CLEAN === "1") console.log(`clean touched ${touched.length}/${CLEAN.length}\n` + touched.map((t) => `  ${t}\n  -> ${redact(t).text}`).join("\n"));
+  // Allow one slip, so a single odd sentence does not fail the build; more than that is a regression.
+  expect(touched.length).toBeLessThanOrEqual(1);
 });

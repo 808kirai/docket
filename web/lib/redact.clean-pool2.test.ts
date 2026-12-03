@@ -1,4 +1,4 @@
-import { it } from "vitest";
+import { expect, it } from "vitest";
 import { redact } from "./redact";
 
 // A second clean pool, written after the first and not looked at while tuning. Ordinary text only.
@@ -32,4 +32,6 @@ const CLEAN2 = [
 it("clean pool 2", () => {
   const touched = CLEAN2.filter((t) => redact(t).text !== t);
   if (process.env.CLEAN === "1") console.log(`clean2 touched ${touched.length}/${CLEAN2.length}\n` + touched.map((t) => `  ${t}\n  -> ${redact(t).text}`).join("\n"));
+  // Allow one slip, so a single odd sentence does not fail the build; more than that is a regression.
+  expect(touched.length).toBeLessThanOrEqual(1);
 });
