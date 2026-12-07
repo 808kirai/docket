@@ -151,6 +151,11 @@ const SEP = "[\\s.\\-]?";
 const EMAIL = new RegExp("[\\p{L}\\p{N}._%+\\-]{1,64}@[\\p{L}\\p{N}.\\-]{1,255}\\.\\p{L}{2,}", "gu");
 const EMAIL_LOCAL_CHAR = new RegExp("[\\p{L}\\p{N}._%+\\-]", "u");
 const KRA_PIN = new RegExp(`${NOT_ALNUM_BEFORE}[A-Za-z]\\d{9}[A-Za-z]${NOT_ALNUM_AFTER}`, "gu");
+// The same PIN written in groups: A 123 456 789 B, A-123-456-789-B, A.123.456.789.B.
+const KRA_PIN_SPACED = new RegExp(
+  `${NOT_ALNUM_BEFORE}[A-Za-z][\\s.\\-]\\d{3}[\\s.\\-]\\d{3}[\\s.\\-]\\d{3}[\\s.\\-]?[A-Za-z]${NOT_ALNUM_AFTER}`,
+  "gu",
+);
 
 // Kenyan mobile: 0712 345 678, 0712-345-678, +254 712 345 678, (+254) 712345678, 254712345678.
 const PHONE_KE = new RegExp(
@@ -186,7 +191,7 @@ const ID_WORDS =
 const FILLER =
   "(?:[\\s:#.\\-]*(?:no|number|namba|nambari|num|ni|is|ya|yangu|my|card|kadi|ya\\s+taifa)\\b\\.?){0,3}";
 const KEYWORD_ID = new RegExp(
-  `${NOT_ALNUM_BEFORE}${ID_WORDS}${FILLER}[\\s:#.\\-]*([A-Za-z]{0,2} ?\\d(?:[ \\-]?\\d){4,9}[A-Za-z]?)${NOT_ALNUM_AFTER}`,
+  `${NOT_ALNUM_BEFORE}${ID_WORDS}${FILLER}[\\s:#.\\-]*([A-Za-z]{0,2} ?\\d(?:[ .\\-]?\\d){4,9}[A-Za-z]?)${NOT_ALNUM_AFTER}`,
   "giu",
 );
 const BARE_ID = new RegExp("(?<![\\d.,])\\d{7,8}(?!\\d)(?!\\.\\d)(?!,\\d)", "g");
@@ -195,13 +200,17 @@ const BARE_ID = new RegExp("(?<![\\d.,])\\d{7,8}(?!\\d)(?!\\.\\d)(?!,\\d)", "g")
 const BARE_ID_SPACED = new RegExp("(?<![\\d.,])\\d{1,2} \\d{3} \\d{3}(?!\\d)(?! \\d)(?!\\.\\d)(?!,\\d)", "g");
 const BARE_ID_SPACED_3_5 = new RegExp("(?<![\\d.,])\\d{3} \\d{5}(?!\\d)(?!\\.\\d)(?!,\\d)", "g");
 
-// "account 0123456789", "a/c no. 01-234-567-890", "akaunti namba 1234567890".
-const ACCOUNT_WORDS = "(?:account|acct|acc|a\\/c|akaunti)";
+// "account 0123456789", "a/c no. 01-234-567-890", "akaunti namba 1234567890". Not "acc": ACC is the
+// Commission's own name and prefix (ACC/2026/000123), so it is not a sign of an account number.
+const ACCOUNT_WORDS = "(?:account|acct|a\\/c|akaunti)";
 const KEYWORD_ACCOUNT = new RegExp(
   `${NOT_ALNUM_BEFORE}${ACCOUNT_WORDS}${FILLER}[\\s:#.\\-]*(\\d(?:[\\s\\-]?\\d){7,17})${NOT_DIGIT_AFTER}`,
   "giu",
 );
 const BARE_ACCOUNT = new RegExp("(?<![\\d.,])\\d{9,16}(?!\\d)(?!\\.\\d)", "g");
+// Grouped with one separator, 4-4 then 2 to 5 digits: 4300 4705 99124, 1234-5678-90, 1234.5678.901.
+// The same separator both times, so a date or an amount with mixed separators is not taken for one.
+const BARE_ACCOUNT_SPACED = new RegExp("(?<![\\d.,])\\d{4}([\\s.\\-])\\d{4}\\1\\d{2,5}(?!\\d)(?!\\.\\d)(?!,\\d)", "g");
 
 const CURRENCY_BEFORE = /(?:kes|ksh|ksh\.|sh|shs|tsh|ugx|usd|\$|€|£)\.?\s*$/i;
 const CURRENCY_AFTER = /^(?:\/=|\s*(?:shillings|shilingi|kes|ksh|bob)\b)/i;
@@ -228,6 +237,9 @@ function detectPatterns(text: string, spans: Span[]): void {
   for (const m of matches(KRA_PIN, text)) {
     add(m.index, m.index + m[0].length, "KRA_PIN", m[0].toUpperCase(), PRIORITY.pin);
   }
+  for (const m of matches(KRA_PIN_SPACED, text)) {
+    add(m.index, m.index + m[0].length, "KRA_PIN", m[0].replace(/[\s.\-]/g, "").toUpperCase(), PRIORITY.pin);
+  }
   const phonePatterns = [
     PHONE_KE,
     PHONE_BRACKET,
@@ -252,6 +264,9 @@ function detectPatterns(text: string, spans: Span[]): void {
   }
   for (const m of matches(BARE_ACCOUNT, text)) {
     add(m.index, m.index + m[0].length, "ACCOUNT", m[0], PRIORITY.account);
+  }
+  for (const m of matches(BARE_ACCOUNT_SPACED, text)) {
+    add(m.index, m.index + m[0].length, "ACCOUNT", m[0].replace(/\D/g, ""), PRIORITY.account);
   }
   for (const pattern of [BARE_ID, BARE_ID_SPACED, BARE_ID_SPACED_3_5]) {
     for (const m of matches(pattern, text)) {
