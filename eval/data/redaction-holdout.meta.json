@@ -1,0 +1,7 @@
+{
+  "file": "redaction-holdout.jsonl",
+  "texts": 100,
+  "labels": "model-drafted",
+  "reviewed_by": null,
+  "note": "Synthetic. Written from templates by the model; no person has checked the texts or the labels. Names and values are invented. Holdout: not used for tuning."
+}
