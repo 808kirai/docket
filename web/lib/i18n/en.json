@@ -217,5 +217,9 @@
   "intake.field.app_events_date": "Date the events happened",
   "intake.field.app_estate_or_accident": "Is this about an estate or a road accident?",
   "intake.field.app_consent_given": "Consent",
-  "intake.field.decl_date": "Date"
+  "intake.field.decl_date": "Date",
+  "intake.declarationHeading": "Your declaration",
+  "intake.declarationLabel": "I declare that the answers I have given are true to the best of my knowledge.",
+  "intake.field.decl_signed": "Declaration ticked",
+  "intake.declarationNote": "You tick this box instead of signing. Nothing is drawn or signed on this page."
 }

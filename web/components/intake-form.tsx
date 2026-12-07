@@ -233,6 +233,30 @@ export function IntakeForm({ lang }: { lang: Lang }) {
           {changedAfterConfirm ? <p role="status">{t(lang, "intake.changedAfterConfirm")}</p> : null}
         </section>
 
+        <section aria-labelledby="declaration-heading" className="space-y-3">
+          <h2 id="declaration-heading" className="text-xl font-normal">{t(lang, "intake.declarationHeading")}</h2>
+          <label className="flex items-start gap-2">
+            <input
+              type="checkbox"
+              checked={form.decl_signed === true}
+              onChange={(e) => setField("decl_signed", e.target.checked ? true : undefined)}
+              className="mt-1"
+            />
+            <span>{t(lang, "intake.declarationLabel")}</span>
+          </label>
+          <p className="text-sm text-muted-foreground">{t(lang, "intake.declarationNote")}</p>
+          <div className="space-y-2">
+            <label htmlFor="decl-date" className="block font-medium">{t(lang, "intake.field.decl_date")}</label>
+            <input
+              id="decl-date"
+              type="date"
+              value={typeof form.decl_date === "string" ? form.decl_date : ""}
+              onChange={(e) => setField("decl_date", parseIsoDate(e.target.value) ?? undefined)}
+              className="rounded border border-border bg-background p-2"
+            />
+          </div>
+        </section>
+
         <section aria-labelledby="pdf-heading" className="space-y-3">
           <h2 id="pdf-heading" className="text-xl font-normal">{t(lang, "intake.pdfHeading")}</h2>
           <p className="text-muted-foreground">{t(lang, "intake.pdfLead")}</p>
