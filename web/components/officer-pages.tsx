@@ -6,8 +6,10 @@ import type { CaseView } from "@/lib/officer/data";
 import { auditLines } from "@/lib/officer/audit";
 import { servedAfterDays, DISPUTED_ROUTING_OPTIONS } from "@/lib/officer/nudges";
 import { ROUTES } from "@/lib/rules/constants";
+import { DRAFT_KINDS, ORDER_KINDS, type DraftKind } from "@/lib/drafts/templates";
 import { base } from "@/lib/officer/paths";
 import { formatNairobiDate, formatNairobiDateTime } from "@/lib/format/nairobi";
+import { formatKes } from "@/lib/drafts/money";
 import { auditEntityKey, deadlineKindKey, deadlineStatusKey, draftStatusKey, routeKey, statusKey } from "@/lib/officer/labels";
 
 const k = (lang: Lang, key: string, vars?: Record<string, string>) => {
@@ -41,8 +43,11 @@ export function QueuePage({ lang, rows }: { lang: Lang; rows: QueueRow[] }) {
 
 type Action = (formData: FormData) => Promise<void>;
 
-export function CasePage({ lang, view, done, error, routeAction, reviewAction, approveAction }: {
+export function CasePage({ lang, view, done, error, routeAction, reviewAction, approveAction, draftAction, issueAction, drafted, issued, capped }: {
   lang: Lang; view: CaseView; done: boolean; error: string | null; routeAction: Action; reviewAction: Action; approveAction: Action;
+  draftAction: Action; issueAction: Action; drafted: boolean; issued: boolean;
+  /** A compensation draft was reduced by the cap (R05): the officer is told, with the R17 note. */
+  capped: boolean;
 }) {
   const lines = auditLines(view.audit);
   const disputed = view.suggestions.some((s) => JSON.stringify(s.output).includes("R20_FORGERY_OR_FRAUD"));
@@ -50,8 +55,9 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
     <main lang={lang} className="mx-auto w-full max-w-3xl flex-1 space-y-12 px-6 pt-12 pb-24">
       <h1 className="text-3xl leading-[1.12] font-light tracking-[-0.02em]">{k(lang, "officer.case.title", { ref: view.reference })}</h1>
       <p>{k(lang, "officer.case.status")}: {k(lang, statusKey(view.status))}</p>
-      {done ? <p role="status">{k(lang, "officer.case.recorded")}</p> : null}
-      {error ? <p role="alert">{k(lang, error === "approval" ? "officer.error.approval_not_recorded" : "officer.error.not_recorded")}</p> : null}
+      {done || drafted || issued ? <p role="status">{k(lang, drafted ? "officer.draft.created" : issued ? "officer.draft.issued" : "officer.case.recorded")}</p> : null}
+      {capped ? <p role="status">{k(lang, "officer.draft.capped")}</p> : null}
+      {error ? <p role="alert">{k(lang, error === "approval" ? "officer.error.approval_not_recorded" : error === "amount" ? "officer.error.amount" : "officer.error.not_recorded")}</p> : null}
 
       <section>
         <h2 className="text-xl font-light">{k(lang, "officer.case.suggestions")}</h2>
@@ -87,6 +93,22 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
       </section>
 
       <section>
+        <h2 className="text-xl font-light">{k(lang, "officer.draft.title")}</h2>
+        <form action={draftAction} className="mt-4 space-y-2">
+          <input type="hidden" name="lang" value={lang} />
+          <input type="hidden" name="caseId" value={view.id} />
+          <select name="kind" className="border p-2" aria-label={k(lang, "officer.draft.kind")}>
+            {DRAFT_KINDS.map((kind) => <option key={kind} value={kind}>{k(lang, `officer.draft.kind.${kind}`)}</option>)}
+          </select>
+          <input name="amountKes" inputMode="numeric" placeholder={k(lang, "officer.draft.amount")} className="block w-full border p-2" />
+          <textarea name="lossCovers" aria-label={k(lang, "officer.draft.loss")} placeholder={k(lang, "officer.draft.loss")} className="block w-full border p-2" rows={2} />
+          <label className="block text-sm"><input type="checkbox" name="matter" /> {k(lang, "officer.draft.matter")}</label>
+          <label className="block text-sm"><input type="checkbox" name="civilSuit" /> {k(lang, "officer.draft.civil_suit")}</label>
+          <Button type="submit">{k(lang, "officer.draft.create")}</Button>
+        </form>
+      </section>
+
+      <section>
         <h2 className="text-xl font-light">{k(lang, "officer.case.deadlines")}</h2>
         <ul className="mt-4 space-y-1 text-sm">
           {view.deadlines.map((d, i) => {
@@ -105,9 +127,20 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
         <h2 className="text-xl font-light">{k(lang, "officer.case.drafts")}</h2>
         <ul className="mt-4 space-y-3 text-sm">
           {view.drafts.map((d) => (
-            <li key={d.id} className="flex items-center justify-between gap-4">
-              <span>{k(lang, `officer.draft.kind.${d.kind}`)} v{d.version} · {k(lang, draftStatusKey(d.status))}{d.approvedBy1 ? " · 1" : ""}{d.approvedBy2 ? " · 2" : ""}</span>
-              {d.status === "draft" ? (
+            <li key={d.id} className="flex items-start justify-between gap-4">
+              <div className="min-w-0 space-y-2">
+                <p>{k(lang, `officer.draft.kind.${d.kind}`)} v{d.version} · {k(lang, draftStatusKey(d.status))}{d.approvedBy1 ? " · 1" : ""}{d.approvedBy2 ? " · 2" : ""}</p>
+                {d.amountCents !== null ? <p>{k(lang, "officer.draft.amount_shown")}: {formatKes(d.amountCents)}</p> : null}
+                {/* The text the approvers read. Shown in full, before any approval. */}
+                <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed">{d.body}</pre>
+              </div>
+              {d.status === "approved" && ORDER_KINDS.includes(d.kind as DraftKind) && view.status === "order_drafted" ? (
+                <form action={issueAction}>
+                  <input type="hidden" name="lang" value={lang} />
+                  <input type="hidden" name="caseId" value={view.id} />
+                  <Button type="submit">{k(lang, "officer.draft.issue")}</Button>
+                </form>
+              ) : d.status === "draft" ? (
                 <form action={approveAction}>
                   <input type="hidden" name="lang" value={lang} />
                   <input type="hidden" name="caseId" value={view.id} />

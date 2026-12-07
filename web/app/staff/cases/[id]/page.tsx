@@ -4,7 +4,7 @@ import { loadCase } from "@/lib/officer/data";
 import { officerRest, OFFICER_ROLES } from "@/lib/officer/server";
 import { requireStaff } from "@/lib/staff/require";
 import { notFound } from "next/navigation";
-import { decideApproval, decideReview, decideRoute } from "./actions";
+import { decideApproval, decideDraft, decideIssue, decideReview, decideRoute } from "./actions";
 import { t } from "@/lib/i18n";
 
 // Reads the staff session at request time: a blocking route, never prerendered.
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function CaseRoute({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; error?: string }> }) {
+export default async function CaseRoute({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; error?: string; draft?: string; issued?: string }> }) {
   const { id } = await params;
   const query = await searchParams;
   const staff = await requireStaff("en", `/staff/cases/${id}`, OFFICER_ROLES);
@@ -27,5 +27,5 @@ export default async function CaseRoute({ params, searchParams }: { params: Prom
     view = null;
   }
   if (!view) notFound();
-  return <CasePage lang="en" view={view} done={query.done === "1"} error={query.error ?? null} routeAction={decideRoute} reviewAction={decideReview} approveAction={decideApproval} />;
+  return <CasePage lang="en" view={view} done={query.done === "1"} error={query.error ?? null} routeAction={decideRoute} reviewAction={decideReview} approveAction={decideApproval} draftAction={decideDraft} issueAction={decideIssue} drafted={query.draft === "1"} capped={query.draft === "capped"} issued={query.issued === "1"} />;
 }

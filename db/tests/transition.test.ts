@@ -25,8 +25,16 @@ const callSql = `select public.transition_case($1, $2::public.case_status, $3, $
 const callParams = (caseId: string, m: Move) => [caseId, m.to, m.reason ?? null, m.route ?? null, m.rulesVersion ?? null];
 
 /** Tries a move on case a1 from any status, then undoes it. Returns the new status. */
+// Setup only (approved by the user, via docket-af): issuing an order needs an order draft approved by two
+// different officers (0014). The helper gives the case that draft before the move; the expected result is unchanged.
+const seedApprovedOrder = (caseId: string) => db.query(
+  `insert into public.drafts (case_id, kind, body, version, rules_version, amount_cents, status, approved_by_1, approved_by_2)
+   values ($1, 'surrender_order', 'Setup: approved order', (select coalesce(max(version), 0) + 1 from public.drafts where case_id = $1), $2, 100, 'approved', $3, $4)`,
+  [caseId, RULES_VERSION, USERS.officer, USERS.senior]);
+
 const tryMove = (caller: Caller, from: CaseStatus, move: Move) => db.undo(async () => {
   await forceStatus(db, world.cases.a1, from);
+  if (from === 'order_drafted' && move.to === 'order_issued') await seedApprovedOrder(world.cases.a1);
   await become(db, caller);
   return (await db.query<{ status: string }>(callSql, callParams(world.cases.a1, move)))[0]!.status;
 });
