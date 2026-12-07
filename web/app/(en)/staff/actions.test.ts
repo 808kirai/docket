@@ -1,7 +1,7 @@
 // The staff sign-in and sign-out actions, with the cookies, the redirect and the auth service faked.
 // A staff user gets both cookies; anyone else gets none and the session ends on the auth service.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { StaffError } from '../../lib/staff/errors';
+import { StaffError } from '../../../lib/staff/errors';
 
 class RedirectSignal extends Error {
   constructor(readonly to: string) { super('NEXT_REDIRECT'); }
@@ -20,7 +20,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 const services = vi.hoisted(() => ({ current: null as null | Record<string, unknown> }));
-vi.mock('../../lib/staff/services', () => ({ staffServices: () => services.current }));
+vi.mock('../../../lib/staff/services', () => ({ staffServices: () => services.current }));
 
 import { signIn, signOut } from './actions';
 

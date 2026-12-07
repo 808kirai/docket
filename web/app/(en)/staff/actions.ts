@@ -3,12 +3,12 @@
 // go straight into httpOnly cookies and never reach the page. Redirects carry a code, never the auth text.
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { StaffError } from '../../lib/staff/errors';
-import { checkStaff, STAFF_LOGIN_ROLES } from '../../lib/staff/guard';
-import { safeNextPath } from '../../lib/staff/next-path';
-import { ACCESS_COOKIE, cookieOptions, REFRESH_COOKIE } from '../../lib/staff/session';
-import { staffServices } from '../../lib/staff/services';
-import { signInPath } from '../../lib/staff/require';
+import { StaffError } from '../../../lib/staff/errors';
+import { checkStaff, STAFF_LOGIN_ROLES } from '../../../lib/staff/guard';
+import { safeNextPath } from '../../../lib/staff/next-path';
+import { ACCESS_COOKIE, cookieOptions, REFRESH_COOKIE } from '../../../lib/staff/session';
+import { staffServices } from '../../../lib/staff/services';
+import { signInPath } from '../../../lib/staff/require';
 
 function field(formData: FormData, name: string): string {
   const value = formData.get(name);
