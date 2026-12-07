@@ -1,0 +1,344 @@
+"use client";
+
+// The intake page. The person types what happened; the assistant replies and offers suggested
+// answers. Nothing is saved here: suggestions are used only when the person clicks "Use this",
+// every name, date and amount is read back and confirmed, and the copy is a PDF they download.
+import { useRef, useState, type ReactNode } from "react";
+import { SiteHeader } from "@/components/site-header";
+import { t, type Lang, type MessageKey } from "@/lib/i18n";
+import { FIELD_TYPE, NO_UNKNOWN, UNKNOWN } from "@/lib/intake/fields";
+import type { FieldId } from "@/lib/intake/fields";
+import { enumOptionsOf, parseIsoDate, parseKesToCents, requiredFields } from "@/lib/intake/schema";
+import type { HelpForm } from "@/lib/intake/schema";
+import { isConfirmed, readbackKey, readbackLines } from "@/lib/intake/readback";
+
+type Suggestion = { field: FieldId; value: string };
+type Message = { id: number; who: "you" | "assistant"; text: string };
+
+// Questions the page asks in addition to the required list, when the person complains for someone else.
+const ON_BEHALF_FIELDS: readonly FieldId[] = ["app_s7a_name", "app_s7a_address"];
+
+function fieldLabel(lang: Lang, id: FieldId): string {
+  return t(lang, `intake.field.${id}` as MessageKey);
+}
+
+function optionLabel(lang: Lang, value: string): string {
+  return t(lang, `intake.option.${value}` as MessageKey);
+}
+
+function questionsFor(form: HelpForm): FieldId[] {
+  const extra = form.s6_on_behalf === true ? ON_BEHALF_FIELDS : [];
+  return [...requiredFields(form), ...extra].filter(
+    (id, i, all) => all.indexOf(id) === i && form[id] === undefined,
+  );
+}
+
+export function IntakeForm({ lang }: { lang: Lang }) {
+  // One id per visit, made on first use (never during render: the page is prerendered).
+  const scopeRef = useRef<string | null>(null);
+  const [form, setForm] = useState<HelpForm>({});
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [turnError, setTurnError] = useState(false);
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [confirmedKey, setConfirmedKey] = useState<string | null>(null);
+  const [pdfError, setPdfError] = useState(false);
+  const [nextId, setNextId] = useState(1);
+
+  const setField = (id: FieldId, value: string | number | boolean | undefined) =>
+    setForm((prev) => {
+      const next = { ...prev, [id]: value } as HelpForm;
+      if (value === undefined) delete next[id];
+      return next;
+    });
+
+  async function sendTurn() {
+    const text = draft.trim();
+    if (!text || busy) return;
+    scopeRef.current ??= crypto.randomUUID();
+    setBusy(true);
+    setTurnError(false);
+    const you: Message = { id: nextId, who: "you", text };
+    setNextId((n) => n + 1);
+    setMessages((m) => [...m, you]);
+    setDraft("");
+    try {
+      const res = await fetch("/api/intake/turn", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ scope: scopeRef.current, personText: text, form }),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      const data = (await res.json()) as { reply: string; suggestions: Suggestion[] };
+      setMessages((m) => [...m, { id: nextId + 1, who: "assistant", text: data.reply }]);
+      setNextId((n) => n + 2);
+      setSuggestions(data.suggestions);
+    } catch {
+      setTurnError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function acceptSuggestion(s: Suggestion) {
+    setField(s.field, s.value);
+    setSuggestions((list) => list.filter((x) => x !== s));
+  }
+
+  async function downloadCopy() {
+    setPdfError(false);
+    try {
+      const res = await fetch("/api/intake/pdf", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      const url = URL.createObjectURL(await res.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "complaint-working-copy.pdf";
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setPdfError(true);
+    }
+  }
+
+  const consent = form.app_consent_given === true;
+  const lines = readbackLines(form);
+  const confirmed = isConfirmed(form, confirmedKey);
+  const changedAfterConfirm = confirmedKey !== null && !confirmed;
+  const questions = questionsFor(form);
+
+  return (
+    <div lang={lang} className="flex flex-1 flex-col">
+      <SiteHeader lang={lang} />
+      <main className="mx-auto w-full max-w-3xl flex-1 space-y-12 px-6 pt-12 pb-24">
+        <header className="space-y-3">
+          <h1 className="text-3xl leading-tight font-light tracking-[-0.02em] text-balance">
+            {t(lang, "intake.title")}
+          </h1>
+          <p className="max-w-[60ch] text-muted-foreground">{t(lang, "intake.lead")}</p>
+          <p className="text-sm text-muted-foreground">{t(lang, "intake.draftNote")}</p>
+        </header>
+
+        <section aria-labelledby="chat-heading" className="space-y-4">
+          <h2 id="chat-heading" className="text-xl font-normal">{t(lang, "intake.chatHeading")}</h2>
+          <ol className="space-y-3" aria-live="polite">
+            {messages.map((m) => (
+              <li key={m.id} className="rounded border border-border p-3">
+                <p className="text-sm font-medium">
+                  {m.who === "you" ? t(lang, "intake.you") : t(lang, "intake.assistant")}
+                </p>
+                <p className="whitespace-pre-line">{m.text}</p>
+              </li>
+            ))}
+          </ol>
+          {turnError ? <p role="alert" className="text-sm">{t(lang, "intake.turnError")}</p> : null}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void sendTurn();
+            }}
+            className="space-y-2"
+          >
+            <label htmlFor="chat-input" className="block text-sm font-medium">
+              {t(lang, "intake.chatLabel")}
+            </label>
+            <textarea
+              id="chat-input"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder={t(lang, "intake.chatPlaceholder")}
+              rows={3}
+              maxLength={2000}
+              className="w-full rounded border border-border bg-background p-2"
+            />
+            <button
+              type="submit"
+              disabled={busy || draft.trim() === ""}
+              className="rounded bg-slate px-4 py-2 text-on-slate disabled:opacity-50"
+            >
+              {busy ? t(lang, "intake.sending") : t(lang, "intake.send")}
+            </button>
+          </form>
+
+          {suggestions.length > 0 ? (
+            <div className="space-y-2">
+              <h3 className="font-medium">{t(lang, "intake.suggestionsHeading")}</h3>
+              <p className="text-sm text-muted-foreground">{t(lang, "intake.suggestionsLead")}</p>
+              <ul className="space-y-2">
+                {suggestions.map((s) => (
+                  <li key={`${s.field}:${s.value}`} className="flex flex-wrap items-center gap-3">
+                    <span className="text-sm text-muted-foreground">{fieldLabel(lang, s.field)}:</span>
+                    <span>{s.value}</span>
+                    <button
+                      type="button"
+                      onClick={() => acceptSuggestion(s)}
+                      className="rounded border border-border px-3 py-1 text-sm"
+                    >
+                      {t(lang, "intake.useSuggestion")}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </section>
+
+        <section aria-labelledby="questions-heading" className="space-y-6">
+          <h2 id="questions-heading" className="text-xl font-normal">{t(lang, "intake.questionsHeading")}</h2>
+          {questions.length === 0 ? <p>{t(lang, "intake.questionsEmpty")}</p> : null}
+          {questions.map((id) => (
+            <Question key={id} lang={lang} id={id} onChange={(v) => setField(id, v)} />
+          ))}
+        </section>
+
+        <section aria-labelledby="readback-heading" className="space-y-4">
+          <h2 id="readback-heading" className="text-xl font-normal">{t(lang, "intake.readbackHeading")}</h2>
+          <p className="text-sm text-muted-foreground">{t(lang, "intake.readbackLead")}</p>
+          {lines.length === 0 ? (
+            <p>{t(lang, "intake.readbackEmpty")}</p>
+          ) : (
+            <dl className="divide-y divide-border rounded border border-border">
+              {lines.map((line) => (
+                <div key={line.field} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3 p-3">
+                  <dt className="text-sm text-muted-foreground">{fieldLabel(lang, line.field)}</dt>
+                  <dd className="break-words">{line.shown}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <label className="flex items-start gap-2">
+            <input
+              type="checkbox"
+              checked={consent}
+              onChange={(e) => setField("app_consent_given", e.target.checked ? true : undefined)}
+              className="mt-1"
+            />
+            <span>{t(lang, "intake.consentLabel")}</span>
+          </label>
+          {!consent ? <p className="text-sm text-muted-foreground">{t(lang, "intake.consentNeeded")}</p> : null}
+          <button
+            type="button"
+            disabled={!consent || lines.length === 0}
+            onClick={() => setConfirmedKey(readbackKey(form))}
+            className="rounded bg-slate px-4 py-2 text-on-slate disabled:opacity-50"
+          >
+            {t(lang, "intake.confirmButton")}
+          </button>
+          {confirmed ? <p role="status">{t(lang, "intake.confirmed")}</p> : null}
+          {changedAfterConfirm ? <p role="status">{t(lang, "intake.changedAfterConfirm")}</p> : null}
+        </section>
+
+        <section aria-labelledby="pdf-heading" className="space-y-3">
+          <h2 id="pdf-heading" className="text-xl font-normal">{t(lang, "intake.pdfHeading")}</h2>
+          <p className="text-muted-foreground">{t(lang, "intake.pdfLead")}</p>
+          <button
+            type="button"
+            onClick={() => void downloadCopy()}
+            className="rounded border border-border px-4 py-2"
+          >
+            {t(lang, "intake.pdfButton")}
+          </button>
+          {pdfError ? <p role="alert" className="text-sm">{t(lang, "intake.pdfError")}</p> : null}
+        </section>
+      </main>
+    </div>
+  );
+}
+
+function Question({ lang, id, onChange }: { lang: Lang; id: FieldId; onChange: (v: string | number | boolean | undefined) => void }) {
+  const type = FIELD_TYPE[id];
+  const inputId = `q-${id}`;
+  const label = fieldLabel(lang, id);
+  const [money, setMoney] = useState("");
+  const [moneyError, setMoneyError] = useState(false);
+  const unknownButton = !NO_UNKNOWN.includes(id) ? (
+    <button type="button" onClick={() => onChange(UNKNOWN)} className="text-sm underline">
+      {t(lang, "intake.dontKnow")}
+    </button>
+  ) : null;
+
+  let control: ReactNode;
+  switch (type) {
+    case "text":
+      control = <input id={inputId} type="text" maxLength={500} onBlur={(e) => onChange(e.target.value.trim() || undefined)} className="w-full rounded border border-border bg-background p-2" />;
+      break;
+    case "date":
+      control = (
+        <>
+          <input
+            id={inputId}
+            type="date"
+            aria-describedby={`${inputId}-hint`}
+            onChange={(e) => onChange(parseIsoDate(e.target.value) ?? undefined)}
+            className="rounded border border-border bg-background p-2"
+          />
+          <span id={`${inputId}-hint`} className="block text-sm text-muted-foreground">{t(lang, "intake.dateHint")}</span>
+        </>
+      );
+      break;
+    case "money":
+      control = (
+        <>
+          <input
+            id={inputId}
+            type="text"
+            inputMode="decimal"
+            value={money}
+            aria-describedby={`${inputId}-hint`}
+            onChange={(e) => {
+              setMoney(e.target.value);
+              const cents = e.target.value.trim() === "" ? null : parseKesToCents(e.target.value);
+              setMoneyError(e.target.value.trim() !== "" && cents === null);
+              onChange(cents ?? undefined);
+            }}
+            className="rounded border border-border bg-background p-2"
+          />
+          <span id={`${inputId}-hint`} className="block text-sm text-muted-foreground">{t(lang, "intake.moneyHint")}</span>
+          {moneyError ? <span role="alert" className="block text-sm">{t(lang, "intake.moneyInvalid")}</span> : null}
+        </>
+      );
+      break;
+    case "bool":
+      control = (
+        <div role="group" aria-label={label} className="flex gap-2">
+          <button type="button" onClick={() => onChange(true)} className="rounded border border-border px-3 py-1">
+            {t(lang, "intake.yes")}
+          </button>
+          <button type="button" onClick={() => onChange(false)} className="rounded border border-border px-3 py-1">
+            {t(lang, "intake.no")}
+          </button>
+        </div>
+      );
+      break;
+    case "checkbox":
+      control = <input id={inputId} type="checkbox" onChange={(e) => onChange(e.target.checked)} />;
+      break;
+    case "enum":
+      control = (
+        <select id={inputId} defaultValue="" onChange={(e) => onChange(e.target.value || undefined)} className="rounded border border-border bg-background p-2">
+          <option value="" disabled>—</option>
+          {enumOptionsOf(id).map((o) => (
+            <option key={o} value={o}>{optionLabel(lang, o)}</option>
+          ))}
+        </select>
+      );
+      break;
+  }
+
+  return (
+    <div className="space-y-2">
+      {type === "bool" ? (
+        <p className="font-medium">{label}</p>
+      ) : (
+        <label htmlFor={inputId} className="block font-medium">{label}</label>
+      )}
+      {control}
+      {unknownButton}
+    </div>
+  );
+}

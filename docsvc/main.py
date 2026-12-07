@@ -14,7 +14,7 @@ import json
 import logging
 import os
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.concurrency import run_in_threadpool
@@ -31,6 +31,7 @@ from parsers.errors import (
     NotConfigured,
     Unauthorized,
 )
+from parsers.help_form_pdf import PdfInputInvalid, render_help_form
 from parsers.manual import MAX_MANUAL_ENTRIES, ManualEntry, ManualResult, rows_from_manual
 from parsers.pdf import MAX_UPLOAD_BYTES
 from parsers.runner import run_isolated
@@ -155,6 +156,33 @@ async def manual_rows(request: Request) -> ManualResult:
     except ValueError:  # not JSON at all
         raise InvalidEntry from None
     return rows_from_manual(payload.entries)
+
+
+# A complaint record is a few kilobytes. Its own named limit, far below the upload limit.
+MAX_FORM_BODY_BYTES = 128 * 1024
+
+
+@app.post("/help-form/pdf", response_class=Response, max_body_size=MAX_FORM_BODY_BYTES)
+async def help_form_pdf(request: Request) -> Response:
+    """JSON object of field id to value (text, yes/no, or money in integer cents) in, a working-copy
+    PDF out. Nothing is stored. Typed text is never echoed in an error."""
+    _require_secret(request)
+    try:
+        raw = await request.body()
+    except HTTPException as exc:
+        if exc.status_code == 413:
+            raise FileTooLarge from None
+        raise
+    try:
+        fields = json.loads(raw)
+    except ValueError:
+        raise PdfInputInvalid from None
+    if not isinstance(fields, dict):
+        raise PdfInputInvalid
+    pdf = await run_in_threadpool(render_help_form, fields)
+    return Response(
+        content=pdf, media_type="application/pdf", headers={"Cache-Control": "no-store"}
+    )
 
 
 def _entry_row_no(exc: ValidationError) -> int | None:
