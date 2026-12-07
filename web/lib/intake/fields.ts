@@ -102,6 +102,8 @@ export const FIELD_TYPE = {
   app_estate_or_accident: "bool",
   app_out_of_scope_respondent: "bool",
   app_consent_given: "bool",
+  app_s7a_name: "text",
+  app_s7a_address: "text",
 } as const satisfies Record<string, FieldType>;
 
 export type FieldId = keyof typeof FIELD_TYPE;
