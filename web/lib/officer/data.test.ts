@@ -6,11 +6,10 @@ import { approveDraft, issueOrder, loadCase, loadLedger, listQueue, saveDraft, s
 const CASE_ID = '11111111-2222-3333-4444-555555555555';
 
 function fakeRest(tables: Record<string, Record<string, unknown>[]> = {}, rpcResult: unknown = 'awaiting_advocate') {
-  const calls = { select: [] as { table: string; query: string }[], insert: [] as { table: string; row: unknown }[], patch: [] as { table: string; query: string; row: unknown }[], rpc: [] as { name: string; body: unknown }[] };
+  const calls = { select: [] as { table: string; query: string }[], insert: [] as { table: string; row: unknown }[], rpc: [] as { name: string; body: unknown }[] };
   const rest: Rest = {
     async select(table, query) { calls.select.push({ table, query }); return tables[table] ?? []; },
     async insert(table, row) { calls.insert.push({ table, row }); },
-    async patch(table, query, row) { calls.patch.push({ table, query, row }); },
     async rpc(name, body) { calls.rpc.push({ name, body }); return rpcResult; },
   };
   return { rest, calls };
@@ -114,5 +113,12 @@ describe('drafts and the issue move', () => {
     const { rest, calls } = fakeRest({}, 'order_issued');
     expect(await issueOrder(rest, CASE_ID)).toBe('order_issued');
     expect(calls.rpc).toEqual([{ name: 'transition_case', body: { p_case_id: CASE_ID, p_to: 'order_issued', p_reason: null, p_route: null, p_rules_version: null } }]);
+  });
+});
+
+describe('approval answers', () => {
+  it('an answer other than first or second is an error, not a silent success', async () => {
+    const { rest } = fakeRest({}, 'bogus');
+    await expect(approveDraft(rest, CASE_ID)).rejects.toThrow('approve_draft returned no step');
   });
 });

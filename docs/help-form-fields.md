@@ -156,6 +156,7 @@ Printed footer: The Secretary, ACC, Cooperative Bank House, 20th Floor, Haile Se
 The plan asks for fields the form does not have. They are app fields, stored separately from the form's own JSON and never printed on the Help Form PDF:
 - `app_civil_suit_filed`, `app_civil_suit_case_number`, `app_civil_suit_status` (R07, Q10): whether the complainant has filed a civil suit against the advocate over the same funds. Asked separately from 15(c), which covers any suit in the legal work. Statuses: pending, withdrawn, decided, unknown.
 - `app_events_date` (R19: the date of the events, recorded, never used to flag a complaint for its age)
+- `app_s7a_name`, `app_s7a_address`: asked as two questions; the form field `s7a_other_person_name_address` is their join (name, then address). Only the name is passed to the redactor as a party, so address words are never taken for names.
 - `app_estate_or_accident` (opens Section 4)
 - `app_out_of_scope_respondent` (R14, a suggestion an officer confirms)
 - `app_consent_given` (the consent screen)

@@ -12,8 +12,6 @@ export interface RestOptions {
 export interface Rest {
   select(table: string, query: string): Promise<Record<string, unknown>[]>;
   insert(table: string, row: Record<string, unknown>): Promise<void>;
-  /** PATCH rows matching the query (a PostgREST filter, e.g. id=eq.<uuid>). */
-  patch(table: string, query: string, row: Record<string, unknown>): Promise<void>;
   rpc(name: string, body: Record<string, unknown>): Promise<unknown>;
 }
 
@@ -41,7 +39,7 @@ export function createRestAs({ url, anonKey, accessToken, fetch: fetchFn = fetch
 function makeClient(url: string, headers: Record<string, string>, fetchFn: typeof fetch): Rest {
   const base = `${url.replace(/\/+$/, '')}/rest/v1/`;
 
-  async function call(path: string, init: { method: 'GET' | 'POST' | 'PATCH'; body?: unknown; prefer?: string }): Promise<unknown> {
+  async function call(path: string, init: { method: 'GET' | 'POST'; body?: unknown; prefer?: string }): Promise<unknown> {
     let response: Response;
     try {
       response = await fetchFn(base + path, {
@@ -67,9 +65,6 @@ function makeClient(url: string, headers: Record<string, string>, fetchFn: typeo
     },
     async insert(table, row) {
       await call(table, { method: 'POST', body: row, prefer: 'return=minimal' });
-    },
-    async patch(table, query, row) {
-      await call(`${table}?${query}`, { method: 'PATCH', body: row, prefer: 'return=minimal' });
     },
     async rpc(name, body) {
       return call(`rpc/${name}`, { method: 'POST', body });

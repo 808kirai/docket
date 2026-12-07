@@ -1,0 +1,89 @@
+// What a saved complaint record holds, and the checks before it can be saved. The checks are the
+// ones save.ts already makes (consent, required answers, read-back confirmed) plus the declaration:
+// a tick and a date, no drawn signature. The ID number is encrypted here and never stays in the
+// form that is stored.
+import { encryptWithEnv } from "./id-cipher";
+import { saveBlocks } from "./save";
+import type { SaveBlock } from "./save";
+import { UNKNOWN } from "./fields";
+import { parseIsoDate } from "./schema";
+import type { HelpForm } from "./schema";
+
+export type SaveBlockReason = SaveBlock | "no_declaration";
+
+export interface SavedRow {
+  name: string;
+  phone: string | null;
+  county: string | null;
+  language: "en" | "sw";
+  actingForOther: boolean;
+  idEncrypted: string | null;
+  respondentName: string | null;
+  /** The record without the ID number (encrypted above) and without the read-back key. */
+  form: Record<string, string | number | boolean>;
+}
+
+export type PrepareResult =
+  | { ok: true; row: SavedRow }
+  | { ok: false; blocks: SaveBlockReason[] }
+  | { ok: false; why: "not_configured" };
+
+const usable = (value: unknown): string | null =>
+  typeof value === "string" && value.trim() !== "" && value !== UNKNOWN ? value.trim() : null;
+
+/** "First Other Surname" from the complainant's names, skipping anything not given. */
+export function complainantName(form: HelpForm): string {
+  return [form.s1_1a_first_name, form.s1_1a_other_name, form.s1_1a_surname]
+    .map(usable)
+    .filter((part): part is string => part !== null)
+    .join(" ");
+}
+
+function advocateName(form: HelpForm): string | null {
+  const name = [form.s8_advocate_first_name, form.s8_advocate_other_name, form.s8_advocate_surname]
+    .map(usable)
+    .filter((part): part is string => part !== null)
+    .join(" ");
+  return name === "" ? null : name;
+}
+
+/** Checks the record and prepares the row to store. Nothing is written here. */
+export function prepareRecord(
+  form: HelpForm,
+  confirmedKey: string | null,
+  lang: "en" | "sw",
+  env: Record<string, string | undefined> = process.env,
+): PrepareResult {
+  const blocks: SaveBlockReason[] = [...saveBlocks(form, confirmedKey)];
+  const declared = form.decl_signed === true && typeof form.decl_date === "string" && parseIsoDate(form.decl_date) !== null;
+  if (!declared) blocks.push("no_declaration");
+  if (blocks.length > 0) return { ok: false, blocks };
+
+  const idNumber = usable(form.s1_1c_id_number);
+  let idEncrypted: string | null = null;
+  if (idNumber !== null) {
+    const encrypted = encryptWithEnv(idNumber, env);
+    if (!encrypted.ok) return { ok: false, why: "not_configured" };
+    idEncrypted = encrypted.hex;
+  }
+
+  const kept: SavedRow["form"] = {};
+  for (const [id, value] of Object.entries(form)) {
+    if (id === "s1_1c_id_number" || value === undefined) continue;
+    kept[id] = value as string | number | boolean;
+  }
+  return {
+    ok: true,
+    row: {
+      name: complainantName(form),
+      phone: usable(form.s4_phone_mobile),
+      county: usable(form.s3_county),
+      language: lang,
+      actingForOther: form.s6_on_behalf === true,
+      // An ID given as "unknown" is not stored: the column stays empty.
+      idEncrypted,
+      respondentName: advocateName(form),
+      form: kept,
+    },
+  };
+}

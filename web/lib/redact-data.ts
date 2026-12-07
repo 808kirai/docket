@@ -284,8 +284,37 @@ export const NOT_NAMES: ReadonlySet<string> = new Set(
   assistant user reply answer all any every each some many most other another new old first last
   next final please note notice warning attention urgent important summary report request
   response decision judgment ruling hearing mention review appeal application notice demand
-  kesho jana leo sasa baadaye asante karibu pole sana mzuri mbaya rafiki tafadhali kwaheri
+  zamani mpya agreed mama baba ndugu dada kaka mzee mjomba shangazi rafiki malalamiko tume mawakili ardhi kesi jina simu namba benki kesho jana leo sasa baadaye asante karibu pole sana mzuri mbaya rafiki tafadhali kwaheri
   hapana ndio pesa fedha ardhi kesi wakili mahakama jina simu namba kitambulisho benki akaunti
   deni malipo mkataba hati shamba nyumba gari mtu watu
+  `),
+);
+
+// Cues for a LOWER-CASE name (chat and SMS style: no capitals, no punctuation). The name is the word
+// or two words right after a pre-cue ("with lulu", "mteja wa oyugi", "mimi ni sabuni"), or right
+// before a post-cue ("lulu anasema", "dedan Tirop alisign", "eunice alisema"). Cues are whole words.
+export const PRE_NAME_CUES: readonly string[] = [
+  "with", "wakili", "mteja wa", "mimi ni", "sistaa", "bro", "dem", "msee", "tell", "nimemsend",
+  "i am", "namba ya", "niko na", "naitwa", "ninaitwa", "jina langu ni", "jina langu", "my name is", "bw", "bi", "mr", "mrs", "ms",
+  "ni ya", "mtu anaitwa", "anaitwa", "ndugu", "rafiki", "dada", "kaka", "mama", "baba", "mzee", "mjomba", "shangazi",
+];
+
+export const POST_NAME_CUES: ReadonlySet<string> = new Set(
+  words(`
+  kept took told signed alisema anasema amelipa anapiga ndiye hajajibu hakuniambia alichukua alisign
+  ako anajua atarudisha hajanijibu eti alipokea hakupokea aliniambia aliahidi amesema anataka knows
+  
+  `),
+);
+
+// Ordinary lower-case words that a cue can sit next to without being a name ("the advocate did not",
+// "pesa", "barua"). Never redacted as a lower-case name.
+export const LOWER_NOT_NAMES: ReadonlySet<string> = new Set(
+  words(`
+  did not has have was were had will can should would could its our their who what when where
+  how why hakujibu hajarespond mpaka mwezi barua pesa hela siku wiki jana leo kesho mahakama ofisi
+  simu akaunti ada shamba deposit receipts receipt case file letter money phone number namba
+  kesho jana leo sasa baadaye asante sawa poa mambo thanks please money plot pesa wiki ijayo the of and na kwa was paid sold alinipa hajanipa nimeenda office court back nipigie tafadhali msee alisema nilimpa tarehe machi saa tanzania ka
+  hakuniambia nimeandika nimeandikia kila kitu mtu watu kwa kwenye mimi wewe yeye sisi nyinyi him her them us me you it advance call contact into reply send give pay ask meet visit come go get make take bring check
   `),
 );

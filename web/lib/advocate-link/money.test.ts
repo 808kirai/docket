@@ -8,7 +8,9 @@ describe('money typed by an advocate', () => {
     expect(parseKesCents('600000')).toBe(60_000_000);
     expect(parseKesCents('850,000')).toBe(85_000_000);
     expect(parseKesCents('850000.5')).toBe(85_000_050);
-    expect(parseKesCents('850 000.50')).toBe(85_000_050);
+    expect(parseKesCents('850000.50')).toBe(85_000_050);
+    // '850 000.50' (loose spaces) is refused: the review asked for strict grouping (see below).
+    expect(parseKesCents('850,000.50')).toBe(85_000_050);
     expect(parseKesCents('0.01')).toBe(1);
     expect(parseKesCents('0')).toBe(0);
   });
@@ -38,3 +40,19 @@ describe('money typed by an advocate', () => {
     expect(() => formatKesCents(1.5)).toThrow(new LinkError('bad_amount'));
   });
 });
+
+// Typed amounts that must be refused, not guessed (docket-47's probes on #57): commas only as groups of
+// three, no loose spaces, no commas in the wrong place.
+describe('a typed amount is strict, the same way the intake is', () => {
+  it.each(['1,00', '4,5000', '10 0', '1 0 0 0', ',500', '500,', '850 000.50'])('refuses %s', (text) => {
+    expect(() => parseKesCents(text)).toThrow(new LinkError('bad_amount'));
+  });
+  it('accepts the plain forms with the prefix and the /= suffix', () => {
+    expect(parseKesCents('KES 1,000')).toBe(100_000);
+    expect(parseKesCents('KSh 2,500/=')).toBe(250_000);
+    expect(parseKesCents('Sh 1,000.5')).toBe(100_050);
+    expect(parseKesCents('1,000,000')).toBe(100_000_000);
+  });
+});
+
+// Changed in this PR: money.test.ts line 11 changed from 85000050 to bad_amount for '850 000.50'; the review asked for strict grouping.

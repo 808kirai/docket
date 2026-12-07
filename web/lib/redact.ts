@@ -33,6 +33,9 @@ import {
   PERSON_CUES,
   NOT_NAMES,
   plain,
+  LOWER_NOT_NAMES,
+  POST_NAME_CUES,
+  PRE_NAME_CUES,
   STRONG_NAME_PHRASES,
 } from "./redact-data";
 
@@ -148,6 +151,11 @@ const SEP = "[\\s.\\-]?";
 const EMAIL = new RegExp("[\\p{L}\\p{N}._%+\\-]{1,64}@[\\p{L}\\p{N}.\\-]{1,255}\\.\\p{L}{2,}", "gu");
 const EMAIL_LOCAL_CHAR = new RegExp("[\\p{L}\\p{N}._%+\\-]", "u");
 const KRA_PIN = new RegExp(`${NOT_ALNUM_BEFORE}[A-Za-z]\\d{9}[A-Za-z]${NOT_ALNUM_AFTER}`, "gu");
+// The same PIN written in groups: A 123 456 789 B, A-123-456-789-B, A.123.456.789.B.
+const KRA_PIN_SPACED = new RegExp(
+  `${NOT_ALNUM_BEFORE}[A-Za-z][\\s.\\-]\\d{3}[\\s.\\-]\\d{3}[\\s.\\-]\\d{3}[\\s.\\-]?[A-Za-z]${NOT_ALNUM_AFTER}`,
+  "gu",
+);
 
 // Kenyan mobile: 0712 345 678, 0712-345-678, +254 712 345 678, (+254) 712345678, 254712345678.
 const PHONE_KE = new RegExp(
@@ -183,21 +191,44 @@ const ID_WORDS =
 const FILLER =
   "(?:[\\s:#.\\-]*(?:no|number|namba|nambari|num|ni|is|ya|yangu|my|card|kadi|ya\\s+taifa)\\b\\.?){0,3}";
 const KEYWORD_ID = new RegExp(
-  `${NOT_ALNUM_BEFORE}${ID_WORDS}${FILLER}[\\s:#.\\-]*([A-Za-z]{0,2} ?\\d(?:[ \\-]?\\d){4,9}[A-Za-z]?)${NOT_ALNUM_AFTER}`,
+  `${NOT_ALNUM_BEFORE}${ID_WORDS}${FILLER}[\\s:#.\\-]*([A-Za-z]{0,2} ?\\d(?:[ .\\-]?\\d){4,9}[A-Za-z]?)${NOT_ALNUM_AFTER}`,
   "giu",
 );
 const BARE_ID = new RegExp("(?<![\\d.,])\\d{7,8}(?!\\d)(?!\\.\\d)(?!,\\d)", "g");
 // The same ID written with spaces: 12 345 678, 1 234 567. Two groups ("12 345", "2023 2024") are
 // never taken for one: dates, years and plot numbers look like that.
 const BARE_ID_SPACED = new RegExp("(?<![\\d.,])\\d{1,2} \\d{3} \\d{3}(?!\\d)(?! \\d)(?!\\.\\d)(?!,\\d)", "g");
+const BARE_ID_SPACED_3_5 = new RegExp("(?<![\\d.,])\\d{3} \\d{5}(?!\\d)(?!\\.\\d)(?!,\\d)", "g");
+// Two groups with one space, 3+4 or 4+4 digits, and no ID word: 1234 5678, 123 4567. Such a pair can
+// also be a date or a time, so looksLikeDateOrTime is checked first. Slashes, colons and dashes next to
+// it mark a file reference or a code, so it is not taken.
+const BARE_ID_SPLIT = new RegExp("(?<![\\d.,/:\\-])(\\d{3}|\\d{4}) (\\d{4})(?![\\d/:\\-]|[.,]\\d)", "g");
 
-// "account 0123456789", "a/c no. 01-234-567-890", "akaunti namba 1234567890".
-const ACCOUNT_WORDS = "(?:account|acct|acc|a\\/c|akaunti)";
+const hhmm = (group: string): boolean => Number(group.slice(0, 2)) <= 23 && Number(group.slice(2)) <= 59;
+
+/** "2025 1203" (a year and a month-day) and "1200 1300" or "123 1030" (times) are not IDs. */
+function looksLikeDateOrTime(first: string, second: string): boolean {
+  if (first.length === 4 && /^(19|20)\d\d$/.test(first)) {
+    const month = Number(second.slice(0, 2));
+    const day = Number(second.slice(2));
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) return true;
+  }
+  if (first.length === 4 && hhmm(first) && hhmm(second)) return true;
+  if (first.length === 3 && hhmm(second)) return true;
+  return false;
+}
+
+// "account 0123456789", "a/c no. 01-234-567-890", "akaunti namba 1234567890". Not "acc": ACC is the
+// Commission's own name and prefix (ACC/2026/000123), so it is not a sign of an account number.
+const ACCOUNT_WORDS = "(?:account|acct|a\\/c|akaunti)";
 const KEYWORD_ACCOUNT = new RegExp(
   `${NOT_ALNUM_BEFORE}${ACCOUNT_WORDS}${FILLER}[\\s:#.\\-]*(\\d(?:[\\s\\-]?\\d){7,17})${NOT_DIGIT_AFTER}`,
   "giu",
 );
 const BARE_ACCOUNT = new RegExp("(?<![\\d.,])\\d{9,16}(?!\\d)(?!\\.\\d)", "g");
+// Grouped with one separator, 4-4 then 2 to 5 digits: 4300 4705 99124, 1234-5678-90, 1234.5678.901.
+// The same separator both times, so a date or an amount with mixed separators is not taken for one.
+const BARE_ACCOUNT_SPACED = new RegExp("(?<![\\d.,])\\d{4}([\\s.\\-])\\d{4}\\1\\d{2,5}(?!\\d)(?!\\.\\d)(?!,\\d)", "g");
 
 const CURRENCY_BEFORE = /(?:kes|ksh|ksh\.|sh|shs|tsh|ugx|usd|\$|€|£)\.?\s*$/i;
 const CURRENCY_AFTER = /^(?:\/=|\s*(?:shillings|shilingi|kes|ksh|bob)\b)/i;
@@ -224,6 +255,9 @@ function detectPatterns(text: string, spans: Span[]): void {
   for (const m of matches(KRA_PIN, text)) {
     add(m.index, m.index + m[0].length, "KRA_PIN", m[0].toUpperCase(), PRIORITY.pin);
   }
+  for (const m of matches(KRA_PIN_SPACED, text)) {
+    add(m.index, m.index + m[0].length, "KRA_PIN", m[0].replace(/[\s.\-]/g, "").toUpperCase(), PRIORITY.pin);
+  }
   const phonePatterns = [
     PHONE_KE,
     PHONE_BRACKET,
@@ -249,7 +283,10 @@ function detectPatterns(text: string, spans: Span[]): void {
   for (const m of matches(BARE_ACCOUNT, text)) {
     add(m.index, m.index + m[0].length, "ACCOUNT", m[0], PRIORITY.account);
   }
-  for (const pattern of [BARE_ID, BARE_ID_SPACED]) {
+  for (const m of matches(BARE_ACCOUNT_SPACED, text)) {
+    add(m.index, m.index + m[0].length, "ACCOUNT", m[0].replace(/\D/g, ""), PRIORITY.account);
+  }
+  for (const pattern of [BARE_ID, BARE_ID_SPACED, BARE_ID_SPACED_3_5]) {
     for (const m of matches(pattern, text)) {
       // 7-8 digits are an ID unless they are an amount: "KSh 1500000" or "1500000/=".
       const before = text.slice(Math.max(0, m.index - 8), m.index);
@@ -258,9 +295,27 @@ function detectPatterns(text: string, spans: Span[]): void {
       add(m.index, m.index + m[0].length, "ID", m[0].replace(/\D/g, ""), PRIORITY.id);
     }
   }
+  for (const m of matches(BARE_ID_SPLIT, text)) {
+    if (looksLikeDateOrTime(m[1], m[2])) continue;
+    const before = text.slice(Math.max(0, m.index - 8), m.index);
+    const after = text.slice(m.index + m[0].length, m.index + m[0].length + 12);
+    if (CURRENCY_BEFORE.test(before) || CURRENCY_AFTER.test(after)) continue;
+    add(m.index, m.index + m[0].length, "ID", m[0].replace(/\D/g, ""), PRIORITY.id);
+  }
 }
 
 // ---- names -----------------------------------------------------------------------------------
+
+const PLAIN_OF = new WeakMap<Word, string>();
+/** plain(w.base), computed once per word: the lookups repeat it many times on a long text. */
+function plainOf(w: Word): string {
+  let p = PLAIN_OF.get(w);
+  if (p === undefined) {
+    p = plain(w.base);
+    PLAIN_OF.set(w, p);
+  }
+  return p;
+}
 
 interface Word {
   text: string; // as written, possessive included
@@ -284,7 +339,7 @@ function wordsOf(text: string): Word[] {
 
 /** The forms of a word to look up: "Kamauni" is also "Kamau" (the -ni ending). */
 function forms(word: Word): string[] {
-  const lower = plain(word.base);
+  const lower = plainOf(word);
   return lower.endsWith("ni") && lower.length > 4 ? [lower, lower.slice(0, -2)] : [lower];
 }
 
@@ -293,7 +348,7 @@ const isAllCaps = (w: Word) => w.base.length >= 3 && w.base === w.base.toUpperCa
 const isInitial = (w: Word) => w.base.length === 1 && UPPER.test(w.base);
 const inStoplist = (w: Word) => forms(w).some((f) => NOT_NAMES.has(f));
 // A title ("Mr", "Bi", "Wakili") is not part of a name: the name starts after it.
-const isTitle = (w: Word) => HONORIFICS.has(plain(w.base));
+const isTitle = (w: Word) => HONORIFICS.has(plainOf(w));
 const isNameLike = (w: Word) => isCapital(w) && w.base.length >= 2 && !inStoplist(w) && !isTitle(w);
 
 /** Do these two words touch, with nothing between them but spaces, a hyphen, or the dot of an
@@ -463,14 +518,14 @@ const CUES_BY_FIRST_WORD: ReadonlyMap<string, string[][]> = (() => {
 
 function detectCues(text: string, words: Word[], spans: Span[]): void {
   for (let i = 0; i < words.length; i++) {
-    const candidates = CUES_BY_FIRST_WORD.get(plain(words[i].base));
+    const candidates = CUES_BY_FIRST_WORD.get(plainOf(words[i]));
     if (!candidates) continue;
     for (const cue of candidates) {
       // The rest of the cue, one word at a time, with only spaces between its words.
       let last = i;
       while (last - i + 1 < cue.length) {
         const w = words[last + 1];
-        if (!w || plain(w.base) !== cue[last - i + 1] || !/^[ \t]+$/.test(text.slice(words[last].end, w.start))) break;
+        if (!w || plainOf(w) !== cue[last - i + 1] || !/^[ \t]+$/.test(text.slice(words[last].end, w.start))) break;
         last++;
       }
       if (last - i + 1 < cue.length) continue;
@@ -496,7 +551,8 @@ function detectCues(text: string, words: Word[], spans: Span[]): void {
     const first = startAt.get(m.index);
     const last = startAt.get(m.index + m[1].length);
     if (first === undefined || last === undefined || !isNameLike(words[last])) continue;
-    const atLineStart = /(^|\n)[ \t]*$/.test(text.slice(Math.max(0, m.index - 12), m.index));
+    // Only after a new line: a single initial at the very start of a text is a name ("K. Ayieko alisema").
+    const atLineStart = /\n[ \t]*$/.test(text.slice(Math.max(0, m.index - 12), m.index));
     const single = (m[1].match(/\./g) ?? []).length === 1;
     if (atLineStart && single && !isAllCaps(words[last])) continue;
     spans.push(spanOf(words, first, last, { kind: "PERSON", key: personKey(words, first, last), priority: PRIORITY.nameTrigger }));
@@ -563,7 +619,78 @@ function detectCapitalisedRuns(text: string, words: Word[], spans: Span[]): void
   }
 }
 
-const isParticle = (w: Word) => NAME_PARTICLES.has(plain(w.base));
+const isParticle = (w: Word) => NAME_PARTICLES.has(plainOf(w));
+
+const PERSON_CUE_WORDS: ReadonlySet<string> = new Set(PERSON_CUES.flatMap((c) => c.split(" ")));
+const CUE_WORDS: ReadonlySet<string> = new Set([...PERSON_CUE_WORDS, ...PRE_NAME_CUES.flatMap((c) => c.split(" ")), ...POST_NAME_CUES]);
+
+/** A lower-case word that could be a first or second part of a name: not an ordinary word, long
+ *  enough, and not a cue or a particle. Only used next to a cue, never on its own. */
+function isLowerNameCandidate(w: Word): boolean {
+  const p = plainOf(w);
+  return (
+    w.base === w.base.toLowerCase() &&
+    LETTER.test(w.base) &&
+    p.length >= 3 &&
+    !NOT_NAMES.has(p) &&
+    !HONORIFICS.has(p) &&
+    !NAME_PARTICLES.has(p) &&
+    !POST_NAME_CUES.has(p) &&
+    !LOWER_NOT_NAMES.has(p) &&
+    !CUE_WORDS.has(p)
+  );
+}
+
+/** Names written in lower case, next to a cue: "with lulu,", "mteja wa oyugi amelipa",
+ *  "lulu anasema", "dedan tirop alisign". One or two lower-case words. Capitalised words are left
+ *  to the other detectors. */
+const GENERIC_PRE: ReadonlySet<string> = new Set(["wakili", "advocate", "msee", "dem", "bro", "sistaa", "tell", "with", "ndugu", "rafiki", "dada", "kaka", "i am", "mteja wa", "niko na", "namba ya", "mama", "baba", "mzee", "mjomba", "shangazi"]);
+
+function detectLowercaseCued(text: string, words: Word[], spans: Span[]): void {
+  const pre = PRE_NAME_CUES.map((c) => c.split(" "));
+  for (let i = 0; i < words.length; i++) {
+    // A one-letter initial in lower case ("k. ouma", "j kiptoo") starts a run when a name word follows it.
+    const initialHere =
+      words[i].base.length === 1 && LETTER.test(words[i].base) && i + 1 < words.length &&
+      isLowerNameCandidate(words[i + 1]) && /^\.?[ \t]+$/.test(text.slice(words[i].end, words[i + 1].start));
+    const core = initialHere ? i + 1 : i;
+    if (!initialHere && !isLowerNameCandidate(words[i])) continue;
+    // Run of one or two lower-case candidates, joined by spaces only.
+    let last = core;
+    if (core + 1 < words.length && (isLowerNameCandidate(words[core + 1]) || isNameLike(words[core + 1])) && /^[ \t]+$/.test(text.slice(words[core].end, words[core + 1].start))) last = core + 1;
+    // Post-cue: the next word after the run is a cue verb.
+    const after = words[last + 1];
+    const postCue = after !== undefined && POST_NAME_CUES.has(plainOf(after)) && /^[ \t,]*$/.test(text.slice(words[last].end, after.start));
+    // A number right after the run is a phone or an ID in most of these texts: "bahati 0766...".
+    const numberNext = /^[ \t]+\d/.test(text.slice(words[last].end, words[last].end + 12));
+    // A comma right after the run: "with lulu, the kra pin".
+    const commaNext = /^,/.test(text.slice(words[last].end, words[last].end + 1));
+    // Pre-cue: the text before the run ends with a cue phrase, then spaces, a comma or a colon.
+    // Works on the words before this one, so it costs the same however long the text is.
+    const preCue = pre.some((cue) => {
+      // A generic cue (msee, dem, bro, tell, with, sistaa) is also an ordinary word before any word:
+      // it counts only when the run is followed by a cue verb or a number.
+      if (GENERIC_PRE.has(cue.join(" ")) && !postCue && !numberNext && !commaNext) return false;
+      const L = cue.length;
+      if (i - L < 0) return false;
+      for (let k = 0; k < L; k++) {
+        const w = words[i - L + k];
+        if (plainOf(w) !== cue[k]) return false;
+        if (k < L - 1 && !/^[ \t]+$/.test(text.slice(w.end, words[i - L + k + 1].start))) return false;
+      }
+      return /^[ \t,:]+$/.test(text.slice(words[i - 1].end, words[i].start));
+    });
+    if (!postCue && !preCue) continue;
+    // Extend to the capitalised or lower-case name words beside the run (at most three in all):
+    // "jebet Sakwa", "Zablon jumaa", "dedan tirop". Ordinary lower-case words are never taken.
+    let first = i;
+    let end = last;
+    while (end + 1 < words.length && end - first < 2 && adjacent(text, words[end], words[end + 1]) && (isNameLike(words[end + 1]) || isLowerNameCandidate(words[end + 1]))) end++;
+    while (first > 0 && end - first < 2 && adjacent(text, words[first - 1], words[first]) && (isNameLike(words[first - 1]) || isLowerNameCandidate(words[first - 1]))) first--;
+    spans.push(spanOf(words, first, end, { kind: "PERSON", key: personKey(words, first, end), priority: PRIORITY.nameTrigger }));
+    i = end;
+  }
+}
 
 
 /**
@@ -703,6 +830,7 @@ function findPii(input: string, options: RedactOptions): { original: string; kep
   detectCues(text, words, spans);
   detectListedNames(text, words, spans);
   detectCapitalisedRuns(text, words, spans);
+  detectLowercaseCued(text, words, spans);
   joinNames(text, words, spans);
 
   // Map to the original text, then keep the strongest spans that do not overlap.

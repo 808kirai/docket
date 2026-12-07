@@ -42,7 +42,7 @@ export async function runTimerJob(db: TimerDb, options: Options = {}): Promise<J
     }
     await db.finishHolidayRecompute(holidays);
     try {
-      return { moved, attempts: attempt, counts: await db.runTimers(fractions, nowIso) };
+      return { moved, attempts: attempt, counts: await db.runTimers(fractions, nowIso, APP_SETTINGS.instalmentGraceDays) };
     } catch (error) {
       if (!(error instanceof TimerError && error.code === 'recompute_needed')) throw error;
     }
