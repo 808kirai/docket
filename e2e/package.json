@@ -1,0 +1,12 @@
+{
+  "name": "e2e",
+  "private": true,
+  "description": "Playwright end-to-end tests for the three personas (WP19). Run with make e2e.",
+  "scripts": {
+    "test": "playwright test",
+    "list": "playwright test --list"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.55.0"
+  }
+}

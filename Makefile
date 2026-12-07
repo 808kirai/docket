@@ -63,4 +63,4 @@ eval:
 	@echo make eval is not built yet: the eval harness is issue 21 && exit 1
 
 e2e:
-	@echo make e2e is not built yet: WP19 adds the Playwright tests, see issue 19 && exit 1
+	cd e2e && npx playwright test
