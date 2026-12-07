@@ -9,6 +9,8 @@ import { ROUTES } from "@/lib/rules/constants";
 import { base } from "@/lib/officer/paths";
 import { formatNairobiDate, formatNairobiDateTime } from "@/lib/format/nairobi";
 import { auditEntityKey, deadlineKindKey, deadlineStatusKey, draftStatusKey, routeKey, statusKey } from "@/lib/officer/labels";
+import { EvidenceUpload } from "@/components/evidence-upload";
+import type { UploadStatus } from "@/lib/officer/upload";
 
 const k = (lang: Lang, key: string, vars?: Record<string, string>) => {
   let text = t(lang, key as MessageKey);
@@ -41,8 +43,9 @@ export function QueuePage({ lang, rows }: { lang: Lang; rows: QueueRow[] }) {
 
 type Action = (formData: FormData) => Promise<void>;
 
-export function CasePage({ lang, view, done, error, routeAction, reviewAction, approveAction }: {
+export function CasePage({ lang, view, done, error, routeAction, reviewAction, approveAction, upload }: {
   lang: Lang; view: CaseView; done: boolean; error: string | null; routeAction: Action; reviewAction: Action; approveAction: Action;
+  upload?: { status: UploadStatus | null; action: Action };
 }) {
   const lines = auditLines(view.audit);
   const disputed = view.suggestions.some((s) => JSON.stringify(s.output).includes("R20_FORGERY_OR_FRAUD"));
@@ -130,6 +133,8 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
           ))}
         </ol>
       </section>
+
+      {upload ? <EvidenceUpload lang={lang} caseId={view.id} status={upload.status} action={upload.action} /> : null}
     </main>
   );
 }

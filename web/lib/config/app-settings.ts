@@ -28,4 +28,10 @@ export const APP_SETTINGS = {
   staffSessionHours: 12,
   /** An instalment is missed this many days after its due instant, and only if not paid by then (a product choice). */
   instalmentGraceDays: 0,
+  /** A statement PDF a staff member uploads is refused above this size (bytes). A product limit, not a legal one. */
+  statementMaxBytes: 5 * 1024 * 1024,
+  /** How long a signed link to a stored statement works. Short on purpose: a viewer asks again for a new one. */
+  statementLinkSeconds: 300,
+  /** How long the document parser may take on one statement before the upload is refused. */
+  docsvcTimeoutSeconds: 60,
 } as const;
