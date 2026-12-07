@@ -5,7 +5,7 @@ import type { QueueRow } from "@/lib/officer/queue";
 import type { CaseView } from "@/lib/officer/data";
 import { auditLines } from "@/lib/officer/audit";
 import { servedAfterDays, DISPUTED_ROUTING_OPTIONS } from "@/lib/officer/nudges";
-import { ROUTES } from "@/lib/rules/constants";
+import { JUDICIARY_REDIRECTS, PROSECUTOR_REDIRECTS, ROUTES, STATE_COUNSEL_REDIRECTS } from "@/lib/rules/constants";
 import { base } from "@/lib/officer/paths";
 import { formatNairobiDate, formatNairobiDateTime } from "@/lib/format/nairobi";
 import { auditEntityKey, deadlineKindKey, deadlineStatusKey, draftStatusKey, routeKey, statusKey } from "@/lib/officer/labels";
@@ -70,6 +70,30 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
           </form>
         ))}
       </section>
+
+      {view.screening && view.screening.flags.length > 0 ? (
+        <section aria-labelledby="screening-title" className="space-y-2">
+          <h2 id="screening-title" className="text-xl font-light">{k(lang, "officer.screening.title")}</h2>
+          {view.screening.flags.includes("R14_OUT_OF_SCOPE_RESPONDENT") ? (
+            <div className="space-y-1">
+              <p className="text-sm">{k(lang, "officer.screening.r14_lead")}</p>
+              <ul className="list-disc pl-5 text-sm">
+                {(view.screening.respondentType === "state_counsel"
+                  ? [...STATE_COUNSEL_REDIRECTS, ...PROSECUTOR_REDIRECTS]
+                  : [...JUDICIARY_REDIRECTS]
+                ).map((name) => <li key={name}>{name}</li>)}
+              </ul>
+              {view.screening.respondentType === "state_counsel" ? (
+                <p className="text-sm">{k(lang, "officer.screening.prosecutor")}</p>
+              ) : null}
+            </div>
+          ) : null}
+          {view.screening.flags.includes("R15_VERIFICATION_PENDING") ? (
+            <p className="text-sm">{k(lang, "officer.screening.r15_pending")}</p>
+          ) : null}
+          <p className="text-sm text-muted-foreground">{k(lang, "officer.screening.pointer")}</p>
+        </section>
+      ) : null}
 
       <section>
         <h2 className="text-xl font-light">{k(lang, "officer.case.route_title")}</h2>

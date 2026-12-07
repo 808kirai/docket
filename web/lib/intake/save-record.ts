@@ -8,8 +8,10 @@ import type { SaveBlock } from "./save";
 import { UNKNOWN } from "./fields";
 import { parseIsoDate } from "./schema";
 import type { HelpForm } from "./schema";
+import { screenRespondent } from "../rules";
+import type { RespondentType } from "../rules/types";
 
-export type SaveBlockReason = SaveBlock | "no_declaration";
+export type SaveBlockReason = SaveBlock | "no_declaration" | "no_respondent";
 
 export interface SavedRow {
   name: string;
@@ -19,6 +21,10 @@ export interface SavedRow {
   actingForOther: boolean;
   idEncrypted: string | null;
   respondentName: string | null;
+  /** Who the complaint is against: the person's answer. Defaults to an advocate when no answer was recorded. */
+  respondentType?: RespondentType;
+  /** screenRespondent's flags for that type, stored with the case (set once). Never a route. */
+  screeningFlags?: string[];
   /** The record without the ID number (encrypted above) and without the read-back key. */
   form: Record<string, string | number | boolean>;
 }
@@ -57,7 +63,12 @@ export function prepareRecord(
   const blocks: SaveBlockReason[] = [...saveBlocks(form, confirmedKey)];
   const declared = form.decl_signed === true && typeof form.decl_date === "string" && parseIsoDate(form.decl_date) !== null;
   if (!declared) blocks.push("no_declaration");
+  const answer = form.app_respondent_type;
+  if (answer === UNKNOWN) blocks.push("no_respondent");
   if (blocks.length > 0) return { ok: false, blocks };
+  // No answer recorded (an older record): the case is an advocate complaint, as before.
+  const respondentType: RespondentType = typeof answer === "string" ? (answer as RespondentType) : "advocate";
+  const screening = screenRespondent({ type: respondentType, onRoll: null, linkedToFirm: false, practisingCertificateCurrent: null });
 
   const idNumber = usable(form.s1_1c_id_number);
   let idEncrypted: string | null = null;
@@ -83,6 +94,8 @@ export function prepareRecord(
       // An ID given as "unknown" is not stored: the column stays empty.
       idEncrypted,
       respondentName: advocateName(form),
+      respondentType,
+      screeningFlags: [...screening.flags],
       form: kept,
     },
   };

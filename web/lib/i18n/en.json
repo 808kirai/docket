@@ -358,5 +358,18 @@
   "intake.savedLead": "Write these down now.",
   "intake.fileRefLabel": "File reference",
   "intake.pinLabel": "Tracking PIN",
-  "intake.pinOnce": "The PIN is shown only once. It cannot be shown again."
+  "intake.pinOnce": "The PIN is shown only once. It cannot be shown again.",
+  "intake.field.app_respondent_type": "Who is this complaint against?",
+  "intake.option.advocate": "An advocate",
+  "intake.option.firm": "A law firm",
+  "intake.option.firm_employee": "Someone who works at a law firm",
+  "intake.option.judge": "A judge",
+  "intake.option.magistrate": "A magistrate",
+  "intake.option.court_staff": "Court staff",
+  "intake.option.state_counsel": "State Counsel (a prosecutor)",
+  "officer.screening.title": "Respondent screening (a suggestion)",
+  "officer.screening.r14_lead": "The complaint is against someone outside the Commission's remit. Options to confirm:",
+  "officer.screening.prosecutor": "If this is a prosecutor, the Director of Public Prosecutions is the other option.",
+  "officer.screening.r15_pending": "The advocate's place on the Roll is not verified yet. The officer checks it.",
+  "officer.screening.pointer": "Nothing has been routed. Use the route form below to choose, with a reason."
 }
