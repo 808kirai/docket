@@ -4,6 +4,9 @@ import { listQueue } from "@/lib/officer/data";
 import { officerRest, OFFICER_ROLES } from "@/lib/officer/server";
 import { requireStaff } from "@/lib/staff/require";
 import { t } from "@/lib/i18n";
+import { isDemoMode } from "@/lib/timers/demo-clock";
+import { clockStatusOf } from "@/lib/officer/clock";
+import { skipClock } from "@/app/staff/clock-actions";
 
 // Reads the staff session at request time: a blocking route, never prerendered.
 export const instant = false;
@@ -13,9 +16,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function Queue() {
+export default async function Queue({ searchParams }: { searchParams: Promise<{ clock?: string }> }) {
+  const query = await searchParams;
   const staff = await requireStaff("en", "/staff/queue", OFFICER_ROLES);
   if (staff.status === "forbidden") return <Forbidden lang="en" />;
   const rows = await listQueue(await officerRest());
-  return <QueuePage lang="en" rows={rows} />;
+  const clock = { show: isDemoMode(), back: "/staff/queue", status: clockStatusOf(query.clock), action: skipClock };
+  return <QueuePage lang="en" rows={rows} clock={clock} />;
 }

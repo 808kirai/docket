@@ -358,5 +358,13 @@
   "intake.savedLead": "Yaandike haya sasa hivi.",
   "intake.fileRefLabel": "Nambari ya faili",
   "intake.pinLabel": "PIN ya kufuatilia",
-  "intake.pinOnce": "PIN inaonyeshwa mara moja tu. Haiwezi kuonyeshwa tena."
+  "intake.pinOnce": "PIN inaonyeshwa mara moja tu. Haiwezi kuonyeshwa tena.",
+  "officer.clock.title": "Saa ya onyesho",
+  "officer.clock.lead": "Kwa onyesho tu. Inasogeza saa ya onyesho mbele ili vipima muda vionekane. Kila mabadiliko yanaandikwa kwenye kumbukumbu.",
+  "officer.clock.days": "Siku za kusogeza mbele",
+  "officer.clock.submit": "Sogeza saa mbele",
+  "officer.clock.done": "Saa ya onyesho imesogezwa mbele.",
+  "officer.clock.off": "Saa ya onyesho haijawashwa kwenye nakala hii.",
+  "officer.clock.days_invalid": "Chagua idadi kamili ya siku kutoka 1 hadi 365.",
+  "officer.clock.error": "Saa haikuweza kusogezwa sasa hivi. Jaribu tena."
 }

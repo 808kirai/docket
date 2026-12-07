@@ -9,6 +9,8 @@ import { ROUTES } from "@/lib/rules/constants";
 import { base } from "@/lib/officer/paths";
 import { formatNairobiDate, formatNairobiDateTime } from "@/lib/format/nairobi";
 import { auditEntityKey, deadlineKindKey, deadlineStatusKey, draftStatusKey, routeKey, statusKey } from "@/lib/officer/labels";
+import { ClockControl } from "@/components/clock-control";
+import type { ClockStatus } from "@/lib/officer/clock";
 
 const k = (lang: Lang, key: string, vars?: Record<string, string>) => {
   let text = t(lang, key as MessageKey);
@@ -16,7 +18,15 @@ const k = (lang: Lang, key: string, vars?: Record<string, string>) => {
   return text;
 };
 
-export function QueuePage({ lang, rows }: { lang: Lang; rows: QueueRow[] }) {
+/** The demo clock control's inputs on an officer page. Absent on a page that does not show it. */
+export type ClockSlot = {
+  show: boolean;
+  back: string;
+  status: ClockStatus | null;
+  action: (formData: FormData) => Promise<void>;
+};
+
+export function QueuePage({ lang, rows, clock }: { lang: Lang; rows: QueueRow[]; clock?: ClockSlot }) {
   return (
     <main lang={lang} className="mx-auto w-full max-w-3xl flex-1 px-6 pt-12 pb-24">
       <h1 className="text-3xl leading-[1.12] font-light tracking-[-0.02em]">{k(lang, "officer.queue.title")}</h1>
@@ -35,14 +45,15 @@ export function QueuePage({ lang, rows }: { lang: Lang; rows: QueueRow[] }) {
           ))}
         </ul>
       )}
+      {clock ? <ClockControl lang={lang} back={clock.back} show={clock.show} status={clock.status} action={clock.action} /> : null}
     </main>
   );
 }
 
 type Action = (formData: FormData) => Promise<void>;
 
-export function CasePage({ lang, view, done, error, routeAction, reviewAction, approveAction }: {
-  lang: Lang; view: CaseView; done: boolean; error: string | null; routeAction: Action; reviewAction: Action; approveAction: Action;
+export function CasePage({ lang, view, done, error, routeAction, reviewAction, approveAction, clock }: {
+  lang: Lang; view: CaseView; done: boolean; error: string | null; routeAction: Action; reviewAction: Action; approveAction: Action; clock?: ClockSlot;
 }) {
   const lines = auditLines(view.audit);
   const disputed = view.suggestions.some((s) => JSON.stringify(s.output).includes("R20_FORGERY_OR_FRAUD"));
@@ -130,6 +141,8 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
           ))}
         </ol>
       </section>
+
+      {clock ? <ClockControl lang={lang} back={clock.back} show={clock.show} status={clock.status} action={clock.action} /> : null}
     </main>
   );
 }

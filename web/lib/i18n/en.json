@@ -358,5 +358,13 @@
   "intake.savedLead": "Write these down now.",
   "intake.fileRefLabel": "File reference",
   "intake.pinLabel": "Tracking PIN",
-  "intake.pinOnce": "The PIN is shown only once. It cannot be shown again."
+  "intake.pinOnce": "The PIN is shown only once. It cannot be shown again.",
+  "officer.clock.title": "Demo clock",
+  "officer.clock.lead": "Demo only. Moves the demo clock forward so that timers can be shown. Every move is written to the audit log.",
+  "officer.clock.days": "Days to move forward",
+  "officer.clock.submit": "Move the clock on",
+  "officer.clock.done": "The demo clock has moved forward.",
+  "officer.clock.off": "The demo clock is not on in this copy.",
+  "officer.clock.days_invalid": "Choose a whole number of days from 1 to 365.",
+  "officer.clock.error": "The clock could not be moved just now. Try again."
 }
