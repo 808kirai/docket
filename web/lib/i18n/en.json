@@ -392,5 +392,13 @@
   "officer.draft.capped": "The amount was reduced to what the cap allows (R05). A tribunal referral, a surrender order or a court may fit better. This is information only.",
   "officer.error.amount": "Type the amount in shillings with digits, for example 100,000 or 100000. Spaces are not accepted.",
   "officer.evidence.title": "Evidence",
-  "officer.evidence.none": "Nothing is missing from the checklist for this complaint."
+  "officer.evidence.none": "Nothing is missing from the checklist for this complaint.",
+  "dashboard.title": "Commission dashboard: cases by status",
+  "dashboard.lead": "How many complaints are in each status. The numbers come from the database view; the export logs each download.",
+  "dashboard.status": "Status",
+  "dashboard.count": "Cases",
+  "dashboard.open": "Still open",
+  "dashboard.open_yes": "Yes",
+  "dashboard.open_no": "No",
+  "dashboard.export": "Download the counts (CSV)"
 }
