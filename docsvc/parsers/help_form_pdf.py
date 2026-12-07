@@ -17,11 +17,12 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus.doctemplate import LayoutError
 
 from parsers.errors import DocsvcError
 
 # Bounds on what the PDF will take. Named, so a reviewer can see them in one place.
-MAX_VALUE_CHARS = 2000
+MAX_VALUE_CHARS = 500  # the web schema caps text at 500 too
 MAX_FIELDS = 400
 
 # (section title, [(field id, printed English label), ...]). Order follows the form.
@@ -198,5 +199,9 @@ def render_help_form(fields: dict[str, object]) -> bytes:
         buf, pagesize=A4, title="Complaint summary: working copy", author="ACC withheld-funds CMS",
         leftMargin=48, rightMargin=48, topMargin=48, bottomMargin=48,
     )
-    doc.build(story)
+    try:
+        doc.build(story)
+    except LayoutError:
+        # A value that cannot be laid out, whatever its length: refused, not a server error.
+        raise PdfInputInvalid from None
     return buf.getvalue()

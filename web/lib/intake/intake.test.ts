@@ -291,13 +291,14 @@ describe("the form's own names reach the redactor", () => {
         return JSON.stringify({ reply: "ok", next_field: null, suggestions: [] });
       },
     };
-    const form: HelpForm = { s1_1a_first_name: "Peter", s1_1a_surname: "Nyokabi", s8_advocate_surname: "Odhiambo" };
-    const r = await intakeTurn({ scope: "case-1", form, personText: "my name is nyokabi and peter came, the advocate odhiambo did not reply" }, { provider, cache: new MemoryLlmCache() });
+    // Invented names that the redactor's own lists do not know: only the form's parties can catch them.
+    const form: HelpForm = { s1_1a_first_name: "Zqxwv", s1_1a_surname: "Lumbari", s8_advocate_surname: "Bimbaqo" };
+    const r = await intakeTurn({ scope: "case-1", form, personText: "my name is zqxwv lumbari and the advocate bimbaqo did not reply" }, { provider, cache: new MemoryLlmCache() });
     expect(r.ok).toBe(true);
     const sent = seen.join("\n").toLowerCase();
-    expect(sent).not.toContain("nyokabi");
-    expect(sent).not.toContain("peter");
-    expect(sent).not.toContain("odhiambo");
+    expect(sent).not.toContain("zqxwv");
+    expect(sent).not.toContain("lumbari");
+    expect(sent).not.toContain("bimbaqo");
   });
 
   it("an unknown name is not passed as a party", () => {
