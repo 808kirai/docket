@@ -14,14 +14,7 @@ const MAX_CENTS = 10_000_000_000_000; // KES 100 billion: far above any complain
 
 /** Money in integer cents from what a person typed. Accepts "45,000", "KSh 45,000.50", "600,000/=".
  *  Commas must split the number into proper groups of three: "1,00" and "1,2,3" are refused. */
-export function parseKesToCents(text: string): number | null {
-  const cleaned = text.trim().replace(/^(kes|ksh|sh)\.?\s*/i, "").replace(/\/=$/, "").trim();
-  const m = /^(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?$/.exec(cleaned);
-  if (!m) return null;
-  const whole = Number(m[1].replace(/,/g, ""));
-  const cents = whole * 100 + Number((m[2] ?? "").padEnd(2, "0") || "0");
-  return Number.isSafeInteger(cents) && cents <= MAX_CENTS ? cents : null;
-}
+export { parseKesToCents } from '../money/kes';
 
 /** A calendar date written YYYY-MM-DD, or null. */
 export function parseIsoDate(text: string): string | null {
