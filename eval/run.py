@@ -219,6 +219,7 @@ def run(suite: str, split: str, repeats: int, allow_restricted: bool, ci: bool) 
         "repeats": repeats,
         "dataset": {"file": str(dataset.relative_to(ROOT)).replace("\\", "/"), "sha256": sha256_file(dataset), "n": n},
         "labels": note,
+        "user_requested": allow_restricted,
         "metrics": metrics,
         "targets": targets,
         "missed": misses,
