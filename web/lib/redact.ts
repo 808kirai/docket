@@ -24,6 +24,7 @@
 //
 // Redaction rules are code and tests. The AI never decides what is redacted (CLAUDE.md).
 
+import { englishWords } from "./data/english-words";
 import {
   AMBIGUOUS_NAMES,
   HONORIFICS,
@@ -617,7 +618,23 @@ function detectCapitalisedRuns(text: string, words: Word[], spans: Span[]): void
     }
     i = j + 1;
   }
+  // Experiment (word list): a single capitalised word that is not an ordinary English word is a
+  // possible name, capitalisation is the clue. Ordinary English words are never taken this way.
+  if (WORDLIST_SINGLE_NAMES) {
+    for (let k = 0; k < words.length; k++) {
+      const w = words[k];
+      if (!isNameLike(w) || w.base.length < 4) continue;
+      const prevIsWord = k > 0 && adjacent(text, words[k - 1], w);
+      const nextIsWord = k + 1 < words.length && adjacent(text, w, words[k + 1]);
+      if (prevIsWord || nextIsWord) continue; // runs are handled above
+      if (englishWords().has(plainOf(w))) continue;
+      spans.push(spanOf(words, k, k, { kind: "PERSON", key: personKey(words, k, k), priority: PRIORITY.nameList }));
+    }
+  }
 }
+
+/** Experiment switch. Off = the redactor as on main. */
+const WORDLIST_SINGLE_NAMES = process.env.REDACT_WORDLIST === "1";
 
 const isParticle = (w: Word) => NAME_PARTICLES.has(plainOf(w));
 
