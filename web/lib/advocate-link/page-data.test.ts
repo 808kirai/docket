@@ -77,3 +77,42 @@ describe('the answer page', () => {
     expect(await loadRespondPage(rest(), config, 'short', NOW)).toEqual({ state: 'unknown' });
   });
 });
+
+describe('the queries the page sends', () => {
+  function recording(lines: Record<string, unknown>[], lastDay: string | null) {
+    const sent: { table: string; query: string }[] = [];
+    const fake: Rest = {
+      async select(table, query) {
+        sent.push({ table, query });
+        if (table === 'advocate_links') return [{ id: 'l', case_id: CASE, advocate_id: 'a', expires_at: '2026-12-13T08:00:00Z', used_at: null, revoked_at: null }];
+        if (table === 'ledger_lines') return lines;
+        if (table === 'deadlines') return lastDay ? [{ last_day: lastDay }] : [];
+        return [];
+      },
+      async insert() { throw new Error('the page never writes'); },
+      async rpc() { throw new Error('the page never writes'); },
+    };
+    return { fake, sent };
+  }
+
+  it('reads only this case, and only the claimed and unanswered lines, oldest first', async () => {
+    const { fake, sent } = recording(lines, '2026-12-14');
+    await loadRespondPage(fake, config, TOKEN, NOW);
+    expect(sent.find((s) => s.table === 'ledger_lines')!.query).toBe(
+      `select=id,description,amount_cents&case_id=eq.${CASE}&status=in.(claimed,unanswered)&order=created_at.asc,id.asc`,
+    );
+  });
+
+  it('reads the last day only from the advocate response deadline that is open or overdue', async () => {
+    const { fake, sent } = recording(lines, '2026-12-14');
+    await loadRespondPage(fake, config, TOKEN, NOW);
+    expect(sent.find((s) => s.table === 'deadlines')!.query).toBe(
+      `select=last_day&case_id=eq.${CASE}&kind=eq.advocate_response&status=in.(open,overdue)&order=created_at.desc&limit=1`,
+    );
+  });
+
+  it('a payment amount that is not a whole number of cents is a database failure, never shown', async () => {
+    const { fake } = recording([{ id: LINE_A, description: 'Payment one', amount_cents: 12.5 }], null);
+    await expect(loadRespondPage(fake, config, TOKEN, NOW)).rejects.toMatchObject({ code: 'db_failed' });
+  });
+});
