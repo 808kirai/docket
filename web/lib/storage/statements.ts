@@ -70,7 +70,7 @@ export async function putStatement(options: StorageOptions, path: string, bytes:
   const response = await call(options, `${base(options)}/object/${STATEMENT_BUCKET}/${path}`, {
     method: 'POST',
     headers: headers(options, { 'Content-Type': 'application/pdf', 'x-upsert': 'false' }),
-    body: bytes as BodyInit,
+    body: bytes as RequestInit['body'],
   });
   if (response.ok) return 'created';
   if (response.status === 409) return 'exists';
