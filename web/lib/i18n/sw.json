@@ -390,5 +390,7 @@
   "intake.pinOnce": "PIN inaonyeshwa mara moja tu. Haiwezi kuonyeshwa tena.",
   "officer.draft.amount_shown": "Kiasi",
   "officer.draft.capped": "Kiasi kimepunguzwa hadi kile ambacho kikomo kinaruhusu (R05). Kurejeshwa kwa Tribunal, agizo la kukabidhi au mahakama kunaweza kufaa zaidi. Ni taarifa tu.",
-  "officer.error.amount": "Andika kiasi kwa shilingi kwa tarakimu, kwa mfano 100,000 au 100000. Nafasi hazikubaliwi."
+  "officer.error.amount": "Andika kiasi kwa shilingi kwa tarakimu, kwa mfano 100,000 au 100000. Nafasi hazikubaliwi.",
+  "officer.evidence.title": "Ushahidi",
+  "officer.evidence.none": "Hakuna kinachokosekana kwenye orodha ya malalamiko haya."
 }
