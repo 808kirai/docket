@@ -13,7 +13,19 @@ const PARSER_CODES = [
 ] as const;
 export type DocsvcCode = (typeof PARSER_CODES)[number] | 'docsvc_not_available' | 'docsvc_failed';
 
-const ParsedRow = z.object({ row_no: z.number().int().positive() }).passthrough();
+/** One row as docsvc prints it. The fields are the ones saved to extracted_transactions. */
+const ParsedRow = z.object({
+  row_no: z.number().int().positive(),
+  receipt_no: z.string().nullable(),
+  occurred_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  completed_at: z.string().nullable(),
+  details: z.string(),
+  status: z.string().nullable(),
+  paid_in_cents: z.number().int().nonnegative(),
+  withdrawn_cents: z.number().int().nonnegative(),
+  balance_cents: z.number().int().nullable(),
+  counterparty: z.string().nullable(),
+});
 
 /** The part of docsvc's ParseResult the upload shows. Everything else is ignored, not stored. */
 export const ParsedStatement = z.object({

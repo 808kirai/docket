@@ -1,7 +1,8 @@
-// The evidence upload (Step A). The guard, the parser, the storage and the REST insert are faked. Checks: an officer
-// only; the password reaches the parser and nothing else; the object is stored as uploaded; the document row is
-// saved as the officer; the object is removed only when this upload made it and the row fails; every refusal is a
-// code, never the service's text.
+// The evidence upload (Step A). The guard, the parser, the storage and both REST clients are faked. Checks: an
+// officer only; the password reaches the parser and nothing else; the object is stored as uploaded; the document
+// row is saved as the officer and its id comes back from the database; the parsed rows are saved in one request
+// by the server; the object is removed only when this upload made it and the document row fails; every refusal is
+// a code, never the service's text.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_SETTINGS } from '../../../../lib/config/app-settings';
 
@@ -17,10 +18,16 @@ vi.mock('../../../../lib/staff/require', () => ({
   requireStaff: vi.fn(async () => guard.result),
 }));
 
-const rest = vi.hoisted(() => ({ insert: vi.fn() }));
+// The officer's own client: documents (insertReturning). The server's client: extracted_transactions (insert).
+const rest = vi.hoisted(() => ({ insertReturning: vi.fn() }));
+const service = vi.hoisted(() => ({ insertMany: vi.fn() }));
 vi.mock('../../../../lib/officer/server', () => ({
   OFFICER_ROLES: ['officer', 'senior_officer'],
   officerRest: vi.fn(async () => rest),
+}));
+vi.mock('../../../../lib/advocate-link/rest', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../../lib/advocate-link/rest')>()),
+  createRest: vi.fn(() => service),
 }));
 
 const parser = vi.hoisted(() => ({ parse: vi.fn() }));
@@ -40,6 +47,7 @@ vi.mock('../../../../lib/storage/statements', async (importOriginal) => ({
 import { uploadStatement } from './upload-actions';
 
 const CASE = '11111111-2222-3333-4444-555555555555';
+const DOC = '66666666-7777-8888-9999-000000000000';
 const PASSWORD = 'password-for-the-synthetic-statement';
 const PDF = new Uint8Array([37, 80, 68, 70, 45, 49, 46, 52]);
 
@@ -60,9 +68,24 @@ async function redirectOf(work: Promise<void>): Promise<string> {
   throw new Error('expected a redirect');
 }
 
+function statementRow(rowNo: number, paidIn: number, withdrawn: number) {
+  return {
+    row_no: rowNo,
+    receipt_no: `RC${rowNo}`,
+    occurred_on: '2026-12-02',
+    completed_at: null,
+    details: 'Transfer',
+    status: 'Completed',
+    paid_in_cents: paidIn,
+    withdrawn_cents: withdrawn,
+    balance_cents: 1000,
+    counterparty: null,
+  };
+}
+
 const cleanStatement = {
-  rows: [{ row_no: 1 }, { row_no: 2 }],
-  skipped_rows: [{ row_no: 3 }],
+  rows: [statementRow(1, 450000, 0), statementRow(2, 0, 20000)],
+  skipped_rows: [statementRow(3, 0, 0)],
   order: 'oldest_first',
   reconciled: true,
   first_mismatch_row_no: null,
@@ -80,10 +103,11 @@ beforeEach(() => {
   store.ensureBucket.mockResolvedValue(undefined);
   store.putStatement.mockResolvedValue('created');
   store.removeStatement.mockResolvedValue(undefined);
-  rest.insert.mockResolvedValue(undefined);
+  rest.insertReturning.mockResolvedValue({ id: DOC });
+  service.insertMany.mockResolvedValue(undefined);
 });
 
-describe('the evidence upload: an officer, a checked file, a stored object, a document row', () => {
+describe('the evidence upload: an officer, a checked file, a stored object, a document row, its rows', () => {
   it('someone who is not an officer is sent back before anything is read or sent', async () => {
     guard.result = { status: 'forbidden', role: 'complainant' };
     const to = await redirectOf(uploadStatement(form({ lang: 'en', caseId: CASE, kind: 'bank', password: PASSWORD })));
@@ -98,18 +122,26 @@ describe('the evidence upload: an officer, a checked file, a stored object, a do
     expect(parser.parse).not.toHaveBeenCalled();
   });
 
-  it('no file, and a file over the product limit, are refused with no call out', async () => {
+  it('no file is refused with no call out', async () => {
     expect(await redirectOf(uploadStatement(form({ lang: 'en', caseId: CASE, kind: 'bank' }, null)))).toBe(`/staff/cases/${CASE}?upload=no_file`);
-    const big = new File([new Uint8Array(APP_SETTINGS.statementMaxBytes + 1)], 'big.pdf', { type: 'application/pdf' });
-    expect(await redirectOf(uploadStatement(form({ lang: 'en', caseId: CASE, kind: 'bank' }, big)))).toBe(`/staff/cases/${CASE}?upload=file_too_large`);
     expect(parser.parse).not.toHaveBeenCalled();
+  });
+
+  it('a file over the product cap is refused as file_too_large before the parser, the storage or the database', async () => {
+    const big = new File([new Uint8Array(APP_SETTINGS.statementMaxBytes + 1)], 'big.pdf', { type: 'application/pdf' });
+    const to = await redirectOf(uploadStatement(form({ lang: 'en', caseId: CASE, kind: 'bank' }, big)));
+    expect(to).toBe(`/staff/cases/${CASE}?upload=file_too_large`);
+    expect(parser.parse).not.toHaveBeenCalled();
+    expect(store.putStatement).not.toHaveBeenCalled();
+    expect(rest.insertReturning).not.toHaveBeenCalled();
   });
 
   it('the password goes to the parser and nowhere else', async () => {
     await redirectOf(uploadStatement(form({ lang: 'en', caseId: CASE, kind: 'mpesa', password: PASSWORD })));
     expect(parser.parse).toHaveBeenCalledWith(expect.anything(), 'mpesa', expect.any(Uint8Array), PASSWORD);
     expect(JSON.stringify(store.putStatement.mock.calls)).not.toContain(PASSWORD);
-    expect(JSON.stringify(rest.insert.mock.calls)).not.toContain(PASSWORD);
+    expect(JSON.stringify(rest.insertReturning.mock.calls)).not.toContain(PASSWORD);
+    expect(JSON.stringify(service.insertMany.mock.calls)).not.toContain(PASSWORD);
   });
 
   it('a wrong or missing password is the parser\'s code, and nothing is stored', async () => {
@@ -117,19 +149,36 @@ describe('the evidence upload: an officer, a checked file, a stored object, a do
     const to = await redirectOf(uploadStatement(form({ lang: 'en', caseId: CASE, kind: 'bank', password: 'x' })));
     expect(to).toBe(`/staff/cases/${CASE}?upload=wrong_password`);
     expect(store.putStatement).not.toHaveBeenCalled();
-    expect(rest.insert).not.toHaveBeenCalled();
+    expect(rest.insertReturning).not.toHaveBeenCalled();
   });
 
-  it('on success the object is stored under its hash and the row is saved as the officer', async () => {
+  it('the object is stored under its hash, and the document row is saved as the officer without an id of its own', async () => {
     const to = await redirectOf(uploadStatement(form({ lang: 'en', caseId: CASE, kind: 'bank' })));
     const [, objectPath, bytes] = store.putStatement.mock.calls[0];
     expect(objectPath).toMatch(new RegExp(`^${CASE}/[0-9a-f]{64}\\.pdf$`));
     expect(bytes).toEqual(PDF);
-    const [table, row] = rest.insert.mock.calls[0];
+    const [table, row] = rest.insertReturning.mock.calls[0];
     expect(table).toBe('documents');
     expect(row).toMatchObject({ case_id: CASE, uploader_role: 'officer', type: 'bank_statement', readable: true, storage_path: `statements/${objectPath}` });
+    expect(row).not.toHaveProperty('id');
     expect(row.sha256).toBe(String(objectPath).slice(CASE.length + 1, -4));
     expect(to).toBe(`/staff/cases/${CASE}?upload=done&flag=ok&rows=2&skipped=1`);
+  });
+
+  it('the parsed rows are saved in one request, each with the document id that came back from the database', async () => {
+    await redirectOf(uploadStatement(form({ lang: 'en', caseId: CASE, kind: 'bank' })));
+    expect(service.insertMany).toHaveBeenCalledTimes(1);
+    const [table, rows] = service.insertMany.mock.calls[0];
+    expect(table).toBe('extracted_transactions');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ case_id: CASE, document_id: DOC, row_no: 1, paid_in_cents: 450000, withdrawn_cents: 0 });
+    expect(rows[1]).toMatchObject({ document_id: DOC, row_no: 2, paid_in_cents: 0, withdrawn_cents: 20000 });
+  });
+
+  it('a statement with no money rows saves no rows', async () => {
+    parser.parse.mockResolvedValue({ ok: true, statement: { ...cleanStatement, rows: [] } });
+    await redirectOf(uploadStatement(form({ lang: 'en', caseId: CASE, kind: 'bank' })));
+    expect(service.insertMany).not.toHaveBeenCalled();
   });
 
   it('the flag on the page comes from the parser: inconsistent when the links break', async () => {
@@ -149,27 +198,37 @@ describe('the evidence upload: an officer, a checked file, a stored object, a do
   });
 });
 
-describe('the evidence upload: a failed row never leaves a stored file behind that this upload made', () => {
-  it('when the row cannot be saved, the object this upload made is removed and the page gets a code', async () => {
-    rest.insert.mockRejectedValue(new Error('policy failed with a message about someone'));
+describe('the evidence upload: a failed write never leaves a stored file behind that this upload made', () => {
+  it('when the document row cannot be saved, the object this upload made is removed and the page gets a code', async () => {
+    rest.insertReturning.mockRejectedValue(new Error('policy failed with a message about someone'));
     const to = await redirectOf(uploadStatement(form({ lang: 'en', caseId: CASE, kind: 'bank' })));
     expect(store.removeStatement).toHaveBeenCalledTimes(1);
+    expect(service.insertMany).not.toHaveBeenCalled();
     expect(to).toBe(`/staff/cases/${CASE}?upload=db_failed`);
     expect(to).not.toContain('someone');
   });
 
   it('an object that was already there belongs to an earlier document, so it is not removed', async () => {
     store.putStatement.mockResolvedValue('exists');
-    rest.insert.mockRejectedValue(new Error('boom'));
+    rest.insertReturning.mockRejectedValue(new Error('boom'));
     await redirectOf(uploadStatement(form({ lang: 'en', caseId: CASE, kind: 'bank' })));
     expect(store.removeStatement).not.toHaveBeenCalled();
+  });
+
+  it('when the rows cannot be saved, the page gets a code; the document is kept and shows as not reviewed yet', async () => {
+    service.insertMany.mockRejectedValue(new Error('rows failed with some detail'));
+    const to = await redirectOf(uploadStatement(form({ lang: 'en', caseId: CASE, kind: 'bank' })));
+    expect(to).toBe(`/staff/cases/${CASE}?upload=db_failed`);
+    expect(rest.insertReturning).toHaveBeenCalledTimes(1);
+    expect(store.removeStatement).not.toHaveBeenCalled();
+    expect(to).not.toContain('detail');
   });
 
   it('a storage failure is a code, and no document row is saved', async () => {
     store.putStatement.mockRejectedValue(new Error('storage said something'));
     const to = await redirectOf(uploadStatement(form({ lang: 'en', caseId: CASE, kind: 'bank' })));
     expect(to).toBe(`/staff/cases/${CASE}?upload=storage_failed`);
-    expect(rest.insert).not.toHaveBeenCalled();
+    expect(rest.insertReturning).not.toHaveBeenCalled();
   });
 
   it('without the storage settings, the upload is refused as a storage failure before anything is written', async () => {

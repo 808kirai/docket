@@ -12,6 +12,10 @@ export interface RestOptions {
 export interface Rest {
   select(table: string, query: string): Promise<Record<string, unknown>[]>;
   insert(table: string, row: Record<string, unknown>): Promise<void>;
+  /** Optional: the clients from createRest and createRestAs always have it. Saves one row and returns it as saved (its id). */
+  insertReturning?(table: string, row: Record<string, unknown>): Promise<Record<string, unknown>>;
+  /** Optional: rows sent in one request. PostgREST inserts all of them or none. */
+  insertMany?(table: string, rows: Record<string, unknown>[]): Promise<void>;
   rpc(name: string, body: Record<string, unknown>): Promise<unknown>;
 }
 
@@ -65,6 +69,15 @@ function makeClient(url: string, headers: Record<string, string>, fetchFn: typeo
     },
     async insert(table, row) {
       await call(table, { method: 'POST', body: row, prefer: 'return=minimal' });
+    },
+    async insertReturning(table, row) {
+      const saved = await call(table, { method: 'POST', body: row, prefer: 'return=representation' });
+      const first = Array.isArray(saved) ? (saved[0] as Record<string, unknown> | undefined) : undefined;
+      if (!first) throw new LinkError('db_failed');
+      return first;
+    },
+    async insertMany(table, rows) {
+      await call(table, { method: 'POST', body: rows, prefer: 'return=minimal' });
     },
     async rpc(name, body) {
       return call(`rpc/${name}`, { method: 'POST', body });

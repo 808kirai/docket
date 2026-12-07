@@ -6,7 +6,10 @@ const FILE = new Uint8Array([37, 80, 68, 70, 45]);
 
 function okStatement() {
   return {
-    rows: [{ row_no: 1, paid_in_cents: 4500000, withdrawn_cents: 0 }],
+    rows: [{
+      row_no: 1, receipt_no: 'RC1', occurred_on: '2026-12-02', completed_at: null, details: 'Transfer', status: 'Completed',
+      paid_in_cents: 4500000, withdrawn_cents: 0, balance_cents: 4500000, counterparty: null,
+    }],
     skipped_rows: [],
     order: 'oldest_first',
     reconciled: true,

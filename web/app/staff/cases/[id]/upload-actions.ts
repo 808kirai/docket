@@ -6,9 +6,10 @@
 // Order: the officer is checked first; the parser checks the file (the password goes to the parser only); the
 // object is stored; the document row is saved as the officer (officer_insert policy). If the row cannot be saved,
 // the object is removed, but only if this upload made it. A refusal goes back to the page as a code.
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { redirect } from 'next/navigation';
 import { APP_SETTINGS } from '../../../../lib/config/app-settings';
+import { createRest } from '../../../../lib/advocate-link/rest';
 import { parseStatement, docsvcOptionsFromEnv, type StatementKind } from '../../../../lib/docsvc/client';
 import { base } from '../../../../lib/officer/paths';
 import { officerRest, OFFICER_ROLES } from '../../../../lib/officer/server';
@@ -77,11 +78,12 @@ async function storeStatement(formData: FormData, caseId: string, role: string):
     return { ok: false, code: 'storage_failed' };
   }
 
-  const documentId = randomUUID();
+  // The officer may not set the id (the grant covers the other columns), so the database's id comes back.
+  let documentId: string;
   try {
     const rest = await officerRest();
-    await rest.insert('documents', {
-      id: documentId,
+    if (!rest.insertReturning) throw new RangeError('the database client cannot return the saved row');
+    const saved = await rest.insertReturning('documents', {
       case_id: caseId,
       uploader_role: role,
       type: kind === 'mpesa' ? 'mpesa_statement' : 'bank_statement',
@@ -89,9 +91,36 @@ async function storeStatement(formData: FormData, caseId: string, role: string):
       sha256,
       readable: true,
     });
+    if (typeof saved.id !== 'string' || !UUID.test(saved.id)) throw new RangeError('no document id');
+    documentId = saved.id;
   } catch {
     if (created) await removeStatement(storage, objectPath).catch(() => undefined);
     return { ok: false, code: 'db_failed' };
+  }
+
+  // The rows the parser read, saved in one request. Officers have no insert grant on this table, so the server
+  // writes it with the service key, after the officer check above. A failure here leaves the document with no
+  // rows: it shows as "not reviewed yet", and nothing counts.
+  if (parsed.statement.rows.length > 0) {
+    try {
+      const service = createRest({ url: storage.url, serviceKey: storage.serviceKey });
+      if (!service.insertMany) throw new RangeError('the database client cannot insert a batch');
+      await service.insertMany('extracted_transactions', parsed.statement.rows.map((row) => ({
+        case_id: caseId,
+        document_id: documentId,
+        row_no: row.row_no,
+        receipt_no: row.receipt_no,
+        occurred_on: row.occurred_on,
+        completed_at: row.completed_at,
+        details: row.details,
+        paid_in_cents: row.paid_in_cents,
+        withdrawn_cents: row.withdrawn_cents,
+        balance_cents: row.balance_cents,
+        counterparty: row.counterparty,
+      })));
+    } catch {
+      return { ok: false, code: 'db_failed' };
+    }
   }
 
   return {
