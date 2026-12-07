@@ -1,0 +1,139 @@
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { t, type Lang, type MessageKey } from "@/lib/i18n";
+import type { QueueRow } from "@/lib/officer/queue";
+import type { CaseView } from "@/lib/officer/data";
+import { auditLines } from "@/lib/officer/audit";
+import { servedAfterDays, DISPUTED_ROUTING_OPTIONS } from "@/lib/officer/nudges";
+import { ROUTES } from "@/lib/rules/constants";
+import { base } from "@/lib/officer/paths";
+import { formatNairobiDate, formatNairobiDateTime } from "@/lib/format/nairobi";
+import { auditEntityKey, deadlineKindKey, deadlineStatusKey, draftStatusKey, routeKey, statusKey } from "@/lib/officer/labels";
+
+const k = (lang: Lang, key: string, vars?: Record<string, string>) => {
+  let text = t(lang, key as MessageKey);
+  for (const [name, value] of Object.entries(vars ?? {})) text = text.replace(`{${name}}`, value);
+  return text;
+};
+
+export function QueuePage({ lang, rows }: { lang: Lang; rows: QueueRow[] }) {
+  return (
+    <main lang={lang} className="mx-auto w-full max-w-3xl flex-1 px-6 pt-12 pb-24">
+      <h1 className="text-3xl leading-[1.12] font-light tracking-[-0.02em]">{k(lang, "officer.queue.title")}</h1>
+      {rows.length === 0 ? (
+        <p className="mt-8">{k(lang, "officer.queue.empty")}</p>
+      ) : (
+        <ul className="mt-8 divide-y">
+          {rows.map((row) => (
+            <li key={row.caseId} className="flex items-baseline justify-between gap-4 py-3">
+              <Link href={`${base(lang)}/cases/${row.caseId}`} className="underline underline-offset-4">{row.reference}</Link>
+              <span className="text-sm">
+                {row.overdue ? k(lang, "officer.queue.overdue") + " · " : ""}
+                {row.dueAt ? `${k(lang, "officer.queue.due")} ${formatNairobiDate(row.dueAt)}` : ""}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </main>
+  );
+}
+
+type Action = (formData: FormData) => Promise<void>;
+
+export function CasePage({ lang, view, done, error, routeAction, reviewAction, approveAction }: {
+  lang: Lang; view: CaseView; done: boolean; error: string | null; routeAction: Action; reviewAction: Action; approveAction: Action;
+}) {
+  const lines = auditLines(view.audit);
+  const disputed = view.suggestions.some((s) => JSON.stringify(s.output).includes("R20_FORGERY_OR_FRAUD"));
+  return (
+    <main lang={lang} className="mx-auto w-full max-w-3xl flex-1 space-y-12 px-6 pt-12 pb-24">
+      <h1 className="text-3xl leading-[1.12] font-light tracking-[-0.02em]">{k(lang, "officer.case.title", { ref: view.reference })}</h1>
+      <p>{k(lang, "officer.case.status")}: {k(lang, statusKey(view.status))}</p>
+      {done ? <p role="status">{k(lang, "officer.case.recorded")}</p> : null}
+      {error ? <p role="alert">{k(lang, error === "approval" ? "officer.error.approval_not_recorded" : "officer.error.not_recorded")}</p> : null}
+
+      <section>
+        <h2 className="text-xl font-light">{k(lang, "officer.case.suggestions")}</h2>
+        <p className="mt-2 text-sm">{k(lang, "officer.case.suggestion_note")}</p>
+        {view.suggestions.map((s) => (
+          <form key={s.id} action={reviewAction} className="mt-4 space-y-2 border-t pt-4">
+            <input type="hidden" name="lang" value={lang} />
+            <input type="hidden" name="caseId" value={view.id} />
+            <input type="hidden" name="suggestionId" value={s.id} />
+            <p className="text-sm">{typeof (s.output as { route?: unknown } | null)?.route === "string" ? k(lang, routeKey((s.output as { route: string }).route)) : ""}</p>
+            <textarea name="reason" aria-label={k(lang, "officer.case.reason")} className="w-full border p-2" rows={2} />
+            <div className="flex gap-2">
+              <Button type="submit" name="action" value="accept">{k(lang, "officer.case.accept")}</Button>
+              <Button type="submit" name="action" value="override">{k(lang, "officer.case.override")}</Button>
+            </div>
+          </form>
+        ))}
+      </section>
+
+      <section>
+        <h2 className="text-xl font-light">{k(lang, "officer.case.route_title")}</h2>
+        <form action={routeAction} className="mt-4 space-y-2">
+          <input type="hidden" name="lang" value={lang} />
+          <input type="hidden" name="caseId" value={view.id} />
+          <input type="hidden" name="from" value={view.status} />
+          <select name="route" className="border p-2">
+            {ROUTES.map((route) => <option key={route} value={route}>{k(lang, routeKey(route))}</option>)}
+          </select>
+          <p className="text-sm">{k(lang, "officer.case.reason_hint")}</p>
+          <textarea name="reason" aria-label={k(lang, "officer.case.reason")} className="w-full border p-2" rows={3} />
+          <Button type="submit">{k(lang, "officer.case.route_submit")}</Button>
+        </form>
+      </section>
+
+      <section>
+        <h2 className="text-xl font-light">{k(lang, "officer.case.deadlines")}</h2>
+        <ul className="mt-4 space-y-1 text-sm">
+          {view.deadlines.map((d, i) => {
+            const days = d.startsOn ? servedAfterDays(d.startsOn, d.servedAt) : null;
+            return (
+              <li key={i}>
+                {k(lang, deadlineKindKey(d.kind))} · {k(lang, deadlineStatusKey(d.status))} · {formatNairobiDate(d.dueAt)}
+                {days !== null ? ` · ${k(lang, "officer.case.served_info", { days: String(days) })}` : ""}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section>
+        <h2 className="text-xl font-light">{k(lang, "officer.case.drafts")}</h2>
+        <ul className="mt-4 space-y-3 text-sm">
+          {view.drafts.map((d) => (
+            <li key={d.id} className="flex items-center justify-between gap-4">
+              <span>{k(lang, `officer.draft.kind.${d.kind}`)} v{d.version} · {k(lang, draftStatusKey(d.status))}{d.approvedBy1 ? " · 1" : ""}{d.approvedBy2 ? " · 2" : ""}</span>
+              {d.status === "draft" ? (
+                <form action={approveAction}>
+                  <input type="hidden" name="lang" value={lang} />
+                  <input type="hidden" name="caseId" value={view.id} />
+                  <input type="hidden" name="draftId" value={d.id} />
+                  <Button type="submit">{k(lang, "officer.case.approve")}</Button>
+                </form>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {disputed ? <p className="text-sm">{k(lang, "officer.case.dispute_options")} {DISPUTED_ROUTING_OPTIONS.join(" / ")}</p> : null}
+
+      <section>
+        <h2 className="text-xl font-light">{k(lang, "officer.case.audit")}</h2>
+        <ol className="mt-4 space-y-1 text-sm">
+          {lines.map((line, i) => (
+            <li key={i}>{formatNairobiDateTime(line.at)} · {k(lang, `officer.audit.${line.action}`)} · {k(lang, auditEntityKey(line.entity))}</li>
+          ))}
+        </ol>
+      </section>
+    </main>
+  );
+}
+
+export function Forbidden({ lang }: { lang: Lang }) {
+  return <main lang={lang} className="mx-auto max-w-md px-6 pt-12"><p>{k(lang, "officer.error.only_officers")}</p></main>;
+}
