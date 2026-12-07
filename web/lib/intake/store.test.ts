@@ -63,6 +63,13 @@ describe("saving a record", () => {
     expect(await saveRecord(ROW, ENV, fetchImpl)).toEqual({ ok: false, why: "unavailable" });
   });
 
+  it("sends acting_for_other as true when the complaint is made for someone else (R18)", async () => {
+    const { fetchImpl, calls } = scripted(() => json({ file_ref: "ACC/2026/000005", tracking_pin: "222333" }));
+    await saveRecord({ ...ROW, actingForOther: true }, ENV, fetchImpl);
+    const body = JSON.parse(String(calls[0]!.init.body));
+    expect(body.p_complainant.acting_for_other).toBe(true);
+  });
+
   it("returns unavailable when create_case gives no reference or PIN", async () => {
     const { fetchImpl } = scripted(() => json({ file_ref: "ACC/2026/000004" }));
     expect(await saveRecord(ROW, ENV, fetchImpl)).toEqual({ ok: false, why: "unavailable" });

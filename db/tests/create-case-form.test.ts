@@ -37,6 +37,20 @@ describe('create_case with a Help Form record and a new complainant (0015)', () 
     });
   });
 
+  it('stores acting_for_other as given: true when the complaint is for someone else (R18), false otherwise', async () => {
+    await db.undo(async () => {
+      const flag = async (person: Record<string, unknown>) => {
+        const [created] = await db.query<{ case_id: string }>('select case_id from public.create_case(p_complainant => $1::jsonb)', [JSON.stringify(person)]);
+        const [row] = await db.query<{ acting_for_other: boolean }>(
+          'select p.acting_for_other from public.cases c join public.complainants p on p.id = c.complainant_id where c.id = $1', [created!.case_id]);
+        return row!.acting_for_other;
+      };
+      expect(await flag({ ...NEW_PERSON, acting_for_other: true })).toBe(true);
+      expect(await flag({ ...NEW_PERSON, acting_for_other: false })).toBe(false);
+      expect(await flag({ name: 'Invented Person' })).toBe(false);
+    });
+  });
+
   it('refuses a new complainant that is not a JSON object, and makes neither a complainant nor a case', async () => {
     await db.undo(async () => {
       const before = (await db.query<{ n: number }>('select (select count(*) from public.cases)::int as n'))[0]!.n;
