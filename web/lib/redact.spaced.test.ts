@@ -43,3 +43,30 @@ describe("spaced numbers: accounts, KRA PINs and IDs", () => {
     expect(redact(input).text).toBe(input);
   });
 });
+
+// IDs written with no ID word: 7 or 8 digits split 3+4 or 4+4 with one space. Only where the digits
+// cannot be a date, a time, an amount, a phone part or a file reference.
+const BARE_ID_POSITIVE: [string, string][] = [
+  ["his card reads 1234 5678 and nothing else", "his card reads [ID_1] and nothing else"],
+  ["the paper says 123 4567 on it", "the paper says [ID_1] on it"],
+  ["the number 8765 4321 is on the copy", "the number [ID_1] is on the copy"],
+];
+
+const BARE_ID_CLEAN: string[] = [
+  "the price was KSh 1234 5678 in total",
+  "the bill was 1500 2000 shillings in march",
+  "the receipt was dated 2025 1203 at the office",
+  "the hearing is at 1200 1300 on monday",
+  "the file is ACC/2026/000123 and nothing else",
+  "the room is 123 1030 on the second floor",
+];
+
+describe("IDs with no ID word, written in two groups", () => {
+  it.each(BARE_ID_POSITIVE)("redacts %s", (input, expected) => {
+    expect(redact(input).text).toBe(expected);
+  });
+
+  it.each(BARE_ID_CLEAN)("leaves an ordinary text alone: %s", (input) => {
+    expect(redact(input).text).toBe(input);
+  });
+});

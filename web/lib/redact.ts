@@ -199,6 +199,24 @@ const BARE_ID = new RegExp("(?<![\\d.,])\\d{7,8}(?!\\d)(?!\\.\\d)(?!,\\d)", "g")
 // never taken for one: dates, years and plot numbers look like that.
 const BARE_ID_SPACED = new RegExp("(?<![\\d.,])\\d{1,2} \\d{3} \\d{3}(?!\\d)(?! \\d)(?!\\.\\d)(?!,\\d)", "g");
 const BARE_ID_SPACED_3_5 = new RegExp("(?<![\\d.,])\\d{3} \\d{5}(?!\\d)(?!\\.\\d)(?!,\\d)", "g");
+// Two groups with one space, 3+4 or 4+4 digits, and no ID word: 1234 5678, 123 4567. Such a pair can
+// also be a date or a time, so looksLikeDateOrTime is checked first. Slashes, colons and dashes next to
+// it mark a file reference or a code, so it is not taken.
+const BARE_ID_SPLIT = new RegExp("(?<![\\d.,/:\\-])(\\d{3}|\\d{4}) (\\d{4})(?![\\d/:\\-]|[.,]\\d)", "g");
+
+const hhmm = (group: string): boolean => Number(group.slice(0, 2)) <= 23 && Number(group.slice(2)) <= 59;
+
+/** "2025 1203" (a year and a month-day) and "1200 1300" or "123 1030" (times) are not IDs. */
+function looksLikeDateOrTime(first: string, second: string): boolean {
+  if (first.length === 4 && /^(19|20)\d\d$/.test(first)) {
+    const month = Number(second.slice(0, 2));
+    const day = Number(second.slice(2));
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) return true;
+  }
+  if (first.length === 4 && hhmm(first) && hhmm(second)) return true;
+  if (first.length === 3 && hhmm(second)) return true;
+  return false;
+}
 
 // "account 0123456789", "a/c no. 01-234-567-890", "akaunti namba 1234567890". Not "acc": ACC is the
 // Commission's own name and prefix (ACC/2026/000123), so it is not a sign of an account number.
@@ -276,6 +294,13 @@ function detectPatterns(text: string, spans: Span[]): void {
       if (CURRENCY_BEFORE.test(before) || CURRENCY_AFTER.test(after)) continue;
       add(m.index, m.index + m[0].length, "ID", m[0].replace(/\D/g, ""), PRIORITY.id);
     }
+  }
+  for (const m of matches(BARE_ID_SPLIT, text)) {
+    if (looksLikeDateOrTime(m[1], m[2])) continue;
+    const before = text.slice(Math.max(0, m.index - 8), m.index);
+    const after = text.slice(m.index + m[0].length, m.index + m[0].length + 12);
+    if (CURRENCY_BEFORE.test(before) || CURRENCY_AFTER.test(after)) continue;
+    add(m.index, m.index + m[0].length, "ID", m[0].replace(/\D/g, ""), PRIORITY.id);
   }
 }
 
