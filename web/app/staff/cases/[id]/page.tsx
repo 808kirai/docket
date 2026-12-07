@@ -7,6 +7,9 @@ import { notFound } from "next/navigation";
 import { decideApproval, decideReview, decideRoute } from "./actions";
 import { uploadStatement } from "./upload-actions";
 import { uploadStatusOf } from "@/lib/officer/upload";
+import { saveReview } from "./review-actions";
+import { latestStatementReview } from "@/lib/officer/evidence";
+import { reviewStatusOf } from "@/lib/officer/statement-review";
 import { t } from "@/lib/i18n";
 
 // Reads the staff session at request time: a blocking route, never prerendered.
@@ -17,7 +20,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function CaseRoute({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; error?: string; upload?: string; flag?: string; rows?: string; skipped?: string }> }) {
+export default async function CaseRoute({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; error?: string; upload?: string; flag?: string; rows?: string; skipped?: string; review?: string; saved?: string; row?: string }> }) {
   const { id } = await params;
   const query = await searchParams;
   const staff = await requireStaff("en", `/staff/cases/${id}`, OFFICER_ROLES);
@@ -29,6 +32,13 @@ export default async function CaseRoute({ params, searchParams }: { params: Prom
     view = null;
   }
   if (!view) notFound();
+  let statement = null;
+  try {
+    statement = await latestStatementReview(await officerRest(), id);
+  } catch {
+    statement = null;
+  }
   const upload = { status: uploadStatusOf(query), action: uploadStatement };
-  return <CasePage lang="en" view={view} done={query.done === "1"} error={query.error ?? null} routeAction={decideRoute} reviewAction={decideReview} approveAction={decideApproval} upload={upload} />;
+  const review = { data: statement, status: reviewStatusOf(query), action: saveReview };
+  return <CasePage lang="en" view={view} done={query.done === "1"} error={query.error ?? null} routeAction={decideRoute} reviewAction={decideReview} approveAction={decideApproval} upload={upload} review={review} />;
 }

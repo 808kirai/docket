@@ -1,0 +1,2783 @@
+{
+  "source": "docsvc/parsers/ledger.py to_ledger_rows",
+  "cases": [
+    {
+      "name": "all three, paid in and withdrawn",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-01",
+          "paid_in_cents": 450000,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-02",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 20000
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-03",
+          "paid_in_cents": 1,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "1": "client_to_advocate",
+        "2": "advocate_to_client",
+        "3": "third_party_to_advocate"
+      },
+      "expected": {
+        "ok": [
+          {
+            "occurred_on": "2026-12-01",
+            "amount_cents": 450000,
+            "direction": "client_to_advocate",
+            "row_no": 1
+          },
+          {
+            "occurred_on": "2026-12-02",
+            "amount_cents": 20000,
+            "direction": "advocate_to_client",
+            "row_no": 2
+          },
+          {
+            "occurred_on": "2026-12-03",
+            "amount_cents": 1,
+            "direction": "third_party_to_advocate",
+            "row_no": 3
+          }
+        ]
+      }
+    },
+    {
+      "name": "one row, in row order",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-01",
+          "paid_in_cents": 450000,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-02",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 20000
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-03",
+          "paid_in_cents": 1,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "3": "client_to_advocate",
+        "1": "advocate_to_client"
+      },
+      "expected": {
+        "ok": [
+          {
+            "occurred_on": "2026-12-01",
+            "amount_cents": 450000,
+            "direction": "advocate_to_client",
+            "row_no": 1
+          },
+          {
+            "occurred_on": "2026-12-03",
+            "amount_cents": 1,
+            "direction": "client_to_advocate",
+            "row_no": 3
+          }
+        ]
+      }
+    },
+    {
+      "name": "no rows picked",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-01",
+          "paid_in_cents": 450000,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-02",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 20000
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-03",
+          "paid_in_cents": 1,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {},
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "unknown row number",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-01",
+          "paid_in_cents": 450000,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-02",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 20000
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-03",
+          "paid_in_cents": 1,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "9": "client_to_advocate"
+      },
+      "expected": {
+        "error_row_no": 9
+      }
+    },
+    {
+      "name": "unknown direction",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-01",
+          "paid_in_cents": 450000,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-02",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 20000
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-03",
+          "paid_in_cents": 1,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "1": "cash_to_moon"
+      },
+      "expected": {
+        "error_row_no": 1
+      }
+    },
+    {
+      "name": "both columns filled",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-01",
+          "paid_in_cents": 5,
+          "withdrawn_cents": 5
+        }
+      ],
+      "directions": {
+        "1": "client_to_advocate"
+      },
+      "expected": {
+        "error_row_no": 1
+      }
+    },
+    {
+      "name": "neither column filled",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-01",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "1": "client_to_advocate"
+      },
+      "expected": {
+        "error_row_no": 1
+      }
+    },
+    {
+      "name": "row number zero",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-01",
+          "paid_in_cents": 450000,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-02",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 20000
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-03",
+          "paid_in_cents": 1,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "0": "client_to_advocate"
+      },
+      "expected": {
+        "error_row_no": null
+      }
+    },
+    {
+      "name": "negative row number",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-01",
+          "paid_in_cents": 450000,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-02",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 20000
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-03",
+          "paid_in_cents": 1,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "-4": "client_to_advocate"
+      },
+      "expected": {
+        "error_row_no": null
+      }
+    },
+    {
+      "name": "a bad row is refused even when another is fine",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-01",
+          "paid_in_cents": 5,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-02",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "1": "client_to_advocate",
+        "2": "advocate_to_client"
+      },
+      "expected": {
+        "error_row_no": 2
+      }
+    },
+    {
+      "name": "the same row twice (duplicate row numbers in the statement)",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-01",
+          "paid_in_cents": 5,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-02",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 7
+        }
+      ],
+      "directions": {
+        "1": "client_to_advocate"
+      },
+      "expected": {
+        "error_row_no": 1
+      }
+    },
+    {
+      "name": "largest allowed amount",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-01",
+          "paid_in_cents": 9007199254740991,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "1": "advocate_to_third_party"
+      },
+      "expected": {
+        "ok": [
+          {
+            "occurred_on": "2026-12-01",
+            "amount_cents": 9007199254740991,
+            "direction": "advocate_to_third_party",
+            "row_no": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "random 0",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-26",
+          "paid_in_cents": 94101019,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-05",
+          "paid_in_cents": 44124977,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-10",
+          "paid_in_cents": 3338568,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {},
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "random 1",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-21",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-18",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 85288611
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-08",
+          "paid_in_cents": 26852063,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-13",
+          "paid_in_cents": 28216827,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 5,
+          "occurred_on": "2026-12-07",
+          "paid_in_cents": 79736115,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 6,
+          "occurred_on": "2026-12-21",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 63735911
+        }
+      ],
+      "directions": {
+        "4": "advocate_to_client",
+        "3": "advocate_to_client",
+        "7": "advocate_to_client",
+        "2": "client_to_advocate",
+        "6": "client_to_advocate"
+      },
+      "expected": {
+        "error_row_no": 7
+      }
+    },
+    {
+      "name": "random 2",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-19",
+          "paid_in_cents": 3814367,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-08",
+          "paid_in_cents": 89228687,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "3": "advocate_to_third_party",
+        "1": "advocate_to_third_party"
+      },
+      "expected": {
+        "error_row_no": 3
+      }
+    },
+    {
+      "name": "random 3",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-28",
+          "paid_in_cents": 68704761,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-23",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 66910792
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-22",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 24158858
+        }
+      ],
+      "directions": {},
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "random 4",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-13",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 83798170
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-05",
+          "paid_in_cents": 7702483,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-19",
+          "paid_in_cents": 74362294,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-28",
+          "paid_in_cents": 84334130,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 5,
+          "occurred_on": "2026-12-22",
+          "paid_in_cents": 11097880,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 6,
+          "occurred_on": "2026-12-05",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 41641746
+        }
+      ],
+      "directions": {
+        "1": "third_party_to_advocate",
+        "6": "advocate_to_third_party",
+        "4": "client_to_advocate",
+        "3": "advocate_to_third_party",
+        "7": "client_to_advocate"
+      },
+      "expected": {
+        "error_row_no": 7
+      }
+    },
+    {
+      "name": "random 5",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-28",
+          "paid_in_cents": 75127515,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-18",
+          "paid_in_cents": 4580450,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-21",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 19889515
+        }
+      ],
+      "directions": {},
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "random 6",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-05",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 28511795
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-18",
+          "paid_in_cents": 44944341,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-22",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 47263935
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-01",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 98596230
+        },
+        {
+          "row_no": 5,
+          "occurred_on": "2026-12-12",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 98096837
+        },
+        {
+          "row_no": 6,
+          "occurred_on": "2026-12-26",
+          "paid_in_cents": 51859582,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 7,
+          "occurred_on": "2026-12-15",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 7557682
+        }
+      ],
+      "directions": {},
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "random 7",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-02",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 33318027
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-22",
+          "paid_in_cents": 70315980,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-09",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 99310300
+        }
+      ],
+      "directions": {
+        "4": "advocate_to_third_party",
+        "3": "client_to_advocate",
+        "1": "advocate_to_third_party"
+      },
+      "expected": {
+        "error_row_no": 4
+      }
+    },
+    {
+      "name": "random 8",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-28",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 79092930
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-05",
+          "paid_in_cents": 55471100,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "2": "advocate_to_client",
+        "1": "advocate_to_client"
+      },
+      "expected": {
+        "ok": [
+          {
+            "occurred_on": "2026-12-28",
+            "amount_cents": 79092930,
+            "direction": "advocate_to_client",
+            "row_no": 1
+          },
+          {
+            "occurred_on": "2026-12-05",
+            "amount_cents": 55471100,
+            "direction": "advocate_to_client",
+            "row_no": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "random 9",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-27",
+          "paid_in_cents": 3,
+          "withdrawn_cents": 1
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-25",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 35709174
+        }
+      ],
+      "directions": {
+        "2": "advocate_to_client"
+      },
+      "expected": {
+        "ok": [
+          {
+            "occurred_on": "2026-12-25",
+            "amount_cents": 35709174,
+            "direction": "advocate_to_client",
+            "row_no": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "random 10",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-03",
+          "paid_in_cents": 8080900,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-27",
+          "paid_in_cents": 20066928,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-11",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 10302082
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-21",
+          "paid_in_cents": 14103610,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 5,
+          "occurred_on": "2026-12-27",
+          "paid_in_cents": 52065267,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 6,
+          "occurred_on": "2026-12-19",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 72432653
+        }
+      ],
+      "directions": {
+        "6": "advocate_to_third_party",
+        "5": "advocate_to_client"
+      },
+      "expected": {
+        "ok": [
+          {
+            "occurred_on": "2026-12-27",
+            "amount_cents": 52065267,
+            "direction": "advocate_to_client",
+            "row_no": 5
+          },
+          {
+            "occurred_on": "2026-12-19",
+            "amount_cents": 72432653,
+            "direction": "advocate_to_third_party",
+            "row_no": 6
+          }
+        ]
+      }
+    },
+    {
+      "name": "random 11",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-04",
+          "paid_in_cents": 47205861,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-23",
+          "paid_in_cents": 1,
+          "withdrawn_cents": 3
+        }
+      ],
+      "directions": {
+        "1": "third_party_to_advocate"
+      },
+      "expected": {
+        "ok": [
+          {
+            "occurred_on": "2026-12-04",
+            "amount_cents": 47205861,
+            "direction": "third_party_to_advocate",
+            "row_no": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "random 12",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-14",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 63243926
+        }
+      ],
+      "directions": {},
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "random 13",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-25",
+          "paid_in_cents": 60980758,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-03",
+          "paid_in_cents": 1721602,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-18",
+          "paid_in_cents": 15966258,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-11",
+          "paid_in_cents": 60564334,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 5,
+          "occurred_on": "2026-12-01",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 72718319
+        },
+        {
+          "row_no": 6,
+          "occurred_on": "2026-12-17",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 36468570
+        },
+        {
+          "row_no": 7,
+          "occurred_on": "2026-12-21",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 49144039
+        }
+      ],
+      "directions": {
+        "4": "advocate_to_client",
+        "8": "client_to_advocate",
+        "6": "advocate_to_third_party",
+        "2": "advocate_to_third_party"
+      },
+      "expected": {
+        "error_row_no": 8
+      }
+    },
+    {
+      "name": "random 14",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-24",
+          "paid_in_cents": 14361767,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-14",
+          "paid_in_cents": 10837239,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-04",
+          "paid_in_cents": 5408362,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-06",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 86307491
+        },
+        {
+          "row_no": 5,
+          "occurred_on": "2026-12-26",
+          "paid_in_cents": 74707336,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 6,
+          "occurred_on": "2026-12-24",
+          "paid_in_cents": 11780642,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "1": "advocate_to_third_party"
+      },
+      "expected": {
+        "ok": [
+          {
+            "occurred_on": "2026-12-24",
+            "amount_cents": 14361767,
+            "direction": "advocate_to_third_party",
+            "row_no": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "random 15",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-05",
+          "paid_in_cents": 3,
+          "withdrawn_cents": 5
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-19",
+          "paid_in_cents": 31154145,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-07",
+          "paid_in_cents": 67054511,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-02",
+          "paid_in_cents": 96034708,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "4": "client_to_advocate"
+      },
+      "expected": {
+        "ok": [
+          {
+            "occurred_on": "2026-12-02",
+            "amount_cents": 96034708,
+            "direction": "client_to_advocate",
+            "row_no": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "random 16",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-22",
+          "paid_in_cents": 5372316,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-21",
+          "paid_in_cents": 61063488,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-24",
+          "paid_in_cents": 99633870,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-20",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 4835406
+        }
+      ],
+      "directions": {
+        "5": "advocate_to_client",
+        "4": "client_to_advocate",
+        "2": "third_party_to_advocate",
+        "1": "advocate_to_client"
+      },
+      "expected": {
+        "error_row_no": 5
+      }
+    },
+    {
+      "name": "random 17",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-07",
+          "paid_in_cents": 5372109,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-16",
+          "paid_in_cents": 52300195,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-05",
+          "paid_in_cents": 77162145,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-20",
+          "paid_in_cents": 5841697,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "5": "advocate_to_third_party",
+        "1": "third_party_to_advocate",
+        "3": "advocate_to_client",
+        "2": "advocate_to_client"
+      },
+      "expected": {
+        "error_row_no": 5
+      }
+    },
+    {
+      "name": "random 18",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-25",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 45226823
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-28",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 46091725
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-16",
+          "paid_in_cents": 25600256,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-25",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 39327904
+        },
+        {
+          "row_no": 5,
+          "occurred_on": "2026-12-08",
+          "paid_in_cents": 91070371,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 6,
+          "occurred_on": "2026-12-07",
+          "paid_in_cents": 32289330,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 7,
+          "occurred_on": "2026-12-11",
+          "paid_in_cents": 11246812,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 8,
+          "occurred_on": "2026-12-06",
+          "paid_in_cents": 9441561,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "9": "advocate_to_third_party",
+        "4": "third_party_to_advocate",
+        "7": "advocate_to_third_party",
+        "6": "advocate_to_third_party"
+      },
+      "expected": {
+        "error_row_no": 9
+      }
+    },
+    {
+      "name": "random 19",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-22",
+          "paid_in_cents": 50776321,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-24",
+          "paid_in_cents": 41122576,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "1": "advocate_to_third_party"
+      },
+      "expected": {
+        "ok": [
+          {
+            "occurred_on": "2026-12-22",
+            "amount_cents": 50776321,
+            "direction": "advocate_to_third_party",
+            "row_no": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "random 20",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-24",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 84813131
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-11",
+          "paid_in_cents": 11984858,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-18",
+          "paid_in_cents": 85108925,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-09",
+          "paid_in_cents": 12208402,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "1": "not_a_direction",
+        "4": "advocate_to_third_party"
+      },
+      "expected": {
+        "error_row_no": 1
+      }
+    },
+    {
+      "name": "random 21",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-12",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 62678306
+        }
+      ],
+      "directions": {},
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "random 22",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-18",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 34192521
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-06",
+          "paid_in_cents": 1,
+          "withdrawn_cents": 5
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-02",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-08",
+          "paid_in_cents": 20609952,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "4": "third_party_to_advocate"
+      },
+      "expected": {
+        "ok": [
+          {
+            "occurred_on": "2026-12-08",
+            "amount_cents": 20609952,
+            "direction": "third_party_to_advocate",
+            "row_no": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "random 23",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-14",
+          "paid_in_cents": 99398340,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-02",
+          "paid_in_cents": 53615829,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "3": "third_party_to_advocate"
+      },
+      "expected": {
+        "error_row_no": 3
+      }
+    },
+    {
+      "name": "random 24",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-14",
+          "paid_in_cents": 57638562,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-18",
+          "paid_in_cents": 27076962,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-19",
+          "paid_in_cents": 96837064,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-19",
+          "paid_in_cents": 87724023,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 5,
+          "occurred_on": "2026-12-05",
+          "paid_in_cents": 98858651,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 6,
+          "occurred_on": "2026-12-20",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 56618966
+        }
+      ],
+      "directions": {
+        "2": "advocate_to_third_party",
+        "7": "advocate_to_third_party",
+        "6": "advocate_to_client",
+        "1": "advocate_to_third_party",
+        "3": "advocate_to_client"
+      },
+      "expected": {
+        "error_row_no": 7
+      }
+    },
+    {
+      "name": "random 25",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-27",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 68391711
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-08",
+          "paid_in_cents": 12583216,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-05",
+          "paid_in_cents": 94474071,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-18",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 8066499
+        },
+        {
+          "row_no": 5,
+          "occurred_on": "2026-12-27",
+          "paid_in_cents": 82725445,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 6,
+          "occurred_on": "2026-12-21",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 7,
+          "occurred_on": "2026-12-21",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 27835407
+        }
+      ],
+      "directions": {
+        "4": "advocate_to_third_party",
+        "6": "advocate_to_third_party",
+        "5": "client_to_advocate"
+      },
+      "expected": {
+        "error_row_no": 6
+      }
+    },
+    {
+      "name": "random 26",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-24",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 6958073
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-05",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 97906608
+        }
+      ],
+      "directions": {
+        "1": "third_party_to_advocate"
+      },
+      "expected": {
+        "ok": [
+          {
+            "occurred_on": "2026-12-24",
+            "amount_cents": 6958073,
+            "direction": "third_party_to_advocate",
+            "row_no": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "random 27",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-15",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-28",
+          "paid_in_cents": 30829399,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-06",
+          "paid_in_cents": 4,
+          "withdrawn_cents": 4
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-18",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 43216556
+        },
+        {
+          "row_no": 5,
+          "occurred_on": "2026-12-06",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 44648595
+        },
+        {
+          "row_no": 6,
+          "occurred_on": "2026-12-16",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 91621982
+        },
+        {
+          "row_no": 7,
+          "occurred_on": "2026-12-05",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 88402710
+        }
+      ],
+      "directions": {
+        "4": "third_party_to_advocate",
+        "1": "advocate_to_third_party"
+      },
+      "expected": {
+        "error_row_no": 1
+      }
+    },
+    {
+      "name": "random 28",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-08",
+          "paid_in_cents": 5,
+          "withdrawn_cents": 4
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-22",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 71569099
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-09",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 61686447
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-07",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 5,
+          "occurred_on": "2026-12-08",
+          "paid_in_cents": 38575830,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 6,
+          "occurred_on": "2026-12-18",
+          "paid_in_cents": 8256678,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 7,
+          "occurred_on": "2026-12-09",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 56789511
+        },
+        {
+          "row_no": 8,
+          "occurred_on": "2026-12-23",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "1": "client_to_advocate",
+        "8": "advocate_to_third_party",
+        "6": "third_party_to_advocate",
+        "4": "client_to_advocate",
+        "9": "advocate_to_third_party",
+        "5": "advocate_to_third_party"
+      },
+      "expected": {
+        "error_row_no": 1
+      }
+    },
+    {
+      "name": "random 29",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-18",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 61410979
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-06",
+          "paid_in_cents": 9312254,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-20",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 8400218
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-17",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 90620982
+        },
+        {
+          "row_no": 5,
+          "occurred_on": "2026-12-20",
+          "paid_in_cents": 91298235,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 6,
+          "occurred_on": "2026-12-06",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 63291049
+        }
+      ],
+      "directions": {
+        "4": "advocate_to_client",
+        "3": "third_party_to_advocate",
+        "6": "advocate_to_third_party",
+        "5": "advocate_to_client",
+        "1": "third_party_to_advocate"
+      },
+      "expected": {
+        "ok": [
+          {
+            "occurred_on": "2026-12-18",
+            "amount_cents": 61410979,
+            "direction": "third_party_to_advocate",
+            "row_no": 1
+          },
+          {
+            "occurred_on": "2026-12-20",
+            "amount_cents": 8400218,
+            "direction": "third_party_to_advocate",
+            "row_no": 3
+          },
+          {
+            "occurred_on": "2026-12-17",
+            "amount_cents": 90620982,
+            "direction": "advocate_to_client",
+            "row_no": 4
+          },
+          {
+            "occurred_on": "2026-12-20",
+            "amount_cents": 91298235,
+            "direction": "advocate_to_client",
+            "row_no": 5
+          },
+          {
+            "occurred_on": "2026-12-06",
+            "amount_cents": 63291049,
+            "direction": "advocate_to_third_party",
+            "row_no": 6
+          }
+        ]
+      }
+    },
+    {
+      "name": "random 30",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-07",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 43916481
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-03",
+          "paid_in_cents": 69206353,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-20",
+          "paid_in_cents": 72434293,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-22",
+          "paid_in_cents": 13956397,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "2": "client_to_advocate"
+      },
+      "expected": {
+        "ok": [
+          {
+            "occurred_on": "2026-12-03",
+            "amount_cents": 69206353,
+            "direction": "client_to_advocate",
+            "row_no": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "random 31",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-07",
+          "paid_in_cents": 42313577,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-07",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 86938260
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-20",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 12222766
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-28",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 65826948
+        }
+      ],
+      "directions": {
+        "2": "advocate_to_third_party"
+      },
+      "expected": {
+        "ok": [
+          {
+            "occurred_on": "2026-12-07",
+            "amount_cents": 86938260,
+            "direction": "advocate_to_third_party",
+            "row_no": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "random 32",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-12",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 19259726
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-26",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 18142420
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-06",
+          "paid_in_cents": 48223694,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-14",
+          "paid_in_cents": 34575449,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 5,
+          "occurred_on": "2026-12-06",
+          "paid_in_cents": 75474779,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 6,
+          "occurred_on": "2026-12-15",
+          "paid_in_cents": 53704762,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 7,
+          "occurred_on": "2026-12-01",
+          "paid_in_cents": 92591211,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 8,
+          "occurred_on": "2026-12-05",
+          "paid_in_cents": 83722171,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "6": "advocate_to_third_party",
+        "7": "advocate_to_third_party",
+        "3": "client_to_advocate",
+        "8": "advocate_to_third_party"
+      },
+      "expected": {
+        "ok": [
+          {
+            "occurred_on": "2026-12-06",
+            "amount_cents": 48223694,
+            "direction": "client_to_advocate",
+            "row_no": 3
+          },
+          {
+            "occurred_on": "2026-12-15",
+            "amount_cents": 53704762,
+            "direction": "advocate_to_third_party",
+            "row_no": 6
+          },
+          {
+            "occurred_on": "2026-12-01",
+            "amount_cents": 92591211,
+            "direction": "advocate_to_third_party",
+            "row_no": 7
+          },
+          {
+            "occurred_on": "2026-12-05",
+            "amount_cents": 83722171,
+            "direction": "advocate_to_third_party",
+            "row_no": 8
+          }
+        ]
+      }
+    },
+    {
+      "name": "random 33",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-04",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 42117648
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-22",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 84370329
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-02",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 8900704
+        }
+      ],
+      "directions": {
+        "4": "client_to_advocate",
+        "2": "advocate_to_third_party"
+      },
+      "expected": {
+        "error_row_no": 4
+      }
+    },
+    {
+      "name": "random 34",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-22",
+          "paid_in_cents": 52209532,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-27",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-28",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 13420905
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-23",
+          "paid_in_cents": 41866763,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 5,
+          "occurred_on": "2026-12-13",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 84590373
+        }
+      ],
+      "directions": {
+        "3": "third_party_to_advocate",
+        "4": "advocate_to_client",
+        "5": "third_party_to_advocate"
+      },
+      "expected": {
+        "ok": [
+          {
+            "occurred_on": "2026-12-28",
+            "amount_cents": 13420905,
+            "direction": "third_party_to_advocate",
+            "row_no": 3
+          },
+          {
+            "occurred_on": "2026-12-23",
+            "amount_cents": 41866763,
+            "direction": "advocate_to_client",
+            "row_no": 4
+          },
+          {
+            "occurred_on": "2026-12-13",
+            "amount_cents": 84590373,
+            "direction": "third_party_to_advocate",
+            "row_no": 5
+          }
+        ]
+      }
+    },
+    {
+      "name": "random 35",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-07",
+          "paid_in_cents": 93650186,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "2": "advocate_to_client"
+      },
+      "expected": {
+        "error_row_no": 2
+      }
+    },
+    {
+      "name": "random 36",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-16",
+          "paid_in_cents": 50697329,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "1": "advocate_to_client"
+      },
+      "expected": {
+        "ok": [
+          {
+            "occurred_on": "2026-12-16",
+            "amount_cents": 50697329,
+            "direction": "advocate_to_client",
+            "row_no": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "random 37",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-05",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 68306446
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-15",
+          "paid_in_cents": 26265764,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-17",
+          "paid_in_cents": 97709253,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-21",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 60704764
+        },
+        {
+          "row_no": 5,
+          "occurred_on": "2026-12-15",
+          "paid_in_cents": 66999297,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 6,
+          "occurred_on": "2026-12-04",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "6": "not_a_direction"
+      },
+      "expected": {
+        "error_row_no": 6
+      }
+    },
+    {
+      "name": "random 38",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-11",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 63007744
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-27",
+          "paid_in_cents": 62674172,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "3": "third_party_to_advocate"
+      },
+      "expected": {
+        "error_row_no": 3
+      }
+    },
+    {
+      "name": "random 39",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-16",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 84196527
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-28",
+          "paid_in_cents": 80473087,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-11",
+          "paid_in_cents": 99157454,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-20",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 59531836
+        },
+        {
+          "row_no": 5,
+          "occurred_on": "2026-12-07",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 28169313
+        },
+        {
+          "row_no": 6,
+          "occurred_on": "2026-12-20",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 24354117
+        },
+        {
+          "row_no": 7,
+          "occurred_on": "2026-12-11",
+          "paid_in_cents": 43977667,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "5": "client_to_advocate",
+        "1": "client_to_advocate"
+      },
+      "expected": {
+        "ok": [
+          {
+            "occurred_on": "2026-12-16",
+            "amount_cents": 84196527,
+            "direction": "client_to_advocate",
+            "row_no": 1
+          },
+          {
+            "occurred_on": "2026-12-07",
+            "amount_cents": 28169313,
+            "direction": "client_to_advocate",
+            "row_no": 5
+          }
+        ]
+      }
+    },
+    {
+      "name": "random 40",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-23",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 86057095
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-04",
+          "paid_in_cents": 83028359,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-25",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-07",
+          "paid_in_cents": 80675582,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "2": "client_to_advocate",
+        "3": "advocate_to_client",
+        "1": "third_party_to_advocate",
+        "5": "advocate_to_third_party"
+      },
+      "expected": {
+        "error_row_no": 3
+      }
+    },
+    {
+      "name": "random 41",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-26",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 17837531
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-26",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 30869855
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-16",
+          "paid_in_cents": 26820811,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "4": "advocate_to_client"
+      },
+      "expected": {
+        "error_row_no": 4
+      }
+    },
+    {
+      "name": "random 42",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-07",
+          "paid_in_cents": 45271921,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-01",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 40635737
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-23",
+          "paid_in_cents": 18117394,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-16",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 85638830
+        },
+        {
+          "row_no": 5,
+          "occurred_on": "2026-12-20",
+          "paid_in_cents": 41563466,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "3": "third_party_to_advocate",
+        "6": "client_to_advocate",
+        "4": "third_party_to_advocate",
+        "5": "advocate_to_client",
+        "1": "advocate_to_client"
+      },
+      "expected": {
+        "error_row_no": 6
+      }
+    },
+    {
+      "name": "random 43",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-05",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 44482332
+        }
+      ],
+      "directions": {
+        "1": "client_to_advocate"
+      },
+      "expected": {
+        "ok": [
+          {
+            "occurred_on": "2026-12-05",
+            "amount_cents": 44482332,
+            "direction": "client_to_advocate",
+            "row_no": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "random 44",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-22",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 60810008
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-12",
+          "paid_in_cents": 5451065,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "1": "client_to_advocate"
+      },
+      "expected": {
+        "ok": [
+          {
+            "occurred_on": "2026-12-22",
+            "amount_cents": 60810008,
+            "direction": "client_to_advocate",
+            "row_no": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "random 45",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-07",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 27699673
+        }
+      ],
+      "directions": {},
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "random 46",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-01",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 93102333
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-10",
+          "paid_in_cents": 43431502,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-20",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 48161722
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-02",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 27914508
+        },
+        {
+          "row_no": 5,
+          "occurred_on": "2026-12-06",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 6,
+          "occurred_on": "2026-12-15",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 85834793
+        },
+        {
+          "row_no": 7,
+          "occurred_on": "2026-12-17",
+          "paid_in_cents": 79305268,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 8,
+          "occurred_on": "2026-12-22",
+          "paid_in_cents": 14549849,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "5": "third_party_to_advocate",
+        "3": "advocate_to_third_party",
+        "8": "advocate_to_client",
+        "7": "advocate_to_client",
+        "4": "advocate_to_third_party",
+        "9": "client_to_advocate",
+        "6": "advocate_to_third_party"
+      },
+      "expected": {
+        "error_row_no": 5
+      }
+    },
+    {
+      "name": "random 47",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-12",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 79584786
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-05",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 2981347
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-09",
+          "paid_in_cents": 74705144,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-13",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 88641415
+        },
+        {
+          "row_no": 5,
+          "occurred_on": "2026-12-17",
+          "paid_in_cents": 6611750,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 6,
+          "occurred_on": "2026-12-13",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 49798190
+        },
+        {
+          "row_no": 7,
+          "occurred_on": "2026-12-06",
+          "paid_in_cents": 29763685,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {},
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "random 48",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-02",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "1": "client_to_advocate"
+      },
+      "expected": {
+        "error_row_no": 1
+      }
+    },
+    {
+      "name": "random 49",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-04",
+          "paid_in_cents": 64399882,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-04",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 45136706
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-23",
+          "paid_in_cents": 55952822,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-22",
+          "paid_in_cents": 28574694,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 5,
+          "occurred_on": "2026-12-09",
+          "paid_in_cents": 1,
+          "withdrawn_cents": 5
+        }
+      ],
+      "directions": {
+        "3": "advocate_to_third_party"
+      },
+      "expected": {
+        "ok": [
+          {
+            "occurred_on": "2026-12-23",
+            "amount_cents": 55952822,
+            "direction": "advocate_to_third_party",
+            "row_no": 3
+          }
+        ]
+      }
+    },
+    {
+      "name": "random 50",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-08",
+          "paid_in_cents": 56312155,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-20",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 52425707
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-10",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 89390168
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-25",
+          "paid_in_cents": 24552357,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {},
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "random 51",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-25",
+          "paid_in_cents": 46894655,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-04",
+          "paid_in_cents": 39621376,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-23",
+          "paid_in_cents": 45264820,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {},
+      "expected": {
+        "ok": []
+      }
+    },
+    {
+      "name": "random 52",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-16",
+          "paid_in_cents": 2,
+          "withdrawn_cents": 5
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-10",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-14",
+          "paid_in_cents": 82426532,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-07",
+          "paid_in_cents": 73494674,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "4": "third_party_to_advocate",
+        "5": "advocate_to_client",
+        "3": "third_party_to_advocate",
+        "1": "client_to_advocate"
+      },
+      "expected": {
+        "error_row_no": 1
+      }
+    },
+    {
+      "name": "random 53",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-27",
+          "paid_in_cents": 19573794,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-12",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 63268434
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-28",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 12031528
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-06",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 5,
+          "occurred_on": "2026-12-26",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 9916037
+        },
+        {
+          "row_no": 6,
+          "occurred_on": "2026-12-25",
+          "paid_in_cents": 30739759,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 7,
+          "occurred_on": "2026-12-11",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 27824524
+        },
+        {
+          "row_no": 8,
+          "occurred_on": "2026-12-24",
+          "paid_in_cents": 3606283,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "5": "third_party_to_advocate",
+        "6": "advocate_to_client",
+        "9": "advocate_to_client",
+        "2": "third_party_to_advocate"
+      },
+      "expected": {
+        "error_row_no": 9
+      }
+    },
+    {
+      "name": "random 54",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-17",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-16",
+          "paid_in_cents": 94219618,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-20",
+          "paid_in_cents": 56553150,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-11",
+          "paid_in_cents": 18201002,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 5,
+          "occurred_on": "2026-12-05",
+          "paid_in_cents": 53167765,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 6,
+          "occurred_on": "2026-12-23",
+          "paid_in_cents": 81392860,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 7,
+          "occurred_on": "2026-12-04",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 87270608
+        },
+        {
+          "row_no": 8,
+          "occurred_on": "2026-12-20",
+          "paid_in_cents": 4,
+          "withdrawn_cents": 3
+        }
+      ],
+      "directions": {
+        "6": "advocate_to_third_party",
+        "3": "advocate_to_client",
+        "1": "advocate_to_third_party",
+        "7": "third_party_to_advocate"
+      },
+      "expected": {
+        "error_row_no": 1
+      }
+    },
+    {
+      "name": "random 55",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-28",
+          "paid_in_cents": 5324727,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-14",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "3": "third_party_to_advocate"
+      },
+      "expected": {
+        "error_row_no": 3
+      }
+    },
+    {
+      "name": "random 56",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-17",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 89507800
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-23",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 72206919
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-07",
+          "paid_in_cents": 46418538,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "3": "client_to_advocate",
+        "4": "third_party_to_advocate",
+        "1": "advocate_to_client"
+      },
+      "expected": {
+        "error_row_no": 4
+      }
+    },
+    {
+      "name": "random 57",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-07",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 61535572
+        }
+      ],
+      "directions": {
+        "1": "advocate_to_third_party"
+      },
+      "expected": {
+        "ok": [
+          {
+            "occurred_on": "2026-12-07",
+            "amount_cents": 61535572,
+            "direction": "advocate_to_third_party",
+            "row_no": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "random 58",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-10",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 85826035
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-25",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 38448864
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-03",
+          "paid_in_cents": 27353237,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-18",
+          "paid_in_cents": 74869497,
+          "withdrawn_cents": 0
+        }
+      ],
+      "directions": {
+        "4": "advocate_to_client",
+        "2": "client_to_advocate"
+      },
+      "expected": {
+        "ok": [
+          {
+            "occurred_on": "2026-12-25",
+            "amount_cents": 38448864,
+            "direction": "client_to_advocate",
+            "row_no": 2
+          },
+          {
+            "occurred_on": "2026-12-18",
+            "amount_cents": 74869497,
+            "direction": "advocate_to_client",
+            "row_no": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "random 59",
+      "rows": [
+        {
+          "row_no": 1,
+          "occurred_on": "2026-12-20",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 88775885
+        },
+        {
+          "row_no": 2,
+          "occurred_on": "2026-12-23",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 50865756
+        },
+        {
+          "row_no": 3,
+          "occurred_on": "2026-12-12",
+          "paid_in_cents": 4,
+          "withdrawn_cents": 1
+        },
+        {
+          "row_no": 4,
+          "occurred_on": "2026-12-10",
+          "paid_in_cents": 94548090,
+          "withdrawn_cents": 0
+        },
+        {
+          "row_no": 5,
+          "occurred_on": "2026-12-05",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 23163386
+        },
+        {
+          "row_no": 6,
+          "occurred_on": "2026-12-10",
+          "paid_in_cents": 0,
+          "withdrawn_cents": 40777912
+        }
+      ],
+      "directions": {
+        "1": "third_party_to_advocate",
+        "5": "advocate_to_third_party",
+        "7": "third_party_to_advocate",
+        "3": "advocate_to_client",
+        "2": "third_party_to_advocate"
+      },
+      "expected": {
+        "error_row_no": 3
+      }
+    }
+  ]
+}
