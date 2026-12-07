@@ -26,16 +26,19 @@ export async function decideVerification(formData: FormData): Promise<void> {
     const target = await loadVerificationTarget(rest, caseId);
     const plan = await planVerification({ target, choice: parseChoice(field(formData, 'choice')), officerId: staff.userId });
     if (plan.ok) {
-      if (plan.plan.advocateUpdate) {
-        const u = plan.plan.advocateUpdate;
-        await rest.rpc('confirm_advocate_verification', {
-          p_advocate_id: u.advocateId,
-          p_on_roll: u.onRoll,
-          p_practising_status: u.practisingStatus,
-          p_verification_source: u.verificationSource,
-        });
-      }
-      await rest.insert('verification_records', plan.plan.record);
+      // One call: the advocate result and the record are written in one transaction (0017), or neither is.
+      const p = plan.plan;
+      await rest.rpc("confirm_advocate_verification", {
+        p_case_id: p.caseId,
+        p_advocate_id: p.advocateId,
+        p_on_roll: p.onRoll,
+        p_practising_status: p.practisingStatus,
+        p_verification_source: p.verificationSource,
+        p_query: p.query,
+        p_adapter: p.adapter,
+        p_result: p.result,
+        p_raw_snapshot: p.rawSnapshot,
+      });
       recorded = true;
     }
   } catch {

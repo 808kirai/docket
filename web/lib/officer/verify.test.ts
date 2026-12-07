@@ -39,16 +39,15 @@ describe('planning a confirmation', () => {
     const plan = await planVerification({ target: target(), choice: { kind: 'match', admissionNo: entry.admissionNo }, officerId: OFFICER });
     expect(plan.ok).toBe(true);
     if (!plan.ok) return;
-    expect(plan.plan.advocateUpdate).toMatchObject({ advocateId: ADVOCATE_ID, verificationSource: 'mock' });
-    expect(plan.plan.record).toMatchObject({ case_id: CASE, advocate_id: ADVOCATE_ID, officer_confirmed: true, confirmed_by: OFFICER, adapter: 'mock' });
+    expect(plan.plan).toMatchObject({ caseId: CASE, advocateId: ADVOCATE_ID, verificationSource: 'mock', adapter: 'mock' });
   });
 
   it('none of these writes no advocate result, but still records the officer\'s check', async () => {
     const plan = await planVerification({ target: target(), choice: { kind: 'none_of_these' }, officerId: OFFICER });
     expect(plan.ok).toBe(true);
     if (!plan.ok) return;
-    expect(plan.plan.advocateUpdate).toBeNull();
-    expect(plan.plan.record).toMatchObject({ officer_confirmed: true, confirmed_by: OFFICER });
+    expect(plan.plan.advocateId).toBeNull();
+    expect(plan.plan.caseId).toBe(CASE);
   });
 
   it('a choice that is not one of the candidates is refused', async () => {

@@ -50,7 +50,6 @@ beforeEach(() => {
     return [];
   });
   fake.rpc.mockResolvedValue(null);
-  fake.insert.mockResolvedValue(undefined);
 });
 
 describe('decideVerification', () => {
@@ -59,25 +58,22 @@ describe('decideVerification', () => {
     expect(await redirectOf(decideVerification(form({ caseId: CASE, choice: `match:${entry.admissionNo}`, lang: 'en' })))).toBe(`/staff/cases/${CASE}?error=verify`);
     expect(fake.select).not.toHaveBeenCalled();
     expect(fake.rpc).not.toHaveBeenCalled();
-    expect(fake.insert).not.toHaveBeenCalled();
   });
 
   it('a candidate confirmed: the advocate result goes through the function, the record is written, and done goes back', async () => {
     expect(await redirectOf(decideVerification(form({ caseId: CASE, choice: `match:${entry.admissionNo}`, lang: 'en' })))).toBe(`/staff/cases/${CASE}?verified=1`);
-    expect(fake.rpc).toHaveBeenCalledWith('confirm_advocate_verification', expect.objectContaining({ p_advocate_id: ADVOCATE, p_verification_source: 'mock' }));
-    expect(fake.insert).toHaveBeenCalledWith('verification_records', expect.objectContaining({ officer_confirmed: true, confirmed_by: 'officer-1', advocate_id: ADVOCATE }));
+    expect(fake.rpc).toHaveBeenCalledWith('confirm_advocate_verification', expect.objectContaining({ p_case_id: CASE, p_advocate_id: ADVOCATE, p_verification_source: 'mock' }));
+    expect(fake.rpc).toHaveBeenCalledTimes(1);
   });
 
   it('none of these: no advocate result is written, but the officer\'s check is recorded', async () => {
     expect(await redirectOf(decideVerification(form({ caseId: CASE, choice: 'none_of_these', lang: 'sw' })))).toBe(`/sw/staff/cases/${CASE}?verified=1`);
-    expect(fake.rpc).not.toHaveBeenCalled();
-    expect(fake.insert).toHaveBeenCalledWith('verification_records', expect.objectContaining({ officer_confirmed: true }));
+    expect(fake.rpc).toHaveBeenCalledWith('confirm_advocate_verification', expect.objectContaining({ p_case_id: CASE, p_advocate_id: null }));
   });
 
   it('a choice that is not one of the register candidates is refused with a code, and nothing is written', async () => {
     expect(await redirectOf(decideVerification(form({ caseId: CASE, choice: 'match:NOT-IN-REGISTER', lang: 'en' })))).toBe(`/staff/cases/${CASE}?error=verify`);
     expect(fake.rpc).not.toHaveBeenCalled();
-    expect(fake.insert).not.toHaveBeenCalled();
   });
 
   it('a database refusal goes back as error=verify, with no database text, and no record is written', async () => {
@@ -85,6 +81,5 @@ describe('decideVerification', () => {
     const to = await redirectOf(decideVerification(form({ caseId: CASE, choice: `match:${entry.admissionNo}`, lang: 'en' })));
     expect(to).toBe(`/staff/cases/${CASE}?error=verify`);
     expect(to).not.toContain('secret');
-    expect(fake.insert).not.toHaveBeenCalled();
   });
 });

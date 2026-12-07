@@ -71,11 +71,18 @@ export function parseChoice(text: string): Choice | undefined {
   return undefined;
 }
 
+/** Everything confirm_advocate_verification (0017) needs: one call writes the advocate result and the record together. */
 export interface VerificationPlan {
-  /** The advocate's columns to write through confirm_advocate_verification, or null when none is called for. */
-  advocateUpdate: { advocateId: string; onRoll: boolean | null; practisingStatus: PractisingStatus; verificationSource: string } | null;
-  /** The record for verification_records, in the database's column names. */
-  record: Record<string, unknown>;
+  caseId: string;
+  /** The matched advocate, or null when none of these was chosen (the record is still written). */
+  advocateId: string | null;
+  onRoll: boolean | null;
+  practisingStatus: PractisingStatus;
+  verificationSource: string;
+  query: { name: string; admissionNo?: string };
+  adapter: string;
+  result: unknown;
+  rawSnapshot: unknown;
 }
 
 export type VerificationPlanResult = { ok: true; plan: VerificationPlan } | { ok: false; errors: string[] };
@@ -90,8 +97,8 @@ export async function planVerification(input: {
   officerId: string | null;
 }): Promise<VerificationPlanResult> {
   const { target, choice, officerId } = input;
-  if (!target.advocate) return { ok: false, errors: ['no_advocate'] };
   if (!target.respondent.type) return { ok: false, errors: ['respondent_unknown'] };
+  if (!target.advocate) return { ok: false, errors: ['no_advocate'] };
   const lookup = await lookupRegister({ name: target.advocate.fullName, admissionNo: target.advocate.admissionNo ?? undefined });
   let confirmation: Confirmation;
   try {
@@ -108,20 +115,15 @@ export async function planVerification(input: {
   return {
     ok: true,
     plan: {
-      advocateUpdate: adv
-        ? { advocateId: target.advocate.id, onRoll: adv.onRoll, practisingStatus: adv.practisingStatus as PractisingStatus, verificationSource: adv.verificationSource }
-        : null,
-      record: {
-        case_id: target.caseId,
-        advocate_id: target.advocate.id,
-        query: confirmation.record.query,
-        adapter: confirmation.record.adapter,
-        result: confirmation.record.result,
-        raw_snapshot: confirmation.record.rawSnapshot,
-        officer_confirmed: true,
-        confirmed_by: officerId,
-        confirmed_at: confirmation.record.confirmedAt,
-      },
+      caseId: target.caseId,
+      advocateId: adv ? target.advocate.id : null,
+      onRoll: adv ? adv.onRoll : null,
+      practisingStatus: adv ? (adv.practisingStatus as PractisingStatus) : target.advocate.practisingStatus,
+      verificationSource: adv ? adv.verificationSource : 'mock',
+      query: confirmation.record.query,
+      adapter: confirmation.record.adapter,
+      result: confirmation.record.result,
+      rawSnapshot: confirmation.record.rawSnapshot,
     },
   };
 }
