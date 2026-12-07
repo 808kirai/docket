@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { UPLOAD_BODY_LIMIT_BYTES } from "./lib/config/upload-limits";
+import { APP_SETTINGS } from "./lib/config/app-settings";
 
 // The advocate's answer page is reached by a token in its address. Nothing on it may be cached,
 // indexed, or handed to another site as a referrer (see lib/advocate-link/headers.ts).
@@ -14,9 +14,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   // The statement upload is a server action that carries a PDF: the limit is the product cap plus a margin
-  // (lib/config/upload-limits.ts). Next's default is 1 MB.
+  // (APP_SETTINGS). Next's default is 1 MB.
   experimental: {
-    serverActions: { bodySizeLimit: `${Math.ceil(UPLOAD_BODY_LIMIT_BYTES / (1024 * 1024))}mb` },
+    serverActions: {
+      bodySizeLimit: `${Math.ceil((APP_SETTINGS.statementMaxBytes + APP_SETTINGS.statementRequestMarginBytes) / (1024 * 1024))}mb`,
+    },
   },
   turbopack: {
     rules: {
