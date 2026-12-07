@@ -11,23 +11,25 @@ The rest is read from that file, and nothing is printed. The logins default to t
 
 ## Commands
 
-Run these from the repository root (`C:\dev\docket`).
+Run these from the repository root (`C:\dev\docket`) in Windows PowerShell. Each line is one command.
 
 1. Install the test runner once:
 
    ```
-   cd e2e
+   Set-Location e2e
    npm ci
    npx playwright install chromium
-   cd ..
+   Set-Location ..
    ```
 
-   If Chromium cannot be downloaded, point `E2E_CHROME_PATH` at a local Chrome instead of running the install.
+   If Chromium cannot be downloaded, set `$env:E2E_CHROME_PATH` to the path of a local Chrome instead of running the install.
 
 2. Seed the demo with the drafted order and the reply link's case. This wipes the hosted demo database and rebuilds it:
 
    ```
-   DASHBOARD_DATA=1 make seed
+   $env:DASHBOARD_DATA = "1"
+   make seed
+   Remove-Item Env:DASHBOARD_DATA
    ```
 
 3. Run the tests:
@@ -41,6 +43,8 @@ Run these from the repository root (`C:\dev\docket`).
    ```
    make seed
    ```
+
+`make` must be on your PATH. The repo's `make seed` and `make e2e` targets are the same commands CLAUDE.md lists.
 
 ## What runs
 
