@@ -358,5 +358,9 @@
   "intake.savedLead": "Yaandike haya sasa hivi.",
   "intake.fileRefLabel": "Nambari ya faili",
   "intake.pinLabel": "PIN ya kufuatilia",
-  "intake.pinOnce": "PIN inaonyeshwa mara moja tu. Haiwezi kuonyeshwa tena."
+  "intake.pinOnce": "PIN inaonyeshwa mara moja tu. Haiwezi kuonyeshwa tena.",
+  "officer.ai.lead": "Muulize msaidizi kwa pendekezo la njia. Ni pendekezo tu: hali haibadiliki, na wewe unaamua kwa fomu ya kupeleka hapa chini.",
+  "officer.ai.request": "Omba pendekezo",
+  "officer.ai.asked": "Pendekezo limehifadhiwa hapa chini.",
+  "officer.ai.failed": "Pendekezo halikuweza kuhifadhiwa. Jaribu tena baadaye, au amua bila pendekezo."
 }

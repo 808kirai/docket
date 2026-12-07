@@ -358,5 +358,9 @@
   "intake.savedLead": "Write these down now.",
   "intake.fileRefLabel": "File reference",
   "intake.pinLabel": "Tracking PIN",
-  "intake.pinOnce": "The PIN is shown only once. It cannot be shown again."
+  "intake.pinOnce": "The PIN is shown only once. It cannot be shown again.",
+  "officer.ai.lead": "Ask the assistant for a suggested route. It is a suggestion only: the status does not change, and you decide with the route form below.",
+  "officer.ai.request": "Ask for a suggestion",
+  "officer.ai.asked": "The suggestion is stored below.",
+  "officer.ai.failed": "No suggestion could be stored. Try again later, or decide without one."
 }

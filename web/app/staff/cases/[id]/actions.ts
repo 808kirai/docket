@@ -10,6 +10,10 @@ import { applyRouteDecision } from '../../../../lib/officer/route';
 import { prepareReview, type ReviewAction } from '../../../../lib/officer/review';
 import { officerRest, OFFICER_ROLES } from '../../../../lib/officer/server';
 import { requireStaff } from '../../../../lib/staff/require';
+import { createRest } from '../../../../lib/advocate-link/rest';
+import { readCorpusFiles } from '../../../../lib/mandate/corpus-files';
+import { suggestForCase } from '../../../../lib/mandate/case-suggest';
+import { join } from 'node:path';
 import type { CaseStatus } from '../../../../lib/rules/types';
 
 function field(formData: FormData, name: string): string {
@@ -96,4 +100,27 @@ export async function decideApproval(formData: FormData): Promise<void> {
     approved = false;
   }
   redirect(approved ? `${path}?done=1` : `${path}?error=approval`);
+}
+
+/** The officer asks for a suggestion on this case. It is stored as a suggestion only: the status does not move,
+ *  and the officer decides through the route form. The corpus is read from MANDATE_CORPUS_DIR (default: the
+ *  repository's eval/corpus, read from the web folder's parent). */
+export async function requestSuggestion(formData: FormData): Promise<void> {
+  const lang = langOf(formData);
+  const caseId = field(formData, 'caseId');
+  const path = `${base(lang)}/cases/${caseId}`;
+  const staff = await requireStaff(lang, path, OFFICER_ROLES);
+  if (staff.status !== 'ok') redirect(`${path}?error=1`);
+  let asked = false;
+  try {
+    const officer = await officerRest();
+    const service = createRest({ url: process.env.NEXT_PUBLIC_SUPABASE_URL ?? '', serviceKey: process.env.SUPABASE_SERVICE_ROLE_KEY ?? '' });
+    const dir = process.env.MANDATE_CORPUS_DIR ?? join(process.cwd(), '..', 'eval', 'corpus');
+    const corpus = readCorpusFiles(dir, { production: true });
+    const result = await suggestForCase({ caseId, officer, service, corpus });
+    asked = result !== null && result.status !== 'needs_human';
+  } catch {
+    asked = false;
+  }
+  redirect(asked ? `${path}?ai=1` : `${path}?ai=0`);
 }

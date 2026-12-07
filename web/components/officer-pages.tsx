@@ -41,8 +41,9 @@ export function QueuePage({ lang, rows }: { lang: Lang; rows: QueueRow[] }) {
 
 type Action = (formData: FormData) => Promise<void>;
 
-export function CasePage({ lang, view, done, error, routeAction, reviewAction, approveAction }: {
+export function CasePage({ lang, view, done, error, routeAction, reviewAction, approveAction, suggestAction, aiState }: {
   lang: Lang; view: CaseView; done: boolean; error: string | null; routeAction: Action; reviewAction: Action; approveAction: Action;
+  suggestAction?: Action; aiState?: "asked" | "failed" | null;
 }) {
   const lines = auditLines(view.audit);
   const disputed = view.suggestions.some((s) => JSON.stringify(s.output).includes("R20_FORGERY_OR_FRAUD"));
@@ -56,7 +57,17 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
       <section>
         <h2 className="text-xl font-light">{k(lang, "officer.case.suggestions")}</h2>
         <p className="mt-2 text-sm">{k(lang, "officer.case.suggestion_note")}</p>
-        {view.suggestions.map((s) => (
+        {suggestAction ? (
+          <form action={suggestAction} className="mt-4 space-y-2">
+            <input type="hidden" name="lang" value={lang} />
+            <input type="hidden" name="caseId" value={view.id} />
+            <p className="text-sm">{k(lang, "officer.ai.lead")}</p>
+            <Button type="submit">{k(lang, "officer.ai.request")}</Button>
+            {aiState === "asked" ? <p role="status" className="text-sm">{k(lang, "officer.ai.asked")}</p> : null}
+            {aiState === "failed" ? <p role="alert" className="text-sm">{k(lang, "officer.ai.failed")}</p> : null}
+          </form>
+        ) : null}
+        {view.suggestions.filter((s) => (s.output as { status?: unknown } | null)?.status !== "discarded").map((s) => (
           <form key={s.id} action={reviewAction} className="mt-4 space-y-2 border-t pt-4">
             <input type="hidden" name="lang" value={lang} />
             <input type="hidden" name="caseId" value={view.id} />
