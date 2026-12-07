@@ -390,5 +390,17 @@
   "intake.pinOnce": "PIN inaonyeshwa mara moja tu. Haiwezi kuonyeshwa tena.",
   "officer.draft.amount_shown": "Kiasi",
   "officer.draft.capped": "Kiasi kimepunguzwa hadi kile ambacho kikomo kinaruhusu (R05). Kurejeshwa kwa Tribunal, agizo la kukabidhi au mahakama kunaweza kufaa zaidi. Ni taarifa tu.",
-  "officer.error.amount": "Andika kiasi kwa shilingi kwa tarakimu, kwa mfano 100,000 au 100000. Nafasi hazikubaliwi."
+  "officer.error.amount": "Andika kiasi kwa shilingi kwa tarakimu, kwa mfano 100,000 au 100000. Nafasi hazikubaliwi.",
+  "track.title": "Angalia kesi yako",
+  "track.lead": "Weka nambari ya faili na PIN yako ya ufuatiliaji. Ulizipata ulipohifadhi malalamiko yako.",
+  "track.ref_label": "Nambari ya faili (ACC/YYYY/NNNNNN)",
+  "track.pin_label": "PIN ya ufuatiliaji (tarakimu 6)",
+  "track.submit": "Angalia",
+  "track.checking": "Inaangalia",
+  "track.result_status": "Hali",
+  "track.result_next": "Hatua inayofuata",
+  "track.refused": "Hatukupata kesi yenye maelezo hayo, au majaribio mengi yamefanyika. Angalia nambari ya faili na PIN, au jaribu tena baadaye.",
+  "track.unavailable": "Ukaguzi haupatikani sasa hivi. Jaribu tena baadaye.",
+  "track.next.wait": "Hakuna unachohitaji kufanya sasa hivi. Angalia tena baadaye.",
+  "track.next.closed": "Kesi hii imefungwa kwenye Tume. Hakuna zaidi unachohitaji kufanya hapa."
 }
