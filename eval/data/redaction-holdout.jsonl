@@ -1,0 +1,100 @@
+{"text": "Meeting moved to 12/02/2026; agenda item CASE-2026-202.", "spans": []}
+{"text": "Form imekam, CASE-2026-480 ndio reference.", "spans": []}
+{"text": "The statement covers 4500 transactions in the last month.", "spans": []}
+{"text": "The hearing is on 10/05/2026 at 10:30, room 250.", "spans": []}
+{"text": "The hearing is on 19/10/2026 at 11:30, room 12000.", "spans": []}
+{"text": "Mkutano utakuwa saa 08:30 tarehe 23/02/2026.", "spans": []}
+{"text": "Nitakuja 06/01/2026 saa 11:30, nimeshaongea na boss.", "spans": []}
+{"text": "The deposit of KSh 1500 is due on 02/11/2026.", "spans": []}
+{"text": "Ada ya KSh 45000 inalipwa kabla ya 10/12/2026.", "spans": []}
+{"text": "Form imekam, CASE-2026-386 ndio reference.", "spans": []}
+{"text": "Ada ya KSh 45000 inalipwa kabla ya 04/09/2026.", "spans": []}
+{"text": "File reference CASE-2026-466 is open; no action is due today.", "spans": []}
+{"text": "Afisa atakuona kwa 13:30, usichelewe.", "spans": []}
+{"text": "File reference CASE-2026-749 is open; no action is due today.", "spans": []}
+{"text": "Lipa 4500 ukifika, ref CASE-2026-955.", "spans": []}
+{"text": "The hearing is on 15/04/2026 at 10:15, room 45000.", "spans": []}
+{"text": "Reference CASE-2026-632 was closed on 19/01/2026 at 16:00.", "spans": []}
+{"text": "Ada ya KSh 12000 inalipwa kabla ya 13/08/2026.", "spans": []}
+{"text": "File reference CASE-2026-188 is open; no action is due today.", "spans": []}
+{"text": "Reference CASE-2026-679 was closed on 05/11/2026 at 10:30.", "spans": []}
+{"text": "Contact Barasa Chelimo on 0794100141 or barasachelimo@mail-demo.test, not the office line.", "spans": [{"start": 8, "end": 22, "kind": "person"}, {"start": 26, "end": 36, "kind": "phone"}, {"start": 40, "end": 68, "kind": "email"}]}
+{"text": "Email me at kiplagatwafula@demo-inbox.test once the deposit is in.", "spans": [{"start": 12, "end": 42, "kind": "email"}]}
+{"text": "Contact Lemaiyan Mugo on 776580406 or lemaiyanmugo58@kenya-sample.test, not the office line.", "spans": [{"start": 8, "end": 21, "kind": "person"}, {"start": 25, "end": 34, "kind": "phone"}, {"start": 38, "end": 70, "kind": "email"}]}
+{"text": "Reference CASE-2026-816. Akinyi phoned to say the money went to 057686991610.", "spans": [{"start": 25, "end": 31, "kind": "person"}, {"start": 64, "end": 76, "kind": "account"}]}
+{"text": "The advocate S. Kimani says the matter was settled on 02/02/2026.", "spans": [{"start": 13, "end": 22, "kind": "person"}]}
+{"text": "Reference CASE-2026-799. Baba Dogo phoned to say the money went to 1922 5213 90485.", "spans": [{"start": 25, "end": 34, "kind": "person"}, {"start": 67, "end": 82, "kind": "account"}]}
+{"text": "Contact Ochieng on 784404084 or ochieng97@invented-post.test, not the office line.", "spans": [{"start": 8, "end": 15, "kind": "person"}, {"start": 19, "end": 28, "kind": "phone"}, {"start": 32, "end": 60, "kind": "email"}]}
+{"text": "muthoni tanui (PIN B305903160Y) is the one who paid the deposit.", "spans": [{"start": 0, "end": 13, "kind": "person"}, {"start": 19, "end": 30, "kind": "kra_pin"}]}
+{"text": "The complainant is Lemaiyan, ID 03 151 102, and the advocate's KRA PIN is b554007221y.", "spans": [{"start": 19, "end": 27, "kind": "person"}, {"start": 32, "end": 42, "kind": "id_number"}, {"start": 74, "end": 85, "kind": "kra_pin"}]}
+{"text": "The complainant is BARASA KANGETHE, ID 18 759 862, and the advocate's KRA PIN is B 363 546 485 Z.", "spans": [{"start": 19, "end": 34, "kind": "person"}, {"start": 39, "end": 49, "kind": "id_number"}, {"start": 81, "end": 96, "kind": "kra_pin"}]}
+{"text": "We have Muthoni Kibet's file. Her PIN is a671659984z, phone 254728537283.", "spans": [{"start": 8, "end": 21, "kind": "person"}, {"start": 41, "end": 52, "kind": "kra_pin"}, {"start": 60, "end": 72, "kind": "phone"}]}
+{"text": "Rono (PIN A 985 157 536 Y) is the one who paid the deposit.", "spans": [{"start": 0, "end": 4, "kind": "person"}, {"start": 10, "end": 25, "kind": "kra_pin"}]}
+{"text": "Fee of 250 paid; the statement shows 5202 7831 65 as the account.", "spans": [{"start": 37, "end": 49, "kind": "account"}]}
+{"text": "Reference CASE-2026-751. Mwikali phoned to say the money went to 3790784996.", "spans": [{"start": 25, "end": 32, "kind": "person"}, {"start": 65, "end": 75, "kind": "account"}]}
+{"text": "The advocate M. Mwende says the matter was settled on 18/01/2026.", "spans": [{"start": 13, "end": 22, "kind": "person"}]}
+{"text": "We have B. Nderitu's file. Her PIN is A995345834Z, phone 0793 032 997.", "spans": [{"start": 8, "end": 18, "kind": "person"}, {"start": 38, "end": 49, "kind": "kra_pin"}, {"start": 57, "end": 69, "kind": "phone"}]}
+{"text": "We have S. Ogola's file. Her PIN is A036624278Y, phone 0783-082-268.", "spans": [{"start": 8, "end": 16, "kind": "person"}, {"start": 36, "end": 47, "kind": "kra_pin"}, {"start": 55, "end": 67, "kind": "phone"}]}
+{"text": "Fee of 1500 paid; the statement shows 9067 9678 45860 as the account.", "spans": [{"start": 38, "end": 53, "kind": "account"}]}
+{"text": "The complainant is baraka chelimo, ID 32857319, and the advocate's KRA PIN is A 521 958 930 Z.", "spans": [{"start": 19, "end": 33, "kind": "person"}, {"start": 38, "end": 46, "kind": "id_number"}, {"start": 78, "end": 93, "kind": "kra_pin"}]}
+{"text": "Send the receipt to cheruiyotwaful@demo-inbox.test by 09/10/2026.", "spans": [{"start": 20, "end": 50, "kind": "email"}]}
+{"text": "Pay 45000 to account 6276 4592 78 and confirm on +254 733 409080.", "spans": [{"start": 21, "end": 33, "kind": "account"}, {"start": 49, "end": 64, "kind": "phone"}]}
+{"text": "Contact Otieno on +254788994009 or otieno@mail-demo.test, not the office line.", "spans": [{"start": 8, "end": 14, "kind": "person"}, {"start": 18, "end": 31, "kind": "phone"}, {"start": 35, "end": 56, "kind": "email"}]}
+{"text": "Pay 45000 to account 05036682225875 and confirm on 0766-266-600.", "spans": [{"start": 21, "end": 35, "kind": "account"}, {"start": 51, "end": 63, "kind": "phone"}]}
+{"text": "Pay 4500 to account 03437356628 and confirm on +254 725 257217.", "spans": [{"start": 20, "end": 31, "kind": "account"}, {"start": 47, "end": 62, "kind": "phone"}]}
+{"text": "Reference CASE-2026-324. Baraka Kimani phoned to say the money went to 06394186118.", "spans": [{"start": 25, "end": 38, "kind": "person"}, {"start": 71, "end": 82, "kind": "account"}]}
+{"text": "Contact Muthoni Kerubo on +254799888252 or muthonikerubo@example-mail.co.ke, not the office line.", "spans": [{"start": 8, "end": 22, "kind": "person"}, {"start": 26, "end": 39, "kind": "phone"}, {"start": 43, "end": 75, "kind": "email"}]}
+{"text": "Fee of 12000 paid; the statement shows 8760 4075 649 as the account.", "spans": [{"start": 39, "end": 52, "kind": "account"}]}
+{"text": "Tafadhali mpigie Kiplagat kwa namba +254767713034 kuhusu ada.", "spans": [{"start": 17, "end": 25, "kind": "person"}, {"start": 36, "end": 49, "kind": "phone"}]}
+{"text": "Wakili Sista Neema anasema shauri lilimalizika tarehe 11/05/2026.", "spans": [{"start": 7, "end": 18, "kind": "person"}]}
+{"text": "Wakili Sudi Mwende anasema shauri lilimalizika tarehe 12/05/2026.", "spans": [{"start": 7, "end": 18, "kind": "person"}]}
+{"text": "Kumbukumbu CASE-2026-596. M. Nderitu alipiga simu kusema pesa zimeingia 5473 2012 12436.", "spans": [{"start": 26, "end": 36, "kind": "person"}, {"start": 72, "end": 87, "kind": "account"}]}
+{"text": "Wakili Jelagat Wafula anasema shauri lilimalizika tarehe 08/08/2026.", "spans": [{"start": 7, "end": 21, "kind": "person"}]}
+{"text": "Kariuki Lukoye (PIN b980367256z) ndiye aliyelipa dhamana.", "spans": [{"start": 0, "end": 14, "kind": "person"}, {"start": 20, "end": 31, "kind": "kra_pin"}]}
+{"text": "Mteja ni Njeri Mwende, kitambulisho namba 284 4108, na PIN ya KRA ni A 238 723 836 Y.", "spans": [{"start": 9, "end": 21, "kind": "person"}, {"start": 42, "end": 50, "kind": "id_number"}, {"start": 69, "end": 84, "kind": "kra_pin"}]}
+{"text": "Tuna faili ya Sudi Kangethe. PIN yake ni b785295577z, simu 0755-130-623.", "spans": [{"start": 14, "end": 27, "kind": "person"}, {"start": 41, "end": 52, "kind": "kra_pin"}, {"start": 59, "end": 71, "kind": "phone"}]}
+{"text": "Wasiliana na Kiplagat Achieng kwa 774835391 au kiplagatachien@example-mail.co.ke, si kwa simu ya ofisi.", "spans": [{"start": 13, "end": 29, "kind": "person"}, {"start": 34, "end": 43, "kind": "phone"}, {"start": 47, "end": 80, "kind": "email"}]}
+{"text": "Kumbukumbu CASE-2026-419. Nafula Tanui alipiga simu kusema pesa zimeingia 20524223296.", "spans": [{"start": 26, "end": 38, "kind": "person"}, {"start": 74, "end": 85, "kind": "account"}]}
+{"text": "Niandikie dadaruth46@kenya-sample.test mara pesa itakapoingia.", "spans": [{"start": 10, "end": 38, "kind": "email"}]}
+{"text": "Tafadhali mpigie K. Ogola kwa namba +254766522761 kuhusu ada.", "spans": [{"start": 17, "end": 25, "kind": "person"}, {"start": 36, "end": 49, "kind": "phone"}]}
+{"text": "Hadija (PIN b278322077z) ndiye aliyelipa dhamana.", "spans": [{"start": 0, "end": 6, "kind": "person"}, {"start": 12, "end": 23, "kind": "kra_pin"}]}
+{"text": "Bwana Baraka Kimani alikuja tarehe 01/12/2026 na kitambulisho chake 86 439 365.", "spans": [{"start": 6, "end": 19, "kind": "person"}, {"start": 68, "end": 78, "kind": "id_number"}]}
+{"text": "Tuna faili ya Kijana Bwana. PIN yake ni B 737 110 257 Y, simu 782595898.", "spans": [{"start": 14, "end": 26, "kind": "person"}, {"start": 40, "end": 55, "kind": "kra_pin"}, {"start": 62, "end": 71, "kind": "phone"}]}
+{"text": "Nakutumia risiti kwa barua pepe wkangethe37@example-mail.co.ke kabla ya 03/11/2026.", "spans": [{"start": 32, "end": 62, "kind": "email"}]}
+{"text": "Lipa 1500 kwa akaunti 00446685084 kisha uthibitishe kwa 784155017.", "spans": [{"start": 22, "end": 33, "kind": "account"}, {"start": 56, "end": 65, "kind": "phone"}]}
+{"text": "Nakutumia risiti kwa barua pepe itanui59@kenya-sample.test kabla ya 11/12/2026.", "spans": [{"start": 32, "end": 58, "kind": "email"}]}
+{"text": "Niandikie hadijakimani47@demo-inbox.test mara pesa itakapoingia.", "spans": [{"start": 10, "end": 40, "kind": "email"}]}
+{"text": "Ada ya 1500 imelipwa; taarifa inaonyesha 00360474465849 kama akaunti.", "spans": [{"start": 41, "end": 55, "kind": "account"}]}
+{"text": "Mteja ni SUDI LUKOYE, kitambulisho namba 9933 2508, na PIN ya KRA ni A894892305Y.", "spans": [{"start": 9, "end": 20, "kind": "person"}, {"start": 41, "end": 50, "kind": "id_number"}, {"start": 69, "end": 80, "kind": "kra_pin"}]}
+{"text": "Njeri Mwende (PIN a825661575z) ndiye aliyelipa dhamana.", "spans": [{"start": 0, "end": 12, "kind": "person"}, {"start": 18, "end": 29, "kind": "kra_pin"}]}
+{"text": "Wakili Wanjiru Nderitu anasema shauri lilimalizika tarehe 03/07/2026.", "spans": [{"start": 7, "end": 22, "kind": "person"}]}
+{"text": "Ada ya 45000 imelipwa; taarifa inaonyesha 8259 8581 50 kama akaunti.", "spans": [{"start": 42, "end": 54, "kind": "account"}]}
+{"text": "Kariuki Achieng (PIN A 683 158 202 Z) ndiye aliyelipa dhamana.", "spans": [{"start": 0, "end": 15, "kind": "person"}, {"start": 21, "end": 36, "kind": "kra_pin"}]}
+{"text": "Wakili Mwikali Mbugua anasema shauri lilimalizika tarehe 01/10/2026.", "spans": [{"start": 7, "end": 21, "kind": "person"}]}
+{"text": "Ada ya 12000 imelipwa; taarifa inaonyesha 6898 5987 42087 kama akaunti.", "spans": [{"start": 42, "end": 57, "kind": "account"}]}
+{"text": "Ile kesi ya Ngugi Nderitu iko na 298 1235, ni sawa?", "spans": [{"start": 12, "end": 25, "kind": "person"}, {"start": 33, "end": 41, "kind": "id_number"}]}
+{"text": "Wakili Imani Simiyu amesema hiyo kesi ilimaliza 27/10/2026.", "spans": [{"start": 7, "end": 19, "kind": "person"}]}
+{"text": "Dada Ruth alideposit 4500 kwa account 3577 3351 24224, check.", "spans": [{"start": 0, "end": 9, "kind": "person"}, {"start": 38, "end": 53, "kind": "account"}]}
+{"text": "O. Ogola alideposit 4500 kwa account 41884942356, check.", "spans": [{"start": 0, "end": 8, "kind": "person"}, {"start": 37, "end": 48, "kind": "account"}]}
+{"text": "Hadija Makau alideposit 4500 kwa account 6477 4004 759, check.", "spans": [{"start": 0, "end": 12, "kind": "person"}, {"start": 41, "end": 54, "kind": "account"}]}
+{"text": "Bro Mutua ako na 254766128544, text tu.", "spans": [{"start": 4, "end": 9, "kind": "person"}, {"start": 17, "end": 29, "kind": "phone"}]}
+{"text": "Ref CASE-2026-711. Gathoni Tanui alicall, KRA a092368756z, phone +254777002093.", "spans": [{"start": 19, "end": 32, "kind": "person"}, {"start": 46, "end": 57, "kind": "kra_pin"}, {"start": 65, "end": 78, "kind": "phone"}]}
+{"text": "Kuna 12000 kwa 8155 0013 90, Akinyi Chelimo atakuambia.", "spans": [{"start": 15, "end": 27, "kind": "account"}, {"start": 29, "end": 43, "kind": "person"}]}
+{"text": "Niko na Rono Nderitu, nipigie kwa +254 762 311546 sasa hivi.", "spans": [{"start": 8, "end": 20, "kind": "person"}, {"start": 34, "end": 49, "kind": "phone"}]}
+{"text": "Form ya Imani Mwende imekam na ID 2411 8204 na PIN B279575625Z.", "spans": [{"start": 8, "end": 20, "kind": "person"}, {"start": 34, "end": 43, "kind": "id_number"}, {"start": 51, "end": 62, "kind": "kra_pin"}]}
+{"text": "Ref CASE-2026-570. Wambui Tanui alicall, KRA a948597116y, phone 756772336.", "spans": [{"start": 19, "end": 31, "kind": "person"}, {"start": 45, "end": 56, "kind": "kra_pin"}, {"start": 64, "end": 73, "kind": "phone"}]}
+{"text": "Niko na Akinyi Ogola, nipigie kwa 254760621576 sasa hivi.", "spans": [{"start": 8, "end": 20, "kind": "person"}, {"start": 34, "end": 46, "kind": "phone"}]}
+{"text": "Ref CASE-2026-508. Akinyi alicall, KRA A 435 631 574 Z, phone +254 747 127697.", "spans": [{"start": 19, "end": 25, "kind": "person"}, {"start": 39, "end": 54, "kind": "kra_pin"}, {"start": 62, "end": 77, "kind": "phone"}]}
+{"text": "Otieno alideposit 45000 kwa account 00294452004, check.", "spans": [{"start": 0, "end": 6, "kind": "person"}, {"start": 36, "end": 47, "kind": "account"}]}
+{"text": "Bro Baraka Ruoro ako na 0770-363-829, text tu.", "spans": [{"start": 4, "end": 16, "kind": "person"}, {"start": 24, "end": 36, "kind": "phone"}]}
+{"text": "Dem, pesa ya 1500 imeingia kwa 03559022717170, hakuna shida.", "spans": [{"start": 31, "end": 45, "kind": "account"}]}
+{"text": "Marembo Mugo alideposit 1500 kwa account 7387 8209 784, check.", "spans": [{"start": 0, "end": 12, "kind": "person"}, {"start": 41, "end": 54, "kind": "account"}]}
+{"text": "Wakili Muthoni amesema hiyo kesi ilimaliza 13/07/2026.", "spans": [{"start": 7, "end": 14, "kind": "person"}]}
+{"text": "Tuma risiti kwa cheruiyotmbugu@mail-demo.test maanze, ni 250.", "spans": [{"start": 16, "end": 45, "kind": "email"}]}
+{"text": "Barasa Wafula ni mteja, ID yake 977 9893 na KRA yake ni B 428 644 078 Y.", "spans": [{"start": 0, "end": 13, "kind": "person"}, {"start": 32, "end": 40, "kind": "id_number"}, {"start": 56, "end": 71, "kind": "kra_pin"}]}
+{"text": "Wakili njeri mugo amesema hiyo kesi ilimaliza 19/07/2026.", "spans": [{"start": 7, "end": 17, "kind": "person"}]}
+{"text": "Ile kesi ya Muthoni Tanui iko na 8995 9861, ni sawa?", "spans": [{"start": 12, "end": 25, "kind": "person"}, {"start": 33, "end": 42, "kind": "id_number"}]}
+{"text": "Wakili Shikuku Chelimo amesema hiyo kesi ilimaliza 23/12/2026.", "spans": [{"start": 7, "end": 22, "kind": "person"}]}
+{"text": "Ile kesi ya Hadija Odhiambo iko na 37 939 818, ni sawa?", "spans": [{"start": 12, "end": 27, "kind": "person"}, {"start": 35, "end": 45, "kind": "id_number"}]}
+{"text": "Dem, pesa ya 250 imeingia kwa 6050442308399, hakuna shida.", "spans": [{"start": 30, "end": 43, "kind": "account"}]}
+{"text": "Niko na baraka achieng, nipigie kwa 254746216718 sasa hivi.", "spans": [{"start": 8, "end": 22, "kind": "person"}, {"start": 36, "end": 48, "kind": "phone"}]}

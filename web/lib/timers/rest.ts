@@ -71,13 +71,16 @@ export function createRestTimerDb({ url, serviceKey, fetch: fetchFn = fetch }: O
       });
     },
 
-    async runTimers(fractions, nowIso) {
-      const row = await rpc('run_timers', { p_reminder_fractions: [...fractions], p_now: nowIso ?? null }) as Record<string, number> | null;
+    async runTimers(fractions, nowIso, instalmentGraceDays) {
+      const row = await rpc('run_timers', {
+        p_reminder_fractions: [...fractions], p_now: nowIso ?? null, p_instalment_grace_days: instalmentGraceDays ?? 0,
+      }) as Record<string, number> | null;
       if (!row) throw new TimerError('timer_db_failed');
       const counts: TimerCounts = {
         remindersSent: Number(row.reminders_sent ?? 0), remindersSkipped: Number(row.reminders_skipped ?? 0),
         overdue: Number(row.overdue ?? 0), feeSuggestions: Number(row.fee_suggestions ?? 0), errors: Number(row.errors ?? 0),
       };
+      if (row.reopened !== undefined) counts.reopened = Number(row.reopened);
       return counts;
     },
   };
