@@ -1,11 +1,10 @@
-// The advocate persona: a reply by the link the Commission sent. Not yet run against hosted.
-// Needs E2E_RESPOND_PATH (for example /respond/<token>), the link from the seeded notice.
+// The advocate persona: a reply by the link the setup step issued for a case awaiting a reply. Not yet run against hosted.
 import { expect, test } from "@playwright/test";
-import { requireEnv } from "./env";
+import { requireFixture } from "./env";
 
 test("an advocate opens the notice link and sees the payments to answer", async ({ page }) => {
-  const env = requireEnv("E2E_RESPOND_PATH");
-  await page.goto(env.E2E_RESPOND_PATH);
+  const respondPath = requireFixture("respondPath", "DASHBOARD_DATA=1 make seed");
+  await page.goto(respondPath);
   await expect(page.getByRole("heading", { name: "Reply to a complaint" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Send my reply" })).toBeVisible();
 });

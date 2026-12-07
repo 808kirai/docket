@@ -1,10 +1,10 @@
 // The officer persona, against the hosted Supabase the user seeded (not yet run against hosted).
-// Needs E2E_OFFICER_EMAIL and E2E_OFFICER_PASSWORD. The four-eyes step needs a second officer and a case with
-// a draft: E2E_SENIOR_EMAIL, E2E_SENIOR_PASSWORD and E2E_DRAFT_CASE_PATH (for example /staff/cases/<id>).
-import { expect, test } from "@playwright/test";
-import { requireEnv } from "./env";
+// Logins default to the seeded officer and senior officer, with DEMO_USER_PASSWORD from web/.env.local. The
+// four-eyes step needs a drafted order, which the setup step finds (run DASHBOARD_DATA=1 make seed first).
+import { expect, test, type Page } from "@playwright/test";
+import { requireEnv, requireFixture } from "./env";
 
-async function signIn(page: import("@playwright/test").Page, email: string, password: string) {
+async function signIn(page: Page, email: string, password: string) {
   await page.goto("/staff/sign-in");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
@@ -19,17 +19,18 @@ test("an officer signs in and sees the case queue", async ({ page }) => {
 });
 
 test("two officers: the drafted order is approved by one and then by a second, and not twice by the same person", async ({ browser }) => {
-  const env = requireEnv("E2E_OFFICER_EMAIL", "E2E_OFFICER_PASSWORD", "E2E_SENIOR_EMAIL", "E2E_SENIOR_PASSWORD", "E2E_DRAFT_CASE_PATH");
+  const env = requireEnv("E2E_OFFICER_EMAIL", "E2E_OFFICER_PASSWORD", "E2E_SENIOR_EMAIL", "E2E_SENIOR_PASSWORD");
+  const draftPath = requireFixture("draftCasePath", "DASHBOARD_DATA=1 make seed");
   const first = await browser.newContext();
   const second = await browser.newContext();
   const a = await first.newPage();
   const b = await second.newPage();
   await signIn(a, env.E2E_OFFICER_EMAIL, env.E2E_OFFICER_PASSWORD);
-  await a.goto(env.E2E_DRAFT_CASE_PATH);
+  await a.goto(draftPath);
   await a.getByRole("button", { name: "Approve" }).click();
   await expect(a.getByText(/approved/i).first()).toBeVisible();
   await signIn(b, env.E2E_SENIOR_EMAIL, env.E2E_SENIOR_PASSWORD);
-  await b.goto(env.E2E_DRAFT_CASE_PATH);
+  await b.goto(draftPath);
   await b.getByRole("button", { name: "Approve" }).click();
   await expect(b.getByText(/approved/i).first()).toBeVisible();
   await first.close();
