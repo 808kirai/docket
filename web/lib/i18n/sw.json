@@ -221,5 +221,16 @@
   "intake.declarationHeading": "Tamko lako",
   "intake.declarationLabel": "Natamka kwamba majibu niliyotoa ni ya kweli kwa kadiri ya ufahamu wangu.",
   "intake.field.decl_signed": "Tamko limewekwa alama",
-  "intake.declarationNote": "Unaweka alama kwenye kisanduku hiki badala ya kutia sahihi. Hakuna kitu kinachochorwa au kutiwa sahihi kwenye ukurasa huu."
+  "intake.declarationNote": "Unaweka alama kwenye kisanduku hiki badala ya kutia sahihi. Hakuna kitu kinachochorwa au kutiwa sahihi kwenye ukurasa huu.",
+  "intake.saveHeading": "Hifadhi malalamiko yako",
+  "intake.saveLead": "Kuhifadhi kunakupa nambari ya faili na PIN ya kufuatilia. Zihifadhi zote mbili: unazihitaji kufuatilia kesi yako kwenye wavuti, USSD au SMS.",
+  "intake.saveButton": "Hifadhi malalamiko yangu",
+  "intake.saving": "Inahifadhi",
+  "intake.saveNotReady": "Baadhi ya majibu bado hayapo, au kukagua, idhini au tamko havijakamilika. Kagua na ujaribu tena.",
+  "intake.saveError": "Malalamiko yako hayakuweza kuhifadhiwa sasa hivi. Majibu yako bado yako kwenye ukurasa huu. Jaribu tena baadaye.",
+  "intake.savedHeading": "Malalamiko yako yamehifadhiwa",
+  "intake.savedLead": "Yaandike haya sasa hivi.",
+  "intake.fileRefLabel": "Nambari ya faili",
+  "intake.pinLabel": "PIN ya kufuatilia",
+  "intake.pinOnce": "PIN inaonyeshwa mara moja tu. Haiwezi kuonyeshwa tena."
 }

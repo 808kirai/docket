@@ -45,6 +45,33 @@ export function IntakeForm({ lang }: { lang: Lang }) {
   const [confirmedKey, setConfirmedKey] = useState<string | null>(null);
   const [pdfError, setPdfError] = useState(false);
   const [nextId, setNextId] = useState(1);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  // Shown once, here. Never stored in the page's state after the person leaves.
+  const [saved, setSaved] = useState<{ fileRef: string; trackingPin: string } | null>(null);
+
+  async function saveComplaint() {
+    if (saving || saved) return;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const res = await fetch("/api/intake/save", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ form, confirmedKey, lang }),
+      });
+      const data = (await res.json()) as { fileRef?: string; trackingPin?: string; error?: { code: string } };
+      if (!res.ok || !data.fileRef || !data.trackingPin) {
+        setSaveError(data.error?.code ?? "unavailable");
+        return;
+      }
+      setSaved({ fileRef: data.fileRef, trackingPin: data.trackingPin });
+    } catch {
+      setSaveError("unavailable");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   const setField = (id: FieldId, value: string | number | boolean | undefined) =>
     setForm((prev) => {
@@ -255,6 +282,40 @@ export function IntakeForm({ lang }: { lang: Lang }) {
               className="rounded border border-border bg-background p-2"
             />
           </div>
+        </section>
+
+        <section aria-labelledby="save-heading" className="space-y-3">
+          <h2 id="save-heading" className="text-xl font-normal">{t(lang, "intake.saveHeading")}</h2>
+          {saved ? (
+            <div role="status" className="space-y-2 rounded border border-border p-4">
+              <p className="font-medium">{t(lang, "intake.savedHeading")}</p>
+              <p className="text-muted-foreground">{t(lang, "intake.savedLead")}</p>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+                <dt className="text-sm text-muted-foreground">{t(lang, "intake.fileRefLabel")}</dt>
+                <dd className="font-mono">{saved.fileRef}</dd>
+                <dt className="text-sm text-muted-foreground">{t(lang, "intake.pinLabel")}</dt>
+                <dd className="font-mono">{saved.trackingPin}</dd>
+              </dl>
+              <p className="text-sm">{t(lang, "intake.pinOnce")}</p>
+            </div>
+          ) : (
+            <>
+              <p className="text-muted-foreground">{t(lang, "intake.saveLead")}</p>
+              <button
+                type="button"
+                disabled={saving || !consent || !confirmed || questions.length > 0 || form.decl_signed !== true}
+                onClick={() => void saveComplaint()}
+                className="rounded bg-slate px-4 py-2 text-on-slate disabled:opacity-50"
+              >
+                {saving ? t(lang, "intake.saving") : t(lang, "intake.saveButton")}
+              </button>
+              {saveError ? (
+                <p role="alert" className="text-sm">
+                  {saveError === "not_ready" ? t(lang, "intake.saveNotReady") : t(lang, "intake.saveError")}
+                </p>
+              ) : null}
+            </>
+          )}
         </section>
 
         <section aria-labelledby="pdf-heading" className="space-y-3">

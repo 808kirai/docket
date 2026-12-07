@@ -221,5 +221,16 @@
   "intake.declarationHeading": "Your declaration",
   "intake.declarationLabel": "I declare that the answers I have given are true to the best of my knowledge.",
   "intake.field.decl_signed": "Declaration ticked",
-  "intake.declarationNote": "You tick this box instead of signing. Nothing is drawn or signed on this page."
+  "intake.declarationNote": "You tick this box instead of signing. Nothing is drawn or signed on this page.",
+  "intake.saveHeading": "Save your complaint",
+  "intake.saveLead": "Saving gives you a file reference and a tracking PIN. Keep both: you need them to check your case by web, USSD or SMS.",
+  "intake.saveButton": "Save my complaint",
+  "intake.saving": "Saving",
+  "intake.saveNotReady": "Some answers are still missing, or the read-back, consent or declaration is not complete. Check them and try again.",
+  "intake.saveError": "Your complaint could not be saved just now. Your answers are still on this page. Try again later.",
+  "intake.savedHeading": "Your complaint is saved",
+  "intake.savedLead": "Write these down now.",
+  "intake.fileRefLabel": "File reference",
+  "intake.pinLabel": "Tracking PIN",
+  "intake.pinOnce": "The PIN is shown only once. It cannot be shown again."
 }
