@@ -24,7 +24,6 @@ function fakeRest(options: { rows?: Record<string, unknown>[]; lines?: Record<st
       return table === 'ledger_lines' ? (options.lines ?? []) : (options.rows ?? []);
     },
     async insert(table, row) { inserts.push({ table, row }); },
-    async patch() { /* not used by the link tests */ },
     async rpc(name, body) {
       rpcs.push({ name, body });
       if (options.rpcError) throw new LinkError(options.rpcError as LinkError['code']);

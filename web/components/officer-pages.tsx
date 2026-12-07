@@ -6,8 +6,10 @@ import type { CaseView } from "@/lib/officer/data";
 import { auditLines } from "@/lib/officer/audit";
 import { servedAfterDays, DISPUTED_ROUTING_OPTIONS } from "@/lib/officer/nudges";
 import { ROUTES } from "@/lib/rules/constants";
+import { base } from "@/lib/officer/paths";
+import { formatNairobiDate, formatNairobiDateTime } from "@/lib/format/nairobi";
+import { auditEntityKey, deadlineKindKey, deadlineStatusKey, draftStatusKey, routeKey, statusKey } from "@/lib/officer/labels";
 
-export const base = (lang: Lang) => (lang === "sw" ? "/sw/staff" : "/staff");
 const k = (lang: Lang, key: string, vars?: Record<string, string>) => {
   let text = t(lang, key as MessageKey);
   for (const [name, value] of Object.entries(vars ?? {})) text = text.replace(`{${name}}`, value);
@@ -27,7 +29,7 @@ export function QueuePage({ lang, rows }: { lang: Lang; rows: QueueRow[] }) {
               <Link href={`${base(lang)}/cases/${row.caseId}`} className="underline underline-offset-4">{row.reference}</Link>
               <span className="text-sm">
                 {row.overdue ? k(lang, "officer.queue.overdue") + " · " : ""}
-                {row.dueAt ? `${k(lang, "officer.queue.due")} ${row.dueAt.slice(0, 10)}` : ""}
+                {row.dueAt ? `${k(lang, "officer.queue.due")} ${formatNairobiDate(row.dueAt)}` : ""}
               </span>
             </li>
           ))}
@@ -47,9 +49,9 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
   return (
     <main lang={lang} className="mx-auto w-full max-w-3xl flex-1 space-y-12 px-6 pt-12 pb-24">
       <h1 className="text-3xl leading-[1.12] font-light tracking-[-0.02em]">{k(lang, "officer.case.title", { ref: view.reference })}</h1>
-      <p>{k(lang, "officer.case.status")}: {view.status}</p>
+      <p>{k(lang, "officer.case.status")}: {k(lang, statusKey(view.status))}</p>
       {done ? <p role="status">{k(lang, "officer.case.recorded")}</p> : null}
-      {error ? <p role="alert">{k(lang, "officer.error.not_recorded")}</p> : null}
+      {error ? <p role="alert">{k(lang, error === "approval" ? "officer.error.approval_not_recorded" : "officer.error.not_recorded")}</p> : null}
 
       <section>
         <h2 className="text-xl font-light">{k(lang, "officer.case.suggestions")}</h2>
@@ -59,7 +61,7 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
             <input type="hidden" name="lang" value={lang} />
             <input type="hidden" name="caseId" value={view.id} />
             <input type="hidden" name="suggestionId" value={s.id} />
-            <pre className="overflow-x-auto text-xs">{JSON.stringify(s.output, null, 2)}</pre>
+            <p className="text-sm">{typeof (s.output as { route?: unknown } | null)?.route === "string" ? k(lang, routeKey((s.output as { route: string }).route)) : ""}</p>
             <textarea name="reason" aria-label={k(lang, "officer.case.reason")} className="w-full border p-2" rows={2} />
             <div className="flex gap-2">
               <Button type="submit" name="action" value="accept">{k(lang, "officer.case.accept")}</Button>
@@ -76,7 +78,7 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
           <input type="hidden" name="caseId" value={view.id} />
           <input type="hidden" name="from" value={view.status} />
           <select name="route" className="border p-2">
-            {ROUTES.map((route) => <option key={route} value={route}>{route}</option>)}
+            {ROUTES.map((route) => <option key={route} value={route}>{k(lang, routeKey(route))}</option>)}
           </select>
           <p className="text-sm">{k(lang, "officer.case.reason_hint")}</p>
           <textarea name="reason" aria-label={k(lang, "officer.case.reason")} className="w-full border p-2" rows={3} />
@@ -91,7 +93,7 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
             const days = d.startsOn ? servedAfterDays(d.startsOn, d.servedAt) : null;
             return (
               <li key={i}>
-                {d.kind} · {d.status} · {d.dueAt.slice(0, 10)}
+                {k(lang, deadlineKindKey(d.kind))} · {k(lang, deadlineStatusKey(d.status))} · {formatNairobiDate(d.dueAt)}
                 {days !== null ? ` · ${k(lang, "officer.case.served_info", { days: String(days) })}` : ""}
               </li>
             );
@@ -104,7 +106,7 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
         <ul className="mt-4 space-y-3 text-sm">
           {view.drafts.map((d) => (
             <li key={d.id} className="flex items-center justify-between gap-4">
-              <span>{d.kind} v{d.version} · {d.status}{d.approvedBy1 ? " · 1" : ""}{d.approvedBy2 ? " · 2" : ""}</span>
+              <span>{k(lang, `officer.draft.kind.${d.kind}`)} v{d.version} · {k(lang, draftStatusKey(d.status))}{d.approvedBy1 ? " · 1" : ""}{d.approvedBy2 ? " · 2" : ""}</span>
               {d.status === "draft" ? (
                 <form action={approveAction}>
                   <input type="hidden" name="lang" value={lang} />
@@ -124,7 +126,7 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
         <h2 className="text-xl font-light">{k(lang, "officer.case.audit")}</h2>
         <ol className="mt-4 space-y-1 text-sm">
           {lines.map((line, i) => (
-            <li key={i}>{line.at.slice(0, 16).replace("T", " ")} · {k(lang, `officer.audit.${line.action}`)} {line.entity}</li>
+            <li key={i}>{formatNairobiDateTime(line.at)} · {k(lang, `officer.audit.${line.action}`)} · {k(lang, auditEntityKey(line.entity))}</li>
           ))}
         </ol>
       </section>

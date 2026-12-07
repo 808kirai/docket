@@ -33,12 +33,6 @@ async function draftState(id: string) {
   return row!;
 }
 
-/** The statement the officer page sends: one approver column, to the id of the signed-in officer. */
-const approve = (caller: Caller, draftId: string, column: 'approved_by_1' | 'approved_by_2', who: string) =>
-  db.as(caller, `update public.drafts set ${column} = $2 where id = $1 returning id`, [draftId, who]);
-const tryApprove = (caller: Caller, draftId: string, column: 'approved_by_1' | 'approved_by_2', who: string) =>
-  db.tryAs(caller, `update public.drafts set ${column} = $2 where id = $1 returning id`, [draftId, who]);
-
 describe('four eyes on a draft, through approve_draft (0013)', () => {
   const approve = (caller: Caller, draftId: string) => db.as(caller, `select public.approve_draft($1) as step`, [draftId]);
   const tryApprove = (caller: Caller, draftId: string) => db.tryAs(caller, `select public.approve_draft($1) as step`, [draftId]);
