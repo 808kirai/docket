@@ -25,7 +25,7 @@ describe("ID number encryption", () => {
   it("never stores the plain number in the output", () => {
     const hex = encryptIdNumber("12345678", KEY);
     expect(hex).not.toContain("12345678");
-    expect(Buffer.from(hex.slice(2), "hex").toString("utf8")).not.toContain("12345678");
+    expect(Buffer.from(hex, "hex").toString("utf8")).not.toContain("12345678");
   });
 
   it("gives a different value each time for the same number", () => {
@@ -39,12 +39,12 @@ describe("ID number encryption", () => {
 
   it("refuses a value that was changed after writing", () => {
     const hex = encryptIdNumber("12345678", KEY);
-    const bytes = Buffer.from(hex.slice(2), "hex");
+    const bytes = Buffer.from(hex, "hex");
     bytes[bytes.length - 1] ^= 0x01;
-    expect(() => decryptIdNumber(`\\x${bytes.toString("hex")}`, KEY)).toThrow();
+    expect(() => decryptIdNumber(bytes.toString("hex"), KEY)).toThrow();
   });
 
-  it("refuses something that is not bytea hex", () => {
+  it("refuses something that is not hex", () => {
     expect(() => decryptIdNumber("12345678", KEY)).toThrow();
   });
 });

@@ -1,8 +1,7 @@
-// Saves a checked record: the complainant row (ID number encrypted), then create_case with the record
-// (db/migrations/0013), which writes the case, its first event and the record in one transaction.
-// Two calls, so a failure between them can leave a complainant row with no case. The complainant holds
-// no case and no record in that case; the gap is named in the PR and is not hidden.
-// Server only. Errors are codes: nothing from the record or the response is returned or logged.
+// Saves a checked record in one call: create_case (db/migrations/0015) creates the complainant (ID number
+// already encrypted), the case with its first event, and the record, all in one transaction. A failure
+// leaves none of them. Server only. Errors are codes: nothing from the record or the response is returned
+// or logged.
 import type { SavedRow } from "./save-record";
 
 export const SAVE_TIMEOUT_MS = 30_000;
@@ -19,51 +18,34 @@ export async function saveRecord(
   const url = env.NEXT_PUBLIC_SUPABASE_URL;
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return { ok: false, why: "not_configured" };
-  const base = `${url.replace(/\/$/, "")}/rest/v1`;
-  const headers = {
-    apikey: key,
-    Authorization: `Bearer ${key}`,
-    "Content-Type": "application/json",
-  };
-  const call = async (path: string, body: unknown, prefer?: string): Promise<unknown> => {
-    const res = await fetchImpl(`${base}/${path}`, {
+  try {
+    const res = await fetchImpl(`${url.replace(/\/$/, "")}/rest/v1/rpc/create_case`, {
       method: "POST",
-      headers: prefer ? { ...headers, Prefer: prefer } : headers,
-      body: JSON.stringify(body),
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        p_respondent_type: "advocate",
+        p_language: row.language,
+        p_channel: "web",
+        p_respondent_name: row.respondentName,
+        p_help_form: row.form,
+        p_complainant: {
+          name: row.name,
+          phone: row.phone,
+          county: row.county,
+          acting_for_other: row.actingForOther,
+          id_number_encrypted: row.idEncrypted,
+        },
+      }),
       signal: AbortSignal.timeout(SAVE_TIMEOUT_MS),
     });
-    if (!res.ok) throw new Error(`save: ${path} failed`);
-    const text = await res.text();
-    return text === "" ? null : JSON.parse(text);
-  };
-
-  try {
-    const inserted = (await call(
-      "complainants",
-      {
-        name: row.name,
-        phone: row.phone,
-        county: row.county,
-        language: row.language,
-        acting_for_other: row.actingForOther,
-        id_number_encrypted: row.idEncrypted,
-      },
-      "return=representation",
-    )) as { id: string }[] | null;
-    const complainantId = inserted?.[0]?.id;
-    if (!complainantId) return { ok: false, why: "unavailable" };
-
-    const created = (await call("rpc/create_case", {
-      p_complainant_id: complainantId,
-      p_language: row.language,
-      p_channel: "web",
-      p_respondent_type: "advocate",
-      p_respondent_name: row.respondentName,
-      p_help_form: row.form,
-    })) as { file_ref?: string; tracking_pin?: string } | { file_ref?: string; tracking_pin?: string }[] | null;
-    const result = Array.isArray(created) ? created[0] : created;
-    if (!result?.file_ref || !result.tracking_pin) return { ok: false, why: "unavailable" };
-    return { ok: true, fileRef: result.file_ref, trackingPin: result.tracking_pin };
+    if (!res.ok) return { ok: false, why: "unavailable" };
+    const body = (await res.json()) as { file_ref?: string; tracking_pin?: string } | null;
+    if (!body?.file_ref || !body.tracking_pin) return { ok: false, why: "unavailable" };
+    return { ok: true, fileRef: body.file_ref, trackingPin: body.tracking_pin };
   } catch {
     return { ok: false, why: "unavailable" };
   }

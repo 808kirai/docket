@@ -80,7 +80,7 @@ describe("saving a record: what is stored", () => {
     const form = complete();
     const result = prepareRecord(form, confirmed(form), "en", ENV);
     if (!result.ok) throw new Error("expected a row");
-    expect(result.row.idEncrypted).toMatch(/^\\x[0-9a-f]+$/);
+    expect(result.row.idEncrypted).toMatch(/^[0-9a-f]+$/);
     expect(decryptIdNumber(result.row.idEncrypted!, idKey(ENV)!)).toBe("12345678");
   });
 

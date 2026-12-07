@@ -17,18 +17,17 @@ export function idKey(env: Record<string, string | undefined> = process.env): Bu
   return key.length === 32 ? key : null;
 }
 
-/** The ciphertext as the Postgres bytea hex form (\x...): IV, then tag, then the encrypted bytes. */
+/** The ciphertext as plain hex: IV, then tag, then the encrypted bytes. The database decodes it as hex. */
 export function encryptIdNumber(idNumber: string, key: Buffer): string {
   const iv = randomBytes(IV_BYTES);
   const cipher = createCipheriv("aes-256-gcm", key, iv);
   const body = Buffer.concat([cipher.update(idNumber, "utf8"), cipher.final()]);
-  return `\\x${Buffer.concat([iv, cipher.getAuthTag(), body]).toString("hex")}`;
+  return Buffer.concat([iv, cipher.getAuthTag(), body]).toString("hex");
 }
 
 /** Reads a value written by encryptIdNumber. Throws if the key is wrong or the value was changed. */
 export function decryptIdNumber(hex: string, key: Buffer): string {
-  if (!hex.startsWith("\\x")) throw new Error("not a bytea hex value");
-  const bytes = Buffer.from(hex.slice(2), "hex");
+  const bytes = Buffer.from(hex, "hex");
   const iv = bytes.subarray(0, IV_BYTES);
   const tag = bytes.subarray(IV_BYTES, IV_BYTES + TAG_BYTES);
   const body = bytes.subarray(IV_BYTES + TAG_BYTES);
