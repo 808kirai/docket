@@ -1,10 +1,12 @@
-// The complainant persona: intake in Kiswahili or English, the evidence checklist, and the status by tracking PIN.
-import { test } from "@playwright/test";
+// The complainant persona: the intake pages. Not yet run against hosted.
+import { expect, test } from "@playwright/test";
 
-test.fixme("a complainant starts a complaint in Kiswahili and gets a file reference", async () => {
-  // Needs WP7 (the intake form and the file reference), which is not on main yet.
+test("a complainant opens the intake and sees the assistant section", async ({ page }) => {
+  await page.goto("/intake");
+  // "Ask the assistant" is intake.chatHeading in web/lib/i18n/en.json, the first section of the intake form.
+  await expect(page.getByRole("heading", { name: "Ask the assistant" })).toBeVisible();
 });
 
-test.fixme("a complainant checks the status of the complaint with the tracking PIN", async () => {
-  // Needs WP7 (the status page and the PIN check), which is not on main yet.
+test.fixme("a complainant saves the complaint and gets a file reference", async () => {
+  // Needs #75 (the save step and the file reference). Keep fixme until #75 is merged.
 });

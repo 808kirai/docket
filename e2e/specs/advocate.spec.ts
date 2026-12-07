@@ -1,10 +1,15 @@
-// The advocate persona: a magic link from the notice, the line-by-line answer, and the late reply.
-import { test } from "@playwright/test";
+// The advocate persona: a reply by the link the Commission sent. Not yet run against hosted.
+// Needs E2E_RESPOND_PATH (for example /respond/<token>), the link from the seeded notice.
+import { expect, test } from "@playwright/test";
+import { requireEnv } from "./env";
 
-test.fixme("an advocate opens the notice link and answers each ledger line", async () => {
-  // Needs WP10 (the advocate portal and its answers), which is not on main yet.
+test("an advocate opens the notice link and sees the payments to answer", async ({ page }) => {
+  const env = requireEnv("E2E_RESPOND_PATH");
+  await page.goto(env.E2E_RESPOND_PATH);
+  await expect(page.getByRole("heading", { name: "Reply to a complaint" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send my reply" })).toBeVisible();
 });
 
-test.fixme("an advocate's reply after the answer period is still recorded, and the case moves on", async () => {
-  // Needs WP10 (the portal) and WP12 (the officer's decision on the late reply), which are not on main yet.
+test.fixme("an advocate's reply is saved and the case moves on", async () => {
+  // Needs the reply form submitted against hosted; left for the first hosted run, after the link check passes.
 });
