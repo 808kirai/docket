@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { t, type Lang, type MessageKey } from "@/lib/i18n";
 import type { QueueRow } from "@/lib/officer/queue";
@@ -43,11 +44,13 @@ export function QueuePage({ lang, rows }: { lang: Lang; rows: QueueRow[] }) {
 
 type Action = (formData: FormData) => Promise<void>;
 
-export function CasePage({ lang, view, done, error, routeAction, reviewAction, approveAction, draftAction, issueAction, drafted, issued, capped }: {
+export function CasePage({ lang, view, done, error, routeAction, reviewAction, approveAction, draftAction, issueAction, drafted, issued, capped, evidence }: {
   lang: Lang; view: CaseView; done: boolean; error: string | null; routeAction: Action; reviewAction: Action; approveAction: Action;
   draftAction: Action; issueAction: Action; drafted: boolean; issued: boolean;
   /** A compensation draft was reduced by the cap (R05): the officer is told, with the R17 note. */
   capped: boolean;
+  /** Panels from their own components (evidence, verification), placed between the drafts and the audit. */
+  evidence?: ReactNode;
 }) {
   const lines = auditLines(view.audit);
   const disputed = view.suggestions.some((s) => JSON.stringify(s.output).includes("R20_FORGERY_OR_FRAUD"));
@@ -154,6 +157,8 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
       </section>
 
       {disputed ? <p className="text-sm">{k(lang, "officer.case.dispute_options")} {DISPUTED_ROUTING_OPTIONS.join(" / ")}</p> : null}
+
+      {evidence}
 
       <section>
         <h2 className="text-xl font-light">{k(lang, "officer.case.audit")}</h2>
