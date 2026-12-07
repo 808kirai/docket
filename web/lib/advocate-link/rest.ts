@@ -17,8 +17,27 @@ export interface Rest {
 
 export function createRest({ url, serviceKey, fetch: fetchFn = fetch }: RestOptions): Rest {
   if (!serviceKey) throw new LinkError('secret_missing');
+  return makeClient(url, { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' }, fetchFn);
+}
+
+/**
+ * The same client, acting as one signed-in user: the database applies that user's row-level security.
+ * The project's public (anon) key goes in apikey; the user's access token goes in Authorization.
+ */
+export interface UserRestOptions {
+  url: string;
+  anonKey: string; // NEXT_PUBLIC_SUPABASE_ANON_KEY
+  accessToken: string; // the signed-in user's access token
+  fetch?: typeof fetch;
+}
+
+export function createRestAs({ url, anonKey, accessToken, fetch: fetchFn = fetch }: UserRestOptions): Rest {
+  if (!anonKey || !accessToken) throw new LinkError('secret_missing');
+  return makeClient(url, { apikey: anonKey, Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' }, fetchFn);
+}
+
+function makeClient(url: string, headers: Record<string, string>, fetchFn: typeof fetch): Rest {
   const base = `${url.replace(/\/+$/, '')}/rest/v1/`;
-  const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' };
 
   async function call(path: string, init: { method: 'GET' | 'POST'; body?: unknown; prefer?: string }): Promise<unknown> {
     let response: Response;

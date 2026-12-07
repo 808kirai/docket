@@ -34,6 +34,11 @@ const ENUM_OPTIONS: Partial<Record<FieldId, readonly string[]>> = {
   app_civil_suit_status: CIVIL_SUIT_STATUSES,
 };
 
+/** The options of an enum field, for the form's drop-down. Empty for any other field. */
+export function enumOptionsOf(id: FieldId): readonly string[] {
+  return ENUM_OPTIONS[id] ?? [];
+}
+
 const text = z.string().trim().min(1).max(500);
 const date = z.string().refine((d) => parseIsoDate(d) !== null, "YYYY-MM-DD");
 const money = z.number().int().nonnegative().max(MAX_CENTS);
@@ -56,9 +61,17 @@ function schemaFor(id: FieldId): z.ZodType {
 /** Every field optional while intake runs. Built from FIELD_TYPE, so the types cannot drift apart. */
 export const helpFormSchema = z.object(
   Object.fromEntries(FIELD_IDS.map((id) => [id, schemaFor(id)])) as Record<FieldId, z.ZodType>,
-);
+) as unknown as z.ZodType<HelpForm>;
 
 export type HelpForm = Partial<Record<FieldId, string | number | boolean>>;
+
+/** The form field 7(a) is the join of the two app questions: name, then address. */
+export function formS7a(form: HelpForm): string | undefined {
+  const name = form.app_s7a_name, address = form.app_s7a_address;
+  if (name === undefined || address === undefined) return undefined;
+  if (name === UNKNOWN || address === UNKNOWN) return UNKNOWN;
+  return `${name}, ${address}`;
+}
 
 /** Fields intake must have before it can finish. Each conditional one is named with its trigger. */
 export function requiredFields(form: HelpForm): FieldId[] {
