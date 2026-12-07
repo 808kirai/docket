@@ -62,5 +62,7 @@ timers:
 eval:
 	@echo make eval is not built yet: the eval harness is issue 21 && exit 1
 
+# One-time setup: cd e2e && npm ci, then either npx playwright install chromium, or set E2E_CHROME_PATH to a Chrome.
+# The web app starts itself (npm --prefix ../web run dev) unless E2E_BASE_URL is set to a running app.
 e2e:
-	@echo make e2e is not built yet: WP19 adds the Playwright tests, see issue 19 && exit 1
+	cd e2e && npx playwright test
