@@ -484,8 +484,20 @@ async function addSettlement(db: Db, caseId: string, settlement: Settlement, eve
     [caseId, total, agreed]);
   for (const instalment of settlement.instalments) {
     const due = new Date(Date.parse(agreed) + instalment.dueDays * 86_400_000).toISOString();
-    await db.query(
-      `insert into public.instalments (settlement_id, due_at, amount_cents, paid_at) values ($1, $2, $3, $4)`,
-      [row!.id, due, instalment.cents, instalment.paid ? due : null]);
+    if (!instalment.paid) {
+      await db.query(
+        `insert into public.instalments (settlement_id, due_at, amount_cents, paid_at) values ($1, $2, $3, null)`,
+        [row!.id, due, instalment.cents]);
+      continue;
+    }
+    // A paid instalment is confirmed by an officer (0012): the seed signs in as the officer who confirmed it.
+    await db.query(`select set_config('request.jwt.claims', $1, false)`, [JSON.stringify({ sub: OFFICERS.achieng, role: 'authenticated' })]);
+    try {
+      await db.query(
+        `insert into public.instalments (settlement_id, due_at, amount_cents, paid_at) values ($1, $2, $3, $4)`,
+        [row!.id, due, instalment.cents, due]);
+    } finally {
+      await db.query(`select set_config('request.jwt.claims', '', false)`);
+    }
   }
 }

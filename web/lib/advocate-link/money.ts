@@ -1,15 +1,12 @@
 // Money typed by an advocate, turned into integer cents. Never a float: "850,000.50" is 85000050,
 // and anything else (a sign, an exponent, three decimals, a fraction of a cent) is refused.
+import { parseKesToCents } from '../money/kes';
 import { LinkError } from './errors';
 
-const AMOUNT = /^\d{1,11}(\.\d{1,2})?$/;
-
 export function parseKesCents(input: string): number {
-  const text = input.replace(/[,\s]/g, '');
-  if (!AMOUNT.test(text)) throw new LinkError('bad_amount');
-  const [whole, fraction = ''] = text.split('.');
-  const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
-  if (!Number.isSafeInteger(cents)) throw new LinkError('bad_amount');
+  // Up to 11 whole digits, as before: the largest amount is KES 99,999,999,999.99.
+  const cents = parseKesToCents(input, 9_999_999_999_999);
+  if (cents === null) throw new LinkError('bad_amount');
   return cents;
 }
 
