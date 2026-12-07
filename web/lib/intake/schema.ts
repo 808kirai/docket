@@ -41,6 +41,11 @@ const ENUM_OPTIONS: Partial<Record<FieldId, readonly string[]>> = {
   app_civil_suit_status: CIVIL_SUIT_STATUSES,
 };
 
+/** The options of an enum field, for the form's drop-down. Empty for any other field. */
+export function enumOptionsOf(id: FieldId): readonly string[] {
+  return ENUM_OPTIONS[id] ?? [];
+}
+
 const text = z.string().trim().min(1).max(500);
 const date = z.string().refine((d) => parseIsoDate(d) !== null, "YYYY-MM-DD");
 const money = z.number().int().nonnegative().max(MAX_CENTS);
@@ -63,7 +68,7 @@ function schemaFor(id: FieldId): z.ZodType {
 /** Every field optional while intake runs. Built from FIELD_TYPE, so the types cannot drift apart. */
 export const helpFormSchema = z.object(
   Object.fromEntries(FIELD_IDS.map((id) => [id, schemaFor(id)])) as Record<FieldId, z.ZodType>,
-);
+) as unknown as z.ZodType<HelpForm>;
 
 export type HelpForm = Partial<Record<FieldId, string | number | boolean>>;
 
