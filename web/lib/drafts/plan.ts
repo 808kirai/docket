@@ -31,7 +31,7 @@ export interface DraftRequest {
 }
 
 export type DraftPlan =
-  | { ok: true; kind: DraftKind; body: string; amountCents: number | null }
+  | { ok: true; kind: DraftKind; body: string; amountCents: number | null; capped?: boolean; requestedCents?: number }
   | { ok: false; errors: string[] };
 
 export function planDraft(req: DraftRequest): DraftPlan {
@@ -54,7 +54,8 @@ export function planDraft(req: DraftRequest): DraftPlan {
         alreadyAwardedCents: req.alreadyAwardedCents ?? 0,
       });
       if (!plan.ok) return { ok: false, errors: [...plan.errors] };
-      return { ok: true, kind: req.kind, amountCents: plan.amountCents, body: renderDraft(req.kind, req.lang, { ...base, amountCents: plan.amountCents, lossCovers: plan.lossCovers }) };
+      // R17: a capped award is told to the officer with the amount requested, never silently reduced.
+      return { ok: true, kind: req.kind, amountCents: plan.amountCents, capped: plan.capped, requestedCents: req.requestedCents, body: renderDraft(req.kind, req.lang, { ...base, amountCents: plan.amountCents, lossCovers: plan.lossCovers }) };
     }
     case 'fee_note_order':
       return { ok: true, kind: req.kind, amountCents: null, body: renderDraft(req.kind, req.lang, base) };

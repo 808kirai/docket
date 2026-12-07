@@ -27,5 +27,5 @@ export default async function CaseRoute({ params, searchParams }: { params: Prom
     view = null;
   }
   if (!view) notFound();
-  return <CasePage lang="sw" view={view} done={query.done === "1"} error={query.error ?? null} routeAction={decideRoute} reviewAction={decideReview} approveAction={decideApproval} draftAction={decideDraft} issueAction={decideIssue} drafted={query.draft === "1"} issued={query.issued === "1"} />;
+  return <CasePage lang="sw" view={view} done={query.done === "1"} error={query.error ?? null} routeAction={decideRoute} reviewAction={decideReview} approveAction={decideApproval} draftAction={decideDraft} issueAction={decideIssue} drafted={query.draft === "1"} capped={query.draft === "capped"} issued={query.issued === "1"} />;
 }

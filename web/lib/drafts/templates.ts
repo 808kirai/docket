@@ -3,6 +3,7 @@
 // and the complainant summary are placeholders or plain facts, with no legal claim (see the PR).
 import { t, type Lang, type MessageKey } from '../i18n';
 import { formatKes } from './money';
+import { FEE_NOTE_DAYS } from '../rules/constants';
 
 export const DRAFT_KINDS = ['call_for_answer', 'fee_note_order', 'surrender_order', 'compensation_rec', 'referral', 'summary'] as const;
 export type DraftKind = (typeof DRAFT_KINDS)[number];
@@ -40,6 +41,7 @@ export function renderDraft(kind: DraftKind, lang: Lang, facts: DraftFacts): str
     next: facts.nextStep ?? '',
     rules: facts.ruleVersion,
     statute: facts.statuteVersion,
+    days: String(FEE_NOTE_DAYS), // the fee note period (s.53(6D)), from the rules, never typed here
   };
   const lines = [t(lang, key('draft.marker')), t(lang, key(`draft.${kind}.body`))];
   if (ORDER_KINDS.includes(kind)) {

@@ -37,25 +37,28 @@ export interface CaseView {
   id: string;
   reference: string;
   status: CaseStatus;
+  civilSuitFiled: boolean | null;
   suggestions: { id: string; kind: string; output: unknown; createdAt: string }[];
   deadlines: { kind: string; startsOn: string | null; servedAt: string | null; dueAt: string; status: string }[];
-  drafts: { id: string; kind: string; status: string; version: number; approvedBy1: string | null; approvedBy2: string | null; amountCents: number | null }[];
+  drafts: { id: string; kind: string; status: string; version: number; approvedBy1: string | null; approvedBy2: string | null; amountCents: number | null; body: string }[];
   audit: { created_at: string; action: string; entity: string; actor_db_role: string | null; case_id: string | null }[];
 }
 
 /** One case for the case view. Only the columns the officer's screens use. */
 export async function loadCase(rest: Rest, caseId: string): Promise<CaseView | null> {
   const id = uuid(caseId);
-  const [caseRow] = await rest.select('cases', `select=id,file_ref,status&id=eq.${id}&limit=1`);
+  const [caseRow] = await rest.select('cases', `select=id,file_ref,status,civil_suit_filed&id=eq.${id}&limit=1`);
   if (!caseRow) return null;
   const suggestions = await rest.select('ai_suggestions', `select=id,kind,output_json,created_at&case_id=eq.${id}&order=created_at.desc`);
   const deadlines = await rest.select('deadlines', `select=kind,starts_on,served_at,due_at,status&case_id=eq.${id}&order=due_at.asc`);
-  const drafts = await rest.select('drafts', `select=id,kind,status,version,approved_by_1,approved_by_2,amount_cents&case_id=eq.${id}&order=created_at.asc`);
+  const drafts = await rest.select('drafts', `select=id,kind,status,version,approved_by_1,approved_by_2,amount_cents,body&case_id=eq.${id}&order=created_at.asc`);
   const audit = await rest.select('audit_log', `select=created_at,action,entity,actor_db_role,case_id&case_id=eq.${id}&order=created_at.asc&limit=200`);
   return {
     id,
     reference: String(caseRow.file_ref),
     status: caseRow.status as CaseStatus,
+    // A civil suit on these funds bars a surrender order (R07). The case flag, not the officer's tick box.
+    civilSuitFiled: caseRow.civil_suit_filed === null ? null : caseRow.civil_suit_filed === true,
     suggestions: suggestions.map((s) => ({ id: String(s.id), kind: String(s.kind), output: s.output_json, createdAt: String(s.created_at) })),
     deadlines: deadlines.map((d) => ({
       kind: String(d.kind),
@@ -69,6 +72,7 @@ export async function loadCase(rest: Rest, caseId: string): Promise<CaseView | n
       approvedBy1: d.approved_by_1 === null ? null : String(d.approved_by_1),
       approvedBy2: d.approved_by_2 === null ? null : String(d.approved_by_2),
       amountCents: d.amount_cents === null || d.amount_cents === undefined ? null : Number(d.amount_cents),
+      body: String(d.body ?? ''),
     })),
     audit: audit as CaseView['audit'],
   };

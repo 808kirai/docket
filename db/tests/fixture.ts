@@ -96,7 +96,7 @@ export async function buildWorld(db: TestDb): Promise<World> {
         `insert into public.review_decisions (suggestion_id, officer_id, action, final_value) values ($1, $2, 'accept', '{"v": "PII-value"}')`,
         [suggestion, USERS.officer]);
       await db.query(
-        `insert into public.drafts (case_id, kind, body, rules_version, amount_cents) values ($1, 'surrender_order', 'PII-body', $2, 6000000)`,
+        `insert into public.drafts (case_id, kind, body, rules_version) values ($1, 'surrender_order', 'PII-body', $2)`,
         [caseId, RULES_VERSION]);
       await db.query(
         `insert into public.verification_records (case_id, advocate_id, query, adapter, result)

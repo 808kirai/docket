@@ -219,7 +219,7 @@
   "draft.marker": "RASIMU: bado haijaidhinishwa wala kutolewa",
   "draft.call_for_answer.body": "Tume inaomba jibu lako kwa malalamiko {ref}. Tafadhali jibu kabla ya {deadline}.",
   "draft.fee_note_order.body": "Tume inaagiza hati ya kina ya ada kwa ajili ya kutathminiwa katika malalamiko {ref}.",
-  "draft.fee_note_order.extra": "Hati ya ada lazima iletwe ndani ya siku 14 za agizo. Isipoletwa ndani ya siku 14 za agizo, Tume inaweza kutathmini ada.",
+  "draft.fee_note_order.extra": "Hati ya ada lazima iletwe ndani ya siku {days} za agizo. Isipoletwa ndani ya siku {days} za agizo, Tume inaweza kutathmini ada.",
   "draft.surrender_order.body": "Tume inaagiza wakili akabidhi {amount}: fedha au mali ambayo wakili hapingi, katika malalamiko {ref}.",
   "draft.surrender_order.extra": "Kutotii agizo hili bila sababu halali na ya kutosha ni kosa chini ya kifungu cha 77 cha Sheria ya Mawakili na huenda likaleta mashtaka chini ya kifungu cha 60.",
   "draft.compensation_rec.body": "Tume inatoa fidia ya {amount} katika malalamiko {ref}. Hasara ambayo fidia hii inalipia: {loss}.",
@@ -387,5 +387,8 @@
   "intake.savedLead": "Yaandike haya sasa hivi.",
   "intake.fileRefLabel": "Nambari ya faili",
   "intake.pinLabel": "PIN ya kufuatilia",
-  "intake.pinOnce": "PIN inaonyeshwa mara moja tu. Haiwezi kuonyeshwa tena."
+  "intake.pinOnce": "PIN inaonyeshwa mara moja tu. Haiwezi kuonyeshwa tena.",
+  "officer.draft.amount_shown": "Kiasi",
+  "officer.draft.capped": "Kiasi kimepunguzwa hadi kile ambacho kikomo kinaruhusu (R05). Kurejeshwa kwa Tribunal, agizo la kukabidhi au mahakama kunaweza kufaa zaidi. Ni taarifa tu.",
+  "officer.error.amount": "Andika kiasi kwa shilingi kwa tarakimu, kwa mfano 100,000 au 100000. Nafasi hazikubaliwi."
 }

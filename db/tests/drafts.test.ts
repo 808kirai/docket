@@ -147,3 +147,22 @@ describe('who may write and read drafts', () => {
     expect(await db.tryAs(signedIn(STRANGER), `select id from public.drafts`, [])).toEqual([]);
   });
 });
+
+describe('the issue guard covers the latest version of each order kind', () => {
+  it('an approved compensation order does not unlock issue while a newer fee note order is still pending', async () => {
+    const c = await freshCase('order_drafted');
+    const comp = await compensationDraft(c, 1_000_000);
+    await approve(OFFICER, comp);
+    await approve(SENIOR, comp);
+    const [fee] = await db.as<{ id: string }>(OFFICER,
+      `insert into public.drafts (case_id, kind, body, version, rules_version)
+       values ($1, 'fee_note_order', 'Fee note text', (select coalesce(max(version), 0) + 1 from public.drafts where case_id = $1), $2)
+       returning id`,
+      [c, RULES_VERSION]);
+    expect(await errorOf(tryIssue(c))).toContain('order_not_approved');
+    await approve(OFFICER, fee!.id);
+    await approve(SENIOR, fee!.id);
+    const [row] = await db.as<{ s: string }>(OFFICER, `select public.transition_case($1, 'order_issued'::public.case_status, null, null, null)::text as s`, [c]);
+    expect(row!.s).toBe('order_issued');
+  });
+});

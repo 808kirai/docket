@@ -6,6 +6,8 @@ import { redirect } from 'next/navigation';
 import { base } from '../../../../lib/officer/paths';
 import { approveDraft, issueOrder, loadCase, loadLedger, saveDraft, saveReview, transitionCase } from '../../../../lib/officer/data';
 import { planDraft } from '../../../../lib/drafts/plan';
+import { parseKesToCents } from '../../../../lib/money/kes';
+import { formatNairobiDate } from '../../../../lib/format/nairobi';
 import { DRAFT_KINDS, type DraftKind } from '../../../../lib/drafts/templates';
 import { planApproval } from '../../../../lib/officer/approval';
 import { applyRouteDecision } from '../../../../lib/officer/route';
@@ -103,24 +105,29 @@ export async function decideApproval(formData: FormData): Promise<void> {
 
 /** Creates a draft from the ledger and the officer's form. The text and the amount come from lib/drafts. */
 export async function decideDraft(formData: FormData): Promise<void> {
-  const lang = field(formData, 'lang') === 'sw' ? 'sw' : 'en';
+  const lang = langOf(formData);
   const caseId = field(formData, 'caseId');
   const path = `${base(lang)}/cases/${caseId}`;
   const staff = await requireStaff(lang, path, OFFICER_ROLES);
   if (staff.status !== 'ok') redirect(`${path}?error=1`);
   const kind = field(formData, 'kind');
-  let made = false;
+  // The shared strict parser (lib/money/kes): "45,000", "45000.50" or "KES 45,000" are read; "45 000" is refused.
+  const amountText = field(formData, 'amountKes').trim();
+  const requestedCents = amountText === '' ? undefined : parseKesToCents(amountText) ?? undefined;
+  if (amountText !== '' && requestedCents === undefined) redirect(`${path}?error=amount`);
+  let outcome: 'made' | 'capped' | 'refused' = 'refused';
   try {
     if ((DRAFT_KINDS as readonly string[]).includes(kind)) {
       const rest = await officerRest();
       const view = await loadCase(rest, caseId);
       if (view) {
         const ledger = await loadLedger(rest, caseId);
-        const amountText = field(formData, 'amountKes').trim();
-        const shillings = /^\d+$/.test(amountText) ? Number(amountText) : null;
-        const deadline = view.deadlines.find((d) => d.kind === 'advocate_response')?.dueAt.slice(0, 10);
+        const dueAt = view.deadlines.find((d) => d.kind === 'advocate_response')?.dueAt;
+        // The letter gives the Nairobi date, not the UTC date.
+        const deadline = dueAt ? formatNairobiDate(dueAt) : undefined;
+        // Only compensation that is approved or issued counts toward the cap (R05). A pending draft does not.
         const alreadyAwardedCents = view.drafts
-          .filter((d) => d.kind === 'compensation_rec' && d.status !== 'draft')
+          .filter((d) => d.kind === 'compensation_rec' && (d.status === 'approved' || d.status === 'issued'))
           .reduce((sum, d) => sum + (d.amountCents ?? 0), 0);
         const plan = planDraft({
           kind: kind as DraftKind,
@@ -131,8 +138,9 @@ export async function decideDraft(formData: FormData): Promise<void> {
           statuteVersion: STATUTE_TEXT_VERSION,
           deadline,
           matterIsSurrender: field(formData, 'matter') === 'on',
-          civilSuitFiled: field(formData, 'civilSuit') === 'on',
-          requestedCents: shillings === null ? undefined : shillings * 100,
+          // The case's own flag decides (R07). The officer's tick box can add a bar, never remove one.
+          civilSuitFiled: view.civilSuitFiled === true || field(formData, 'civilSuit') === 'on',
+          requestedCents,
           lossCovers: field(formData, 'lossCovers'),
           alreadyAwardedCents,
           ledger,
@@ -141,14 +149,14 @@ export async function decideDraft(formData: FormData): Promise<void> {
         if (plan.ok) {
           const version = Math.max(0, ...view.drafts.map((d) => d.version)) + 1;
           await saveDraft(rest, { case_id: caseId, kind: plan.kind, body: plan.body, version, rules_version: RULES_VERSION, amount_cents: plan.amountCents });
-          made = true;
+          outcome = plan.capped ? 'capped' : 'made';
         }
       }
     }
   } catch {
-    made = false;
+    outcome = 'refused';
   }
-  redirect(made ? `${path}?draft=1` : `${path}?error=1`);
+  redirect(outcome === 'made' ? `${path}?draft=1` : outcome === 'capped' ? `${path}?draft=capped` : `${path}?error=1`);
 }
 
 /** Issues an approved order: the database allows it only when two different officers approved it (0014). */

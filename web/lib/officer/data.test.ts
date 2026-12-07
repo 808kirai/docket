@@ -122,3 +122,20 @@ describe('approval answers', () => {
     await expect(approveDraft(rest, CASE_ID)).rejects.toThrow('approve_draft returned no step');
   });
 });
+
+describe('what the approver reads', () => {
+  it('a draft carries its text and its amount, and the case carries its civil-suit flag', async () => {
+    const { rest } = fakeRest({
+      cases: [{ id: CASE_ID, file_ref: 'ACC/2026/000001', status: 'order_drafted', civil_suit_filed: true }],
+      drafts: [{ id: 'd1', kind: 'surrender_order', status: 'draft', version: 1, approved_by_1: null, approved_by_2: null, amount_cents: 600_000_000, body: 'DRAFT: text' }],
+    });
+    const view = await loadCase(rest, CASE_ID);
+    expect(view?.civilSuitFiled).toBe(true);
+    expect(view?.drafts[0]).toMatchObject({ body: 'DRAFT: text', amountCents: 600_000_000 });
+  });
+
+  it('an unknown civil-suit answer is null, not false', async () => {
+    const { rest } = fakeRest({ cases: [{ id: CASE_ID, file_ref: 'ACC/2026/000001', status: 'order_drafted', civil_suit_filed: null }], drafts: [] });
+    expect((await loadCase(rest, CASE_ID))?.civilSuitFiled).toBeNull();
+  });
+});

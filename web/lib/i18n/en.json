@@ -219,7 +219,7 @@
   "draft.marker": "DRAFT: not yet approved or issued",
   "draft.call_for_answer.body": "The Commission calls for your answer to the complaint {ref}. Please answer by {deadline}.",
   "draft.fee_note_order.body": "The Commission orders a detailed fee note for taxation in complaint {ref}.",
-  "draft.fee_note_order.extra": "The fee note must be produced within 14 days of the order. If it is not produced within 14 days of the order, the Commission may assess the fee.",
+  "draft.fee_note_order.extra": "The fee note must be produced within {days} days of the order. If it is not produced within {days} days of the order, the Commission may assess the fee.",
   "draft.surrender_order.body": "The Commission orders the advocate to surrender {amount}: the funds or property that the advocate does not dispute, in complaint {ref}.",
   "draft.surrender_order.extra": "Failure to comply with this order without good and lawful excuse is an offence under section 77 of the Advocates Act and may lead to proceedings under section 60.",
   "draft.compensation_rec.body": "The Commission awards compensation of {amount} in complaint {ref}. Loss this award covers: {loss}.",
@@ -387,5 +387,8 @@
   "intake.savedLead": "Write these down now.",
   "intake.fileRefLabel": "File reference",
   "intake.pinLabel": "Tracking PIN",
-  "intake.pinOnce": "The PIN is shown only once. It cannot be shown again."
+  "intake.pinOnce": "The PIN is shown only once. It cannot be shown again.",
+  "officer.draft.amount_shown": "Amount",
+  "officer.draft.capped": "The amount was reduced to what the cap allows (R05). A tribunal referral, a surrender order or a court may fit better. This is information only.",
+  "officer.error.amount": "Type the amount in shillings with digits, for example 100,000 or 100000. Spaces are not accepted."
 }

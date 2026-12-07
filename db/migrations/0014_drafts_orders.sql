@@ -43,6 +43,11 @@ begin
     return 'first';
   elsif v_draft.approved_by_2 is null then
     if v_draft.kind = 'compensation_rec' then
+      -- Two different compensation drafts can reach their second approval at the same moment. Each locks only
+      -- its own row, so without this lock both could read the same total and pass. The case row is locked
+      -- first, so the sum is taken after the other approval has committed. transition_case takes no draft
+      -- lock, so there is no cycle. One-connection tests cannot show this race; it is a rule, not a test.
+      perform 1 from public.cases where id = v_draft.case_id for update;
       select coalesce(sum(d.amount_cents), 0)::bigint into v_already
       from public.drafts d
       where d.case_id = v_draft.case_id and d.kind = 'compensation_rec' and d.status in ('approved', 'issued')
@@ -86,11 +91,21 @@ begin
 
   -- Issuing an order needs an order draft approved by two different officers (plan M8, R22). The guard
   -- applies only to the move from order_drafted; any other move keeps its own refusal (move_not_allowed).
-  if p_to = 'order_issued' and (select c.status from public.cases c where c.id = p_case_id) = 'order_drafted' and not exists (
-    select 1 from public.drafts d
-    where d.case_id = p_case_id and d.kind in ('fee_note_order', 'surrender_order', 'compensation_rec')
-      and d.status = 'approved' and d.approved_by_1 is not null and d.approved_by_2 is not null
-      and d.approved_by_1 <> d.approved_by_2
+  -- Every order kind on the case: its latest version must be approved by two different officers, and at least
+  -- one order must be approved. So an older approved order cannot unlock issue while a newer draft is pending.
+  if p_to = 'order_issued' and (select c.status from public.cases c where c.id = p_case_id) = 'order_drafted' and (
+    not exists (
+      select 1 from public.drafts d
+      where d.case_id = p_case_id and d.kind in ('fee_note_order', 'surrender_order', 'compensation_rec')
+        and d.status = 'approved' and d.approved_by_1 is not null and d.approved_by_2 is not null
+        and d.approved_by_1 <> d.approved_by_2
+    )
+    or exists (
+      select 1 from public.drafts l
+      where l.case_id = p_case_id and l.kind in ('fee_note_order', 'surrender_order', 'compensation_rec')
+        and l.version = (select max(v.version) from public.drafts v where v.case_id = l.case_id and v.kind = l.kind)
+        and not (l.status = 'approved' and l.approved_by_1 is not null and l.approved_by_2 is not null and l.approved_by_1 <> l.approved_by_2)
+    )
   ) then
     raise exception 'order_not_approved' using errcode = '42501', detail = 'an order needs approval by two different officers';
   end if;

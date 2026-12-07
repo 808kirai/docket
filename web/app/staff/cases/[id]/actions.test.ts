@@ -172,16 +172,21 @@ it('the guard is asked for the officer roles only', async () => {
 });
 
 describe("decideDraft", () => {
-  const view = { reference: "ACC/2026/000001", status: "order_drafted", suggestions: [], drafts: [], deadlines: [{ kind: "advocate_response", dueAt: "2026-12-14T21:00:00Z" }], audit: [] };
+  const deadlines = [{ kind: "advocate_response", dueAt: "2026-12-14T21:30:00Z" }];
+  const view = (extra: Record<string, unknown> = {}) => ({ reference: "ACC/2026/000001", status: "order_drafted", civilSuitFiled: null, suggestions: [], drafts: [], deadlines, audit: [], ...extra });
 
-  it("a forbidden role gets error=1 and no draft is saved", async () => {
+  it("a forbidden role gets error=1: the guard stops it before any plan or save", async () => {
     signedInAs("forbidden");
-    expect(await redirectOf(decideDraft(form({ caseId: CASE_ID, kind: "compensation_rec", lang: "en" })))).toBe(`/staff/cases/${CASE_ID}?error=1`);
+    data.loadCase.mockResolvedValue(view());
+    plan.planDraft.mockReturnValue({ ok: true, kind: "compensation_rec", body: "text", amountCents: 100 });
+    expect(await redirectOf(decideDraft(form({ caseId: CASE_ID, kind: "compensation_rec", amountKes: "1000", lossCovers: "Fees", lang: "en" })))).toBe(`/staff/cases/${CASE_ID}?error=1`);
+    expect(data.loadCase).not.toHaveBeenCalled();
+    expect(plan.planDraft).not.toHaveBeenCalled();
     expect(data.saveDraft).not.toHaveBeenCalled();
   });
 
-  it("a whole-shilling amount is passed to the planner as cents", async () => {
-    data.loadCase.mockResolvedValue(view);
+  it("a whole-shilling amount is passed to the planner as cents, and the draft is saved", async () => {
+    data.loadCase.mockResolvedValue(view());
     data.loadLedger.mockResolvedValue([]);
     plan.planDraft.mockReturnValue({ ok: true, kind: "compensation_rec", body: "text", amountCents: 4_500_000 });
     expect(await redirectOf(decideDraft(form({ caseId: CASE_ID, kind: "compensation_rec", amountKes: "45000", lang: "en" })))).toBe(`/staff/cases/${CASE_ID}?draft=1`);
@@ -189,12 +194,60 @@ describe("decideDraft", () => {
     expect(data.saveDraft).toHaveBeenCalledWith({}, expect.objectContaining({ case_id: CASE_ID, version: 1, amount_cents: 4_500_000 }));
   });
 
-  it("an amount with separators is not read as a number of shillings", async () => {
-    data.loadCase.mockResolvedValue(view);
+  it("an amount with thousands separators is read with the shared strict parser", async () => {
+    data.loadCase.mockResolvedValue(view());
     data.loadLedger.mockResolvedValue([]);
-    plan.planDraft.mockReturnValue({ ok: false, errors: ["amount_required"] });
+    plan.planDraft.mockReturnValue({ ok: true, kind: "compensation_rec", body: "text", amountCents: 4_500_000 });
     await redirectOf(decideDraft(form({ caseId: CASE_ID, kind: "compensation_rec", amountKes: "45,000", lang: "en" })));
-    expect(plan.planDraft).toHaveBeenCalledWith(expect.objectContaining({ requestedCents: undefined }));
+    expect(plan.planDraft).toHaveBeenCalledWith(expect.objectContaining({ requestedCents: 4_500_000 }));
+  });
+
+  it("an amount the strict parser refuses (spaces inside the number) goes back with error=amount and no draft is made", async () => {
+    data.loadCase.mockResolvedValue(view());
+    expect(await redirectOf(decideDraft(form({ caseId: CASE_ID, kind: "compensation_rec", amountKes: "45 000", lang: "sw" })))).toBe(`/sw/staff/cases/${CASE_ID}?error=amount`);
+    expect(plan.planDraft).not.toHaveBeenCalled();
+    expect(data.saveDraft).not.toHaveBeenCalled();
+  });
+
+  it("only approved or issued compensation counts toward the cap; a pending draft does not", async () => {
+    data.loadCase.mockResolvedValue(view({
+      drafts: [
+        { id: "p", kind: "compensation_rec", status: "draft", version: 1, amountCents: 100_000 },
+        { id: "a", kind: "compensation_rec", status: "approved", version: 2, amountCents: 300_000 },
+        { id: "i", kind: "compensation_rec", status: "issued", version: 3, amountCents: 200_000 },
+        { id: "s", kind: "surrender_order", status: "approved", version: 1, amountCents: 999_000 },
+      ],
+    }));
+    data.loadLedger.mockResolvedValue([]);
+    plan.planDraft.mockReturnValue({ ok: false, errors: ["R05_CAPPED"] });
+    await redirectOf(decideDraft(form({ caseId: CASE_ID, kind: "compensation_rec", amountKes: "1000", lang: "en" })));
+    expect(plan.planDraft).toHaveBeenCalledWith(expect.objectContaining({ alreadyAwardedCents: 500_000 }));
+  });
+
+  it("the case's own civil-suit flag bars a surrender order, even when the officer's tick box is off", async () => {
+    data.loadCase.mockResolvedValue(view({ civilSuitFiled: true }));
+    data.loadLedger.mockResolvedValue([]);
+    plan.planDraft.mockReturnValue({ ok: false, errors: ["R07_CIVIL_SUIT_BAR"] });
+    await redirectOf(decideDraft(form({ caseId: CASE_ID, kind: "surrender_order", matter: "on", lang: "en" })));
+    expect(plan.planDraft).toHaveBeenCalledWith(expect.objectContaining({ civilSuitFiled: true }));
+    expect(data.saveDraft).not.toHaveBeenCalled();
+  });
+
+  it("a capped compensation draft is saved and goes back with draft=capped, so the officer is told", async () => {
+    data.loadCase.mockResolvedValue(view());
+    data.loadLedger.mockResolvedValue([]);
+    plan.planDraft.mockReturnValue({ ok: true, kind: "compensation_rec", body: "text", amountCents: 1_000_000, capped: true, requestedCents: 2_000_000 });
+    expect(await redirectOf(decideDraft(form({ caseId: CASE_ID, kind: "compensation_rec", amountKes: "20000", lossCovers: "Fees", lang: "en" })))).toBe(`/staff/cases/${CASE_ID}?draft=capped`);
+    expect(data.saveDraft).toHaveBeenCalled();
+  });
+
+  it("the call for an answer carries the Nairobi date of the deadline, not the UTC date", async () => {
+    data.loadCase.mockResolvedValue(view());
+    data.loadLedger.mockResolvedValue([]);
+    plan.planDraft.mockReturnValue({ ok: true, kind: "call_for_answer", body: "text", amountCents: null });
+    await redirectOf(decideDraft(form({ caseId: CASE_ID, kind: "call_for_answer", lang: "en" })));
+    // 21:30 UTC on 14 December is 00:30 on 15 December in Nairobi.
+    expect(plan.planDraft).toHaveBeenCalledWith(expect.objectContaining({ deadline: "2026-12-15" }));
   });
 
   it("a kind that is not a draft kind is refused before any database call", async () => {
