@@ -67,7 +67,7 @@ def test_sections_follow_the_form_order() -> None:
     [
         {"not_a_field": "x"},
         {"s1_1a_surname": "x" * (MAX_VALUE_CHARS + 1)},
-        {f"s22_complaint_{i}": "x" for i in range(MAX_FIELDS + 1)},
+        {f"app_x{i}": "x" for i in range(MAX_FIELDS + 1)},
         {"s1_1a_surname": ["a"]},
         {"s1_1a_surname": None},
     ],
@@ -75,6 +75,14 @@ def test_sections_follow_the_form_order() -> None:
 def test_a_bad_record_is_refused(fields: dict) -> None:
     with pytest.raises(PdfInputInvalid):
         render_help_form(fields)
+
+
+def test_a_value_the_layout_cannot_fit_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The length cap normally stops this first; lift it to reach the layout failure itself.
+    import parsers.help_form_pdf as module
+    monkeypatch.setattr(module, "MAX_VALUE_CHARS", 5000)
+    with pytest.raises(PdfInputInvalid):
+        render_help_form({"s22_complaint": "W" * 2000})
 
 
 def test_refused_record_is_a_docsvc_error_with_a_stable_code() -> None:
