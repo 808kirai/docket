@@ -1,6 +1,6 @@
 // A statement row counts once per direction: the database refuses the same row, in the same case, in the same
 // direction, twice. It does not refuse the same row in two directions: the save's pre-check does that, and the
-// concurrent case is a residual risk (see db/migrations/0020_money_movement_refs.sql).
+// concurrent case is a residual risk (see db/migrations/0021_money_movement_refs.sql).
 // Manual entries are not statement rows, so they may repeat.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildWorld, type World } from './fixture';
