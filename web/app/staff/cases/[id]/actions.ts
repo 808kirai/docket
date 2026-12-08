@@ -13,7 +13,6 @@ import { requireStaff } from '../../../../lib/staff/require';
 import { createRest } from '../../../../lib/advocate-link/rest';
 import { readCorpusFiles } from '../../../../lib/mandate/corpus-files';
 import { suggestForCase } from '../../../../lib/mandate/case-suggest';
-import { join } from 'node:path';
 import type { CaseStatus } from '../../../../lib/rules/types';
 
 function field(formData: FormData, name: string): string {
@@ -111,12 +110,19 @@ export async function requestSuggestion(formData: FormData): Promise<void> {
   const path = `${base(lang)}/cases/${caseId}`;
   const staff = await requireStaff(lang, path, OFFICER_ROLES);
   if (staff.status !== 'ok') redirect(`${path}?error=1`);
+  // The corpus is read from MANDATE_CORPUS_DIR: a folder that holds the deployed corpus. Unset or unreadable is
+  // reported as its own state (ai=corpus), so the officer knows it is the set-up, not the model.
+  const dir = process.env.MANDATE_CORPUS_DIR ?? '';
+  let corpus: ReturnType<typeof readCorpusFiles> | null = null;
+  if (dir !== '') {
+    try { corpus = readCorpusFiles(dir, { production: true }); } catch { corpus = null; }
+  }
+  if (corpus === null) redirect(`${path}?ai=corpus`);
   let asked = false;
   try {
     const officer = await officerRest();
+    // The service key is used for the one write (the suggestion); the officer's own session reads the case.
     const service = createRest({ url: process.env.NEXT_PUBLIC_SUPABASE_URL ?? '', serviceKey: process.env.SUPABASE_SERVICE_ROLE_KEY ?? '' });
-    const dir = process.env.MANDATE_CORPUS_DIR ?? join(process.cwd(), '..', 'eval', 'corpus');
-    const corpus = readCorpusFiles(dir, { production: true });
     const result = await suggestForCase({ caseId, officer, service, corpus });
     asked = result !== null && result.status !== 'needs_human';
   } catch {

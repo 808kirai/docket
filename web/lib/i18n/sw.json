@@ -362,5 +362,6 @@
   "officer.ai.lead": "Muulize msaidizi kwa pendekezo la njia. Ni pendekezo tu: hali haibadiliki, na wewe unaamua kwa fomu ya kupeleka hapa chini.",
   "officer.ai.request": "Omba pendekezo",
   "officer.ai.asked": "Pendekezo limehifadhiwa hapa chini.",
-  "officer.ai.failed": "Pendekezo halikuweza kuhifadhiwa. Jaribu tena baadaye, au amua bila pendekezo."
+  "officer.ai.failed": "Pendekezo halikuweza kuhifadhiwa. Jaribu tena baadaye, au amua bila pendekezo.",
+  "officer.ai.corpus": "Maandishi ya sheria hayakuweza kusomwa. Mipangilio inahitaji MANDATE_CORPUS_DIR ielekeze kwenye maandishi yaliyowekwa; pendekezo halikutengenezwa."
 }

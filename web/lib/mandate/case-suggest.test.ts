@@ -78,6 +78,15 @@ describe('the officer asks for a suggestion on a case', () => {
     expect(officer.calls).toHaveLength(0);
   });
 
+  it('gives no suggestion for a case with no type (not the text "null"), and calls nothing', async () => {
+    const llm = provider(goodAnswer);
+    const service = officerRest({});
+    const untyped = officerRest({ cases: [{ respondent_type: null }], help_forms: [{ form: FORM }] });
+    expect(await suggestForCase({ caseId: CASE_ID, officer: untyped, service, corpus: CORPUS, options: { llm: { provider: llm, cache: null } } })).toBeNull();
+    expect(llm.sent).toHaveLength(0);
+    expect(service.calls).toHaveLength(0);
+  });
+
   it('gives nothing when the case cannot be read, or the record has no complaint text', async () => {
     const service = officerRest({});
     expect(await suggestForCase({ caseId: CASE_ID, officer: officerRest({}), service, corpus: CORPUS })).toBeNull();

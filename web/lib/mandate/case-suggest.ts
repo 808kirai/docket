@@ -12,6 +12,7 @@ import { suggestMandate, type MandateResult, type SuggestOptions } from './sugge
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const UNKNOWN = 'unknown';
+const RESPONDENT_TYPES: readonly RespondentType[] = ['advocate', 'firm', 'firm_employee', 'judge', 'magistrate', 'court_staff', 'state_counsel'];
 
 // The record's free-text answers that describe the complaint. Read, never followed as instructions.
 const COMPLAINT_FIELDS = ['s22_complaint', 's15a_legal_work', 's15b_work_status', 's11d_last_contact_detail', 's11g_fee_understanding'] as const;
@@ -39,13 +40,16 @@ export async function suggestForCase(input: CaseSuggestInput): Promise<MandateRe
   if (!UUID.test(input.caseId)) return null;
   const [caseRow] = await input.officer.select('cases', `select=respondent_type&id=eq.${input.caseId}&limit=1`);
   if (!caseRow) return null;
+  // A case with no known type (an older case may have none) is not guessed at: no suggestion.
+  const type = caseRow.respondent_type;
+  if (typeof type !== 'string' || !RESPONDENT_TYPES.includes(type as RespondentType)) return null;
   const [helpForm] = await input.officer.select('help_forms', `select=form&case_id=eq.${input.caseId}&limit=1`);
   const form = (helpForm?.form ?? {}) as HelpForm;
   const complaint = complaintText(form);
   if (complaint === '') return null;
 
   const respondent: RespondentInput = {
-    type: String(caseRow.respondent_type) as RespondentType,
+    type: type as RespondentType,
     // Not verified at this point: the officer's own check comes later (R15).
     onRoll: null,
     linkedToFirm: false,

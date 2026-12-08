@@ -362,5 +362,6 @@
   "officer.ai.lead": "Ask the assistant for a suggested route. It is a suggestion only: the status does not change, and you decide with the route form below.",
   "officer.ai.request": "Ask for a suggestion",
   "officer.ai.asked": "The suggestion is stored below.",
-  "officer.ai.failed": "No suggestion could be stored. Try again later, or decide without one."
+  "officer.ai.failed": "No suggestion could be stored. Try again later, or decide without one.",
+  "officer.ai.corpus": "The corpus of legal texts could not be read. The set-up needs MANDATE_CORPUS_DIR to point at the deployed corpus; the suggestion was not made."
 }

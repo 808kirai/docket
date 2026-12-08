@@ -6,6 +6,7 @@ import type { CaseView } from "@/lib/officer/data";
 import { auditLines } from "@/lib/officer/audit";
 import { servedAfterDays, DISPUTED_ROUTING_OPTIONS } from "@/lib/officer/nudges";
 import { ROUTES } from "@/lib/rules/constants";
+import { visibleSuggestions } from "@/lib/officer/suggestions";
 import { base } from "@/lib/officer/paths";
 import { formatNairobiDate, formatNairobiDateTime } from "@/lib/format/nairobi";
 import { auditEntityKey, deadlineKindKey, deadlineStatusKey, draftStatusKey, routeKey, statusKey } from "@/lib/officer/labels";
@@ -43,7 +44,7 @@ type Action = (formData: FormData) => Promise<void>;
 
 export function CasePage({ lang, view, done, error, routeAction, reviewAction, approveAction, suggestAction, aiState }: {
   lang: Lang; view: CaseView; done: boolean; error: string | null; routeAction: Action; reviewAction: Action; approveAction: Action;
-  suggestAction?: Action; aiState?: "asked" | "failed" | null;
+  suggestAction?: Action; aiState?: "asked" | "failed" | "corpus" | null;
 }) {
   const lines = auditLines(view.audit);
   const disputed = view.suggestions.some((s) => JSON.stringify(s.output).includes("R20_FORGERY_OR_FRAUD"));
@@ -65,9 +66,10 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
             <Button type="submit">{k(lang, "officer.ai.request")}</Button>
             {aiState === "asked" ? <p role="status" className="text-sm">{k(lang, "officer.ai.asked")}</p> : null}
             {aiState === "failed" ? <p role="alert" className="text-sm">{k(lang, "officer.ai.failed")}</p> : null}
+            {aiState === "corpus" ? <p role="alert" className="text-sm">{k(lang, "officer.ai.corpus")}</p> : null}
           </form>
         ) : null}
-        {view.suggestions.filter((s) => (s.output as { status?: unknown } | null)?.status !== "discarded").map((s) => (
+        {visibleSuggestions(view.suggestions).map((s) => (
           <form key={s.id} action={reviewAction} className="mt-4 space-y-2 border-t pt-4">
             <input type="hidden" name="lang" value={lang} />
             <input type="hidden" name="caseId" value={view.id} />
