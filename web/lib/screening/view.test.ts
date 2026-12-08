@@ -20,6 +20,13 @@ describe('the screening shown to the officer', () => {
     expect(view.redirectTo.join(' ')).not.toMatch(/Public Prosecutions/);
   });
 
+  it('stored flags win over what the type would give now, and no redirect is recomputed', () => {
+    const view = screeningView('advocate', ['R14_OUT_OF_SCOPE_RESPONDENT']);
+    expect(view.flags).toEqual(['R14_OUT_OF_SCOPE_RESPONDENT']);
+    expect(view.redirectTo).toEqual([]);
+    expect(view.recomputed).toBe(false);
+  });
+
   it('stored flags are shown as they are', () => {
     const view = screeningView('magistrate', ['R14_OUT_OF_SCOPE_RESPONDENT']);
     expect(view.flags).toEqual(['R14_OUT_OF_SCOPE_RESPONDENT']);
