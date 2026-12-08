@@ -226,10 +226,10 @@ def run(suite: str, split: str, repeats: int, allow_restricted: bool, ci: bool) 
     }
     RESULTS.mkdir(parents=True, exist_ok=True)
     summary_path = RESULTS / f"{run_id}.json"
-    summary_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf8")
+    summary_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf8", newline="\n")
     (RESULTS / f"{run_id}.items.json").write_text(
         json.dumps({"run_id": run_id, "repeats": [o["items"] for o in outcomes]}, indent=2, ensure_ascii=False) + "\n",
-        encoding="utf8",
+        encoding="utf8", newline="\n",
     )
     return summary_path
 

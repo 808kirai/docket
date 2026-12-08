@@ -142,13 +142,14 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
     text = build(load_summaries(RESULTS))
     if args.check:
-        current = REPORT.read_text(encoding="utf8") if REPORT.exists() else ""
+        # Line endings are compared as LF, so a Windows checkout (CRLF) and CI (LF) give the same answer.
+        current = REPORT.read_text(encoding="utf8").replace("\r\n", "\n") if REPORT.exists() else ""
         if current != text:
             print("eval/REPORT.md is out of date: run python eval/report.py", file=sys.stderr)
             return 1
         print("eval/REPORT.md is up to date")
         return 0
-    REPORT.write_text(text, encoding="utf8")
+    REPORT.write_text(text, encoding="utf8", newline="\n")
     print(f"wrote {REPORT}")
     return 0
 
