@@ -1,16 +1,19 @@
 'use server';
-// The officer's evidence upload (Step A): a statement PDF is checked by the parser, stored in the private
-// statements bucket as uploaded, and saved as a document row for the case. No money movements are created here:
-// the officer's review that picks the direction of each row is the next step.
+// The officer's evidence upload (step A): a statement PDF is checked by the parser, stored in the private statements
+// bucket as uploaded, and saved as a document row for the case, with the parser's check in statement_check. No money
+// movements are created here: the officer's review that picks the direction of each row is the next step.
 //
-// Order: the officer is checked first; the parser checks the file (the password goes to the parser only); the
-// object is stored; the document row is saved as the officer (officer_insert policy). If the row cannot be saved,
-// the object is removed, but only if this upload made it. A refusal goes back to the page as a code.
+// Order: the officer is checked first; the parser checks the file (the password goes to the parser only); a document
+// for the same file in the same case is looked up: if it already has rows the upload is refused as already uploaded,
+// and if it has none (an earlier save stopped before its rows) the rows are saved to it, so nothing is duplicated.
+// Otherwise the object is stored, the document row is saved as the officer, and its rows follow in one request.
+// If the document row cannot be saved, the object is removed, but only if this upload made it. A refusal goes back
+// to the page as a code. The page shows what is stored from the database, not from the address.
 import { createHash } from 'node:crypto';
 import { redirect } from 'next/navigation';
 import { APP_SETTINGS } from '../../../../lib/config/app-settings';
-import { createRest } from '../../../../lib/advocate-link/rest';
-import { parseStatement, docsvcOptionsFromEnv, type StatementKind } from '../../../../lib/docsvc/client';
+import { createRest, type Rest } from '../../../../lib/advocate-link/rest';
+import { parseStatement, docsvcOptionsFromEnv, type ParsedStatement, type StatementKind } from '../../../../lib/docsvc/client';
 import { base } from '../../../../lib/officer/paths';
 import { officerRest, OFFICER_ROLES } from '../../../../lib/officer/server';
 import { uploadFlag, type UploadCode } from '../../../../lib/officer/upload';
@@ -45,10 +48,10 @@ export async function uploadStatement(formData: FormData): Promise<void> {
 
   const result = await storeStatement(formData, caseId, staff.role);
   if (!result.ok) redirect(`${path}?upload=${result.code}`);
-  redirect(`${path}?upload=done&flag=${result.flag}&rows=${result.rows}&skipped=${result.skipped}`);
+  redirect(`${path}?upload=done`);
 }
 
-type Stored = { ok: true; flag: string; rows: number; skipped: number } | { ok: false; code: UploadCode };
+type Stored = { ok: true } | { ok: false; code: UploadCode };
 
 async function storeStatement(formData: FormData, caseId: string, role: string): Promise<Stored> {
   if (!UUID.test(caseId)) return { ok: false, code: 'bad_request' };
@@ -69,6 +72,25 @@ async function storeStatement(formData: FormData, caseId: string, role: string):
 
   const storage = storageOptions();
   if (!storage) return { ok: false, code: 'storage_failed' };
+  const service = createRest({ url: storage.url, serviceKey: storage.serviceKey });
+
+  // The same file again, in the same case: refused if it already has rows, completed if an earlier save stopped
+  // before its rows. Either way no second document row is made.
+  let rest: Rest;
+  try {
+    rest = await officerRest();
+    const same = await rest.select('documents', `select=id&case_id=eq.${caseId}&sha256=eq.${sha256}&order=created_at.asc&limit=1`);
+    const existingId = same[0]?.id;
+    if (typeof existingId === 'string' && UUID.test(existingId)) {
+      const rows = await rest.select('extracted_transactions', `select=id&document_id=eq.${existingId}&limit=1`);
+      if (rows.length > 0) return { ok: false, code: 'already_uploaded' };
+      return await saveRows(service, caseId, existingId, parsed.statement);
+    }
+  } catch {
+    return { ok: false, code: 'db_failed' };
+  }
+
+  // A new file: store the bytes as uploaded, then save the document row as the officer.
   const objectPath = statementPath(caseId, sha256);
   let created: boolean;
   try {
@@ -81,7 +103,6 @@ async function storeStatement(formData: FormData, caseId: string, role: string):
   // The officer may not set the id (the grant covers the other columns), so the database's id comes back.
   let documentId: string;
   try {
-    const rest = await officerRest();
     if (!rest.insertReturning) throw new RangeError('the database client cannot return the saved row');
     const saved = await rest.insertReturning('documents', {
       case_id: caseId,
@@ -90,6 +111,8 @@ async function storeStatement(formData: FormData, caseId: string, role: string):
       storage_path: `${STATEMENT_BUCKET}/${objectPath}`,
       sha256,
       readable: true,
+      // The parser's own check, set once here: nothing updates it afterwards.
+      statement_check: uploadFlag(parsed.statement),
     });
     if (typeof saved.id !== 'string' || !UUID.test(saved.id)) throw new RangeError('no document id');
     documentId = saved.id;
@@ -98,35 +121,33 @@ async function storeStatement(formData: FormData, caseId: string, role: string):
     return { ok: false, code: 'db_failed' };
   }
 
-  // The rows the parser read, saved in one request. Officers have no insert grant on this table, so the server
-  // writes it with the service key, after the officer check above. A failure here leaves the document with no
-  // rows: it shows as "not reviewed yet", and nothing counts.
-  if (parsed.statement.rows.length > 0) {
-    try {
-      const service = createRest({ url: storage.url, serviceKey: storage.serviceKey });
-      if (!service.insertMany) throw new RangeError('the database client cannot insert a batch');
-      await service.insertMany('extracted_transactions', parsed.statement.rows.map((row) => ({
-        case_id: caseId,
-        document_id: documentId,
-        row_no: row.row_no,
-        receipt_no: row.receipt_no,
-        occurred_on: row.occurred_on,
-        completed_at: row.completed_at,
-        details: row.details,
-        paid_in_cents: row.paid_in_cents,
-        withdrawn_cents: row.withdrawn_cents,
-        balance_cents: row.balance_cents,
-        counterparty: row.counterparty,
-      })));
-    } catch {
-      return { ok: false, code: 'db_failed' };
-    }
-  }
+  return saveRows(service, caseId, documentId, parsed.statement);
+}
 
-  return {
-    ok: true,
-    flag: uploadFlag(parsed.statement),
-    rows: parsed.statement.rows.length,
-    skipped: parsed.statement.skipped_rows.length,
-  };
+/**
+ * The rows the parser read, saved in one request. Officers have no insert grant on this table, so the server writes
+ * it with the service key, after the officer check. A failure leaves the document with no rows: it shows as not
+ * reviewed yet, and a second upload of the same file completes it instead of duplicating it.
+ */
+async function saveRows(service: Rest, caseId: string, documentId: string, statement: ParsedStatement): Promise<Stored> {
+  if (statement.rows.length === 0) return { ok: true };
+  try {
+    if (!service.insertMany) throw new RangeError('the database client cannot insert a batch');
+    await service.insertMany('extracted_transactions', statement.rows.map((row) => ({
+      case_id: caseId,
+      document_id: documentId,
+      row_no: row.row_no,
+      receipt_no: row.receipt_no,
+      occurred_on: row.occurred_on,
+      completed_at: row.completed_at,
+      details: row.details,
+      paid_in_cents: row.paid_in_cents,
+      withdrawn_cents: row.withdrawn_cents,
+      balance_cents: row.balance_cents,
+      counterparty: row.counterparty,
+    })));
+    return { ok: true };
+  } catch {
+    return { ok: false, code: 'db_failed' };
+  }
 }

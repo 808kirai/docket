@@ -377,5 +377,8 @@
   "officer.upload.error.file_too_large": "This file is too large to upload.",
   "officer.upload.error.no_file": "Choose a PDF file first.",
   "officer.upload.error.unavailable": "The statement reader is not available just now. Try again later.",
-  "officer.upload.error.generic": "The statement was not saved because of a fault on our side. Try again later."
+  "officer.upload.error.generic": "The statement was not saved because of a fault on our side. Try again later.",
+  "officer.upload.stored": "Statement on file: {rows} rows saved.",
+  "officer.upload.stored_no_rows": "Statement on file, but its rows are not saved. Upload the same file again to save them.",
+  "officer.upload.error.already_uploaded": "This statement is already on file for this case."
 }

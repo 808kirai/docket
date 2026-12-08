@@ -4,7 +4,7 @@ import type { MessageKey } from '../i18n';
 import type { DocsvcCode } from '../docsvc/client';
 import type { ParsedStatement } from '../docsvc/client';
 
-export type UploadCode = DocsvcCode | 'file_too_large' | 'storage_failed' | 'db_failed' | 'forbidden' | 'no_file' | 'bad_request';
+export type UploadCode = DocsvcCode | 'file_too_large' | 'storage_failed' | 'db_failed' | 'forbidden' | 'no_file' | 'bad_request' | 'already_uploaded';
 export type UploadFlag = 'ok' | 'inconsistent' | 'unchecked';
 
 const CODE_MESSAGE: Record<UploadCode, MessageKey> = {
@@ -24,6 +24,7 @@ const CODE_MESSAGE: Record<UploadCode, MessageKey> = {
   forbidden: 'officer.upload.error.generic',
   no_file: 'officer.upload.error.no_file',
   bad_request: 'officer.upload.error.generic',
+  already_uploaded: 'officer.upload.error.already_uploaded',
 };
 
 export const uploadErrorKey = (code: UploadCode): MessageKey => CODE_MESSAGE[code];
@@ -46,22 +47,12 @@ export function uploadFlag(statement: Pick<ParsedStatement, 'reconciled' | 'tota
   return 'ok';
 }
 
-/** What the page shows after an upload, read from its query string. */
-export type UploadStatus =
-  | { kind: 'done'; flag: UploadFlag; rows: number; skipped: number }
-  | { kind: 'error'; code: UploadCode };
-
-const FLAGS: readonly UploadFlag[] = ['ok', 'inconsistent', 'unchecked'];
-const COUNT = /^(0|[1-9][0-9]{0,6})$/;
-
-export function uploadStatusOf(query: { upload?: string; flag?: string; rows?: string; skipped?: string }): UploadStatus | null {
-  if (query.upload === 'done') {
-    const flag = FLAGS.find((f) => f === query.flag);
-    if (!flag || !COUNT.test(query.rows ?? '') || !COUNT.test(query.skipped ?? '')) return null;
-    return { kind: 'done', flag, rows: Number(query.rows), skipped: Number(query.skipped) };
-  }
-  const code = uploadCodeOf(query.upload);
-  return code ? { kind: 'error', code } : null;
+/**
+ * The refusal the page was sent back with, or null. The address never says that an upload succeeded: what is on
+ * file is read from the database (lib/officer/upload-state.ts), so a link cannot show a result that did not happen.
+ */
+export function uploadErrorOf(query: { upload?: string }): UploadCode | null {
+  return query.upload === 'done' ? null : uploadCodeOf(query.upload);
 }
 
 export const FLAG_KEY: Record<UploadFlag, MessageKey> = {

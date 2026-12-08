@@ -377,5 +377,8 @@
   "officer.upload.error.file_too_large": "Faili hili ni kubwa mno kupakiwa.",
   "officer.upload.error.no_file": "Chagua faili la PDF kwanza.",
   "officer.upload.error.unavailable": "Msomaji wa taarifa hapatikani sasa hivi. Jaribu tena baadaye.",
-  "officer.upload.error.generic": "Taarifa haikuhifadhiwa kwa sababu ya hitilafu upande wetu. Jaribu tena baadaye."
+  "officer.upload.error.generic": "Taarifa haikuhifadhiwa kwa sababu ya hitilafu upande wetu. Jaribu tena baadaye.",
+  "officer.upload.stored": "Taarifa imo kwenye faili: safu {rows} zimehifadhiwa.",
+  "officer.upload.stored_no_rows": "Taarifa imo kwenye faili, lakini safu zake hazijahifadhiwa. Pakia faili hilo hilo tena ili kuzihifadhi.",
+  "officer.upload.error.already_uploaded": "Taarifa hii tayari imo kwenye faili la kesi hii."
 }
