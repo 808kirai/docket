@@ -96,14 +96,16 @@ Target: about five minutes, spoken in English. Steps marked **Coming (#NN)** are
 - **Overdue counts:** the `dashboard_overdue` view exists on main (#90), but no page reads it yet. Do not show an overdue section on the page. If asked, say the view exists and is not shown yet.
 - **If it fails:** sign in as a role that may not open the dashboard, to show the refusal: "Only senior officers and the Commissioner can open this dashboard."
 
-### 10. Brian checks his case by USSD (0:25)
+### 10. Brian checks his case: the web tracker, then USSD (0:25)
 
-- **Persona:** Brian, on a phone.
-- **Click path:** the Africa's Talking simulator, dialling the sandbox code (`AT_USSD_CODE`). Choose "1. Check my case". Enter the file reference and PIN.
-- **Say:** "The same status shows on USSD and SMS. Brian does not need an account."
-- **Expect:** "Welcome to ACC / 1. Check my case", then "Case <reference>: <status>". The status is the one on the case page.
-- **Coming (#86):** the web tracker, which takes the same file reference and PIN. Do not show it until #86 merges.
-- **If it fails:** the simulator needs the sandbox set up. Show the recorded video, and say the channel is tested in code but not run against Africa's Talking here.
+- **Persona:** Brian, on a phone, with the file reference and PIN from the seed printout.
+- **Click path, web:** `/sw/track` (Kiswahili) or `/track` (English). Enter the file reference (`ACC/YYYY/NNNNNN`) and the six-digit tracking PIN, then select "Check".
+- **Click path, USSD:** the Africa's Talking simulator, dialling the sandbox code (`AT_USSD_CODE`). Choose "1. Check my case", then enter the file reference and PIN.
+- **Say:** "The same status shows on the web tracker, on USSD and on SMS. Brian does not need an account."
+- **Expect, web:** the page shows "Status" and "Next step", in the case's language, with the same status as the case page.
+- **Expect, USSD:** "Welcome to ACC / 1. Check my case", then "Case <reference>: <status>".
+- **Lockout: do not rehearse wrong PINs on Brian's case.** Five wrong tries lock that case for 15 minutes. A wrong PIN and a locked case both show the same refusal: "We could not find a case with those details, or too many attempts were made." USSD shows "Too many attempts. Please try again later." when locked. To rehearse a wrong PIN, use a different case reference, or wait 15 minutes.
+- **If it fails:** check the sandbox is set up for USSD, and the web tracker is on the same deployment. Show the recorded video, and say the USSD channel is tested in code but not yet run against Africa's Talking here.
 
 ### Close (0:10)
 
