@@ -18,4 +18,6 @@ export async function signIn(page: Page, email: string, password: string): Promi
   if (error) {
     throw new Error(`Staff sign-in was refused (code ${error}). Check the officer login in web/.env.local (see e2e/README.md).`);
   }
+  // The page the sign-in lands on may still be loading; a goto started now can be aborted by it (ERR_ABORTED).
+  await page.waitForLoadState("load");
 }
