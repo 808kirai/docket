@@ -45,13 +45,14 @@ Target: about five minutes, spoken in English. Steps marked **Coming (#NN)** are
 - **Expect:** the register status line, and the sentence "An officer confirms the result. Nothing changes until then." If the register finds no match, the page says so and does not say the person is not an advocate.
 - **If it fails:** read the sentence on the panel aloud and move on.
 
-### 4. Statements and the money trail (0:20)
+### 4. Statements: the upload, and the money trail (0:20)
 
 - **Persona:** Officer Achieng.
-- **Click path:** the statement upload and the review screen for Brian's case.
-- **Say:** "A statement is checked by its own balances. A row that does not add up is marked inconsistent. Each figure links back to its row."
-- **Expect:** **Coming (#85)** for the upload and **Coming (#88)** for the review and the money trail. Until they merge, say: "The statement screens are the next step. Brian's deposit is in the record already."
-- **If it fails:** this step is not yet on main. Do not try it live.
+- **Click path:** on Brian's case, the "Statement upload" section. Upload a synthetic statement PDF (from `eval/generators`).
+- **Say:** "The system reads the statement and checks its balances. If a balance does not agree, the statement is flagged as inconsistent, and the officer checks the rows the reader marked."
+- **Expect:** either "No break found in the balances." or "Flag: the balances are inconsistent somewhere in this statement...". Then "Statement on file: N rows saved."
+- **Coming (#88):** the review screen and the money trail. Until #88 merges, say: "Reviewing the rows and the money trail is the next step. Brian's deposit is in the record already." Do not show them.
+- **If it fails:** show the flag text from the rehearsal recording, and move on.
 
 ### 5. The advocate's reply link (0:20)
 
@@ -91,7 +92,8 @@ Target: about five minutes, spoken in English. Steps marked **Coming (#NN)** are
 - **Persona:** Senior Officer Kamau.
 - **Click path:** sign in at `/staff/sign-in`, then open `/staff/dashboard`. Select the CSV download.
 - **Say:** "The dashboard counts cases by status. The export is logged."
-- **Expect:** the title "Commission dashboard: cases by status", a table with a count for each status, and an open or closed column. The overdue counts are **Coming (#90)**. Do not show an overdue section until #90 merges.
+- **Expect:** the title "Commission dashboard: cases by status", a table with a count for each status, and an open or closed column.
+- **Overdue counts:** the `dashboard_overdue` view exists on main (#90), but no page reads it yet. Do not show an overdue section on the page. If asked, say the view exists and is not shown yet.
 - **If it fails:** sign in as a role that may not open the dashboard, to show the refusal: "Only senior officers and the Commissioner can open this dashboard."
 
 ### 10. Brian checks his case by USSD (0:25)
