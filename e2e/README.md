@@ -16,16 +16,34 @@ Run these from the repository root (`C:\dev\docket`) in Windows PowerShell. Each
 1. Install the test runner once. The setup step imports the web app's code (the advocate reply link), and that
    code needs the web app's packages, so install those too:
 
+   If Chrome is already installed on this machine, set `$env:E2E_CHROME_PATH` to its path first. The tests then use
+   it, and the Chromium download (about 150 MB) is skipped:
+
    ```
-   Set-Location web
-   npm ci
-   Set-Location ../e2e
-   npm ci
-   npx playwright install chromium
-   Set-Location ..
+   $env:E2E_CHROME_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
    ```
 
-   If Chromium cannot be downloaded, set `$env:E2E_CHROME_PATH` to the path of a local Chrome instead of running the install.
+   Then install the packages. `npm ci` can take a long time on a slow network; `--prefer-offline --no-audit --no-fund`
+   reuses what is already in the npm cache and skips the audit and funding steps:
+
+   ```
+   Set-Location web
+   npm ci --prefer-offline --no-audit --no-fund
+   Set-Location ../e2e
+   npm ci --prefer-offline --no-audit --no-fund
+   ```
+
+   Only if `E2E_CHROME_PATH` is not set, install Chromium for Playwright:
+
+   ```
+   npx playwright install chromium
+   ```
+
+   Then, in both cases, go back to the repository root:
+
+   ```
+   Set-Location ..
+   ```
 
 2. Seed the demo with the drafted order and the reply link's case. This wipes the hosted demo database and rebuilds it:
 
