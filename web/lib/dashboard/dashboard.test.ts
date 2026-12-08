@@ -68,7 +68,13 @@ describe('the counts', () => {
       select: async (table: string, query: string) => { seen.push(`${table}?${query}`); return [{ status: 'received', case_count: 2, is_open: true }]; },
     } as unknown as Rest;
     const rows = await loadBacklog(rest);
-    expect(seen[0]).toMatch(/^dashboard_backlog\?/);
+    expect(seen[0]).toBe('dashboard_backlog?select=status,case_count,is_open&order=status');
     expect(rows).toEqual([{ status: 'received', case_count: 2, is_open: true }]);
+  });
+
+  it('says senior officers and the Commissioner in the refused message, in both languages', async () => {
+    const { t } = await import('../i18n');
+    expect(t('en', 'dashboard.forbidden')).toMatch(/senior officers and the Commissioner/);
+    expect(t('sw', 'dashboard.forbidden')).toMatch(/maafisa wakuu/);
   });
 });

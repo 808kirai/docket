@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { DashboardPage } from "@/components/dashboard-page";
+
 import { loadBacklog } from "@/lib/dashboard/backlog";
 import { officerRest } from "@/lib/officer/server";
 import { requireStaff } from "@/lib/staff/require";
-import { Forbidden } from "@/components/officer-pages";
+import { DashboardForbidden, DashboardPage } from "@/components/dashboard-page";
 import { DASHBOARD_ROLES } from "../../../staff/dashboard/roles";
 import { t } from "@/lib/i18n";
 
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 export default async function DashboardSw() {
   const staff = await requireStaff("sw", "/sw/staff/dashboard", DASHBOARD_ROLES);
-  if (staff.status === "forbidden") return <Forbidden lang="sw" />;
+  if (staff.status === "forbidden") return <DashboardForbidden lang="sw" />;
   const rows = await loadBacklog(await officerRest());
   return <DashboardPage lang="sw" rows={rows} csvHref="/staff/dashboard/export.csv" />;
 }

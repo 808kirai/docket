@@ -36,3 +36,12 @@ export function DashboardPage({ lang, rows, csvHref }: { lang: Lang; rows: Backl
     </main>
   );
 }
+
+/** Shown to an officer who is signed in but may not see the dashboard. Not the officers' message. */
+export function DashboardForbidden({ lang }: { lang: Lang }) {
+  return (
+    <main lang={lang} className="mx-auto w-full max-w-3xl flex-1 px-6 pt-12 pb-24">
+      <p role="alert">{t(lang, "dashboard.forbidden")}</p>
+    </main>
+  );
+}
