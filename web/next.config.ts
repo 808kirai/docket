@@ -32,6 +32,9 @@ const nextConfig: NextConfig = {
     return [
       { source: "/respond/:token", headers: ANSWER_PAGE_HEADERS },
       { source: "/sw/respond/:token", headers: ANSWER_PAGE_HEADERS },
+      // The tracker takes a PIN: nothing cached, indexed or sent as a referrer.
+      { source: "/track", headers: ANSWER_PAGE_HEADERS },
+      { source: "/sw/track", headers: ANSWER_PAGE_HEADERS },
     ];
   },
 };

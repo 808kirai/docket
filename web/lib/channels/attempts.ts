@@ -4,6 +4,9 @@
 // DB-backed limit (a table or a counter row) is needed before more than one instance runs.
 import { createHash } from 'node:crypto';
 
+/** Above this many keys, a new failure first sweeps out the keys whose tries are all past the window. */
+export const MAX_TRACKED_KEYS = 10_000;
+
 export function attemptKey(kind: 'ref' | 'phone', value: string): string {
   return `${kind}:${createHash('sha256').update(value, 'utf8').digest('hex')}`;
 }
@@ -24,7 +27,22 @@ export class AttemptLimiter {
 
   recordFailure(keys: string[]): void {
     const at = this.now();
+    // A public page takes any reference, so keys would pile up without limit. Past the cap, drop every key whose
+    // newest try is outside the window: those keys are no longer locked, so nothing a caller can see changes.
+    if (this.failures.size > MAX_TRACKED_KEYS) this.sweep(at);
     for (const key of keys) this.failures.set(key, [...this.recent(key), at]);
+  }
+
+  /** How many keys are held in memory. For tests and for watching memory. */
+  get trackedKeys(): number {
+    return this.failures.size;
+  }
+
+  private sweep(at: number): void {
+    const cutoff = at - this.windowMs;
+    for (const [key, list] of this.failures) {
+      if (!list.some((t) => t > cutoff)) this.failures.delete(key);
+    }
   }
 
   /** Gives back the most recent try for each key (a check that succeeded). */
