@@ -49,7 +49,7 @@ export interface EvalScore {
 }
 
 /** The predicted route: a rule's route, or the model's suggested route. Both-options predicts "no route". */
-function predicted(result: MandateResult): Route | null | 'none' {
+export function predicted(result: MandateResult): Route | null | 'none' {
   if (result.status === 'rule' || result.status === 'suggested') return result.route;
   if (result.status === 'both_options') return null;
   return 'none';
