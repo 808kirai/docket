@@ -13,10 +13,13 @@ The rest is read from that file, and nothing is printed. The logins default to t
 
 Run these from the repository root (`C:\dev\docket`) in Windows PowerShell. Each line is one command.
 
-1. Install the test runner once:
+1. Install the test runner once. The setup step imports the web app's code (the advocate reply link), and that
+   code needs the web app's packages, so install those too:
 
    ```
-   Set-Location e2e
+   Set-Location web
+   npm ci
+   Set-Location ../e2e
    npm ci
    npx playwright install chromium
    Set-Location ..
