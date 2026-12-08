@@ -13,7 +13,9 @@ export default defineConfig({
   testDir: "./specs",
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
+  // One retry on every run, not only in CI: the hosted database and its auth service can fail once and pass on
+  // the next try. The report marks a test that passed on retry as flaky, so a blip is still visible.
+  retries: 1,
   reporter: [["list"], ["html", { open: "never", outputFolder: "playwright-report" }]],
   use: {
     baseURL,
