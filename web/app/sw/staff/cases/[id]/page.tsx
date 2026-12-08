@@ -12,6 +12,9 @@ import { requireStaff } from "@/lib/staff/require";
 import { notFound } from "next/navigation";
 import { decideApproval, decideDraft, decideIssue, decideReview, decideRoute } from "@/app/staff/cases/[id]/actions";
 import { t } from "@/lib/i18n";
+import { isDemoMode } from "@/lib/timers/demo-clock";
+import { clockStatusOf } from "@/lib/officer/clock";
+import { skipClock } from "@/app/staff/clock-actions";
 
 // Reads the staff session at request time: a blocking route, never prerendered.
 export const instant = false;
@@ -21,7 +24,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function CaseRoute({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; error?: string; draft?: string; issued?: string; vq?: string; vadm?: string; verified?: string }> }) {
+export default async function CaseRoute({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; error?: string; clock?: string; draft?: string; issued?: string; vq?: string; vadm?: string; verified?: string }> }) {
   const { id } = await params;
   const query = await searchParams;
   const staff = await requireStaff("sw", `/sw/staff/cases/${id}`, OFFICER_ROLES);
@@ -42,5 +45,6 @@ export default async function CaseRoute({ params, searchParams }: { params: Prom
     view = null;
   }
   if (!view) notFound();
-  return <CasePage lang="sw" view={view} done={query.done === "1"} error={query.error === "verify" ? null : query.error ?? null} routeAction={decideRoute} reviewAction={decideReview} approveAction={decideApproval} draftAction={decideDraft} issueAction={decideIssue} drafted={query.draft === "1"} capped={query.draft === "capped"} issued={query.issued === "1"} evidence={<>{evidence ? <EvidencePanel lang="sw" view={evidence} /> : null}{verification ? <VerificationPanel lang="sw" path={`/sw/staff/cases/${id}`} target={verification} lookup={lookup} query={query.vq ? { name: query.vq, admissionNo: query.vadm ?? "" } : null} action={decideVerification} verified={query.verified === "1"} error={query.error === "verify"} /> : null}</>} />;
+  const clock = { show: isDemoMode(), back: `/sw/staff/cases/${id}`, status: clockStatusOf(query.clock), action: skipClock };
+  return <CasePage lang="sw" view={view} done={query.done === "1"} error={query.error ?? null} routeAction={decideRoute} reviewAction={decideReview} approveAction={decideApproval} draftAction={decideDraft} issueAction={decideIssue} drafted={query.draft === "1"} capped={query.draft === "capped"} issued={query.issued === "1"} evidence={evidence ? <EvidencePanel lang="sw" view={evidence} /> : null} clock={clock} />;
 }
