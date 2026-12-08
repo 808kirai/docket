@@ -5,8 +5,10 @@ import { en } from "../support/strings";
 
 test("an advocate opens the notice link and sees the payments to answer", async ({ page }) => {
   const respondPath = requireFixture("respondPath", "DASHBOARD_DATA=1 make seed");
-  await page.goto(respondPath);
-  await expect(page.getByRole("heading", { name: en("respond.title") })).toBeVisible();
+  // The dev server compiles a page on its first request, which can take longer than the 'load' event allows on a slow
+  // machine (the page itself rendered in the hosted run). So wait for the document, then for the heading, with room.
+  await page.goto(respondPath, { waitUntil: "domcontentloaded", timeout: 90_000 });
+  await expect(page.getByRole("heading", { name: en("respond.title") })).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole("button", { name: en("respond.submit") })).toBeVisible();
 });
 
