@@ -42,12 +42,14 @@ export interface CaseView {
   deadlines: { kind: string; startsOn: string | null; servedAt: string | null; dueAt: string; status: string }[];
   drafts: { id: string; kind: string; status: string; version: number; approvedBy1: string | null; approvedBy2: string | null; amountCents: number | null; body: string }[];
   audit: { created_at: string; action: string; entity: string; actor_db_role: string | null; case_id: string | null }[];
+  /** Who the complaint is against and the screening flags stored with it (0016). A suggestion only. */
+  screening?: { respondentType: string; flags: string[] };
 }
 
 /** One case for the case view. Only the columns the officer's screens use. */
 export async function loadCase(rest: Rest, caseId: string): Promise<CaseView | null> {
   const id = uuid(caseId);
-  const [caseRow] = await rest.select('cases', `select=id,file_ref,status,civil_suit_filed&id=eq.${id}&limit=1`);
+  const [caseRow] = await rest.select('cases', `select=id,file_ref,status,civil_suit_filed,respondent_type,screening_flags&id=eq.${id}&limit=1`);
   if (!caseRow) return null;
   const suggestions = await rest.select('ai_suggestions', `select=id,kind,output_json,created_at&case_id=eq.${id}&order=created_at.desc`);
   const deadlines = await rest.select('deadlines', `select=kind,starts_on,served_at,due_at,status&case_id=eq.${id}&order=due_at.asc`);
@@ -75,6 +77,10 @@ export async function loadCase(rest: Rest, caseId: string): Promise<CaseView | n
       body: String(d.body ?? ''),
     })),
     audit: audit as CaseView['audit'],
+    // Only a case with a known type (an older case may have none) gets a screening; no type is never shown as "null".
+    screening: typeof caseRow.respondent_type === 'string'
+      ? { respondentType: caseRow.respondent_type, flags: Array.isArray(caseRow.screening_flags) ? caseRow.screening_flags.map(String) : [] }
+      : undefined,
   };
 }
 

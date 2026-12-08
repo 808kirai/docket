@@ -8,6 +8,7 @@ import { dbState } from '../lib/reset';
 import { PEOPLE } from '../seed/data';
 import { assertDemoDate, DEFAULT_DEMO_DATE } from '../seed/demo-date';
 import { rebuildDemo } from '../seed/rebuild';
+import { ensureBucket } from '../../web/lib/storage/statements';
 
 await runScript(async () => {
   loadEnv();
@@ -26,6 +27,8 @@ await runScript(async () => {
     }
     const people = Object.values(PEOPLE);
     await ensureLogins(people, env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, env.DEMO_USER_PASSWORD);
+    // The private statements bucket, so the demo does not depend on the first upload (idempotent).
+    await ensureBucket({ url: env.NEXT_PUBLIC_SUPABASE_URL, serviceKey: env.SUPABASE_SERVICE_ROLE_KEY });
     const { brian, dashboardCases } = await inTransaction(db, () => rebuildDemo(db, demoDate, { dashboard: process.env.DASHBOARD_DATA === '1' }));
 
     console.log(`Demo database rebuilt for ${demoDate}.`);
