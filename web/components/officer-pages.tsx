@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { t, type Lang, type MessageKey } from "@/lib/i18n";
 import type { QueueRow } from "@/lib/officer/queue";
@@ -8,9 +9,13 @@ import { servedAfterDays, DISPUTED_ROUTING_OPTIONS } from "@/lib/officer/nudges"
 import { ROUTES } from "@/lib/rules/constants";
 import type { RespondentType } from "@/lib/rules/types";
 import { screeningView } from "@/lib/screening/view";
+import { DRAFT_KINDS, ORDER_KINDS, type DraftKind } from "@/lib/drafts/templates";
 import { base } from "@/lib/officer/paths";
 import { formatNairobiDate, formatNairobiDateTime } from "@/lib/format/nairobi";
+import { formatKes } from "@/lib/drafts/money";
 import { auditEntityKey, deadlineKindKey, deadlineStatusKey, draftStatusKey, routeKey, statusKey } from "@/lib/officer/labels";
+import { ClockControl } from "@/components/clock-control";
+import type { ClockStatus } from "@/lib/officer/clock";
 
 const k = (lang: Lang, key: string, vars?: Record<string, string>) => {
   let text = t(lang, key as MessageKey);
@@ -18,7 +23,15 @@ const k = (lang: Lang, key: string, vars?: Record<string, string>) => {
   return text;
 };
 
-export function QueuePage({ lang, rows }: { lang: Lang; rows: QueueRow[] }) {
+/** The demo clock control's inputs on an officer page. Absent on a page that does not show it. */
+export type ClockSlot = {
+  show: boolean;
+  back: string;
+  status: ClockStatus | null;
+  action: (formData: FormData) => Promise<void>;
+};
+
+export function QueuePage({ lang, rows, clock }: { lang: Lang; rows: QueueRow[]; clock?: ClockSlot }) {
   return (
     <main lang={lang} className="mx-auto w-full max-w-3xl flex-1 px-6 pt-12 pb-24">
       <h1 className="text-3xl leading-[1.12] font-light tracking-[-0.02em]">{k(lang, "officer.queue.title")}</h1>
@@ -37,14 +50,21 @@ export function QueuePage({ lang, rows }: { lang: Lang; rows: QueueRow[] }) {
           ))}
         </ul>
       )}
+      {clock ? <ClockControl lang={lang} back={clock.back} show={clock.show} status={clock.status} action={clock.action} /> : null}
     </main>
   );
 }
 
 type Action = (formData: FormData) => Promise<void>;
 
-export function CasePage({ lang, view, done, error, routeAction, reviewAction, approveAction }: {
+export function CasePage({ lang, view, done, error, routeAction, reviewAction, approveAction, draftAction, issueAction, drafted, issued, capped, evidence, clock }: {
   lang: Lang; view: CaseView; done: boolean; error: string | null; routeAction: Action; reviewAction: Action; approveAction: Action;
+  draftAction: Action; issueAction: Action; drafted: boolean; issued: boolean;
+  /** A compensation draft was reduced by the cap (R05): the officer is told, with the R17 note. */
+  capped: boolean;
+  /** Panels from their own components (evidence, verification), placed between the drafts and the audit. */
+  evidence?: ReactNode;
+  clock?: ClockSlot;
 }) {
   const lines = auditLines(view.audit);
   const disputed = view.suggestions.some((s) => JSON.stringify(s.output).includes("R20_FORGERY_OR_FRAUD"));
@@ -54,8 +74,9 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
     <main lang={lang} className="mx-auto w-full max-w-3xl flex-1 space-y-12 px-6 pt-12 pb-24">
       <h1 className="text-3xl leading-[1.12] font-light tracking-[-0.02em]">{k(lang, "officer.case.title", { ref: view.reference })}</h1>
       <p>{k(lang, "officer.case.status")}: {k(lang, statusKey(view.status))}</p>
-      {done ? <p role="status">{k(lang, "officer.case.recorded")}</p> : null}
-      {error ? <p role="alert">{k(lang, error === "approval" ? "officer.error.approval_not_recorded" : "officer.error.not_recorded")}</p> : null}
+      {done || drafted || issued ? <p role="status">{k(lang, drafted ? "officer.draft.created" : issued ? "officer.draft.issued" : "officer.case.recorded")}</p> : null}
+      {capped ? <p role="status">{k(lang, "officer.draft.capped")}</p> : null}
+      {error ? <p role="alert">{k(lang, error === "approval" ? "officer.error.approval_not_recorded" : error === "amount" ? "officer.error.amount" : "officer.error.not_recorded")}</p> : null}
 
       <section>
         <h2 className="text-xl font-light">{k(lang, "officer.case.suggestions")}</h2>
@@ -112,6 +133,22 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
       </section>
 
       <section>
+        <h2 className="text-xl font-light">{k(lang, "officer.draft.title")}</h2>
+        <form action={draftAction} className="mt-4 space-y-2">
+          <input type="hidden" name="lang" value={lang} />
+          <input type="hidden" name="caseId" value={view.id} />
+          <select name="kind" className="border p-2" aria-label={k(lang, "officer.draft.kind")}>
+            {DRAFT_KINDS.map((kind) => <option key={kind} value={kind}>{k(lang, `officer.draft.kind.${kind}`)}</option>)}
+          </select>
+          <input name="amountKes" inputMode="numeric" placeholder={k(lang, "officer.draft.amount")} className="block w-full border p-2" />
+          <textarea name="lossCovers" aria-label={k(lang, "officer.draft.loss")} placeholder={k(lang, "officer.draft.loss")} className="block w-full border p-2" rows={2} />
+          <label className="block text-sm"><input type="checkbox" name="matter" /> {k(lang, "officer.draft.matter")}</label>
+          <label className="block text-sm"><input type="checkbox" name="civilSuit" /> {k(lang, "officer.draft.civil_suit")}</label>
+          <Button type="submit">{k(lang, "officer.draft.create")}</Button>
+        </form>
+      </section>
+
+      <section>
         <h2 className="text-xl font-light">{k(lang, "officer.case.deadlines")}</h2>
         <ul className="mt-4 space-y-1 text-sm">
           {view.deadlines.map((d, i) => {
@@ -130,9 +167,20 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
         <h2 className="text-xl font-light">{k(lang, "officer.case.drafts")}</h2>
         <ul className="mt-4 space-y-3 text-sm">
           {view.drafts.map((d) => (
-            <li key={d.id} className="flex items-center justify-between gap-4">
-              <span>{k(lang, `officer.draft.kind.${d.kind}`)} v{d.version} · {k(lang, draftStatusKey(d.status))}{d.approvedBy1 ? " · 1" : ""}{d.approvedBy2 ? " · 2" : ""}</span>
-              {d.status === "draft" ? (
+            <li key={d.id} className="flex items-start justify-between gap-4">
+              <div className="min-w-0 space-y-2">
+                <p>{k(lang, `officer.draft.kind.${d.kind}`)} v{d.version} · {k(lang, draftStatusKey(d.status))}{d.approvedBy1 ? " · 1" : ""}{d.approvedBy2 ? " · 2" : ""}</p>
+                {d.amountCents !== null ? <p>{k(lang, "officer.draft.amount_shown")}: {formatKes(d.amountCents)}</p> : null}
+                {/* The text the approvers read. Shown in full, before any approval. */}
+                <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed">{d.body}</pre>
+              </div>
+              {d.status === "approved" && ORDER_KINDS.includes(d.kind as DraftKind) && view.status === "order_drafted" ? (
+                <form action={issueAction}>
+                  <input type="hidden" name="lang" value={lang} />
+                  <input type="hidden" name="caseId" value={view.id} />
+                  <Button type="submit">{k(lang, "officer.draft.issue")}</Button>
+                </form>
+              ) : d.status === "draft" ? (
                 <form action={approveAction}>
                   <input type="hidden" name="lang" value={lang} />
                   <input type="hidden" name="caseId" value={view.id} />
@@ -147,6 +195,8 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
 
       {disputed ? <p className="text-sm">{k(lang, "officer.case.dispute_options")} {DISPUTED_ROUTING_OPTIONS.join(" / ")}</p> : null}
 
+      {evidence}
+
       <section>
         <h2 className="text-xl font-light">{k(lang, "officer.case.audit")}</h2>
         <ol className="mt-4 space-y-1 text-sm">
@@ -155,6 +205,8 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
           ))}
         </ol>
       </section>
+
+      {clock ? <ClockControl lang={lang} back={clock.back} show={clock.show} status={clock.status} action={clock.action} /> : null}
     </main>
   );
 }
