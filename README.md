@@ -10,13 +10,13 @@ A prototype case management system for Kenya's Advocates Complaints Commission (
 
 ## What the system does
 
-A complainant describes what happened, in English or Kiswahili, and the system helps them list the facts and the documents. When they save, they get a file reference and a tracking PIN. They can check their case on the web, by USSD or by SMS.
+A complainant describes what happened, in English or Kiswahili, and the system helps them list the facts and the documents. When they save, they get a file reference and a tracking PIN. They can check their case by USSD or by SMS.
 
 The Commission then works the complaint:
 
 1. **Intake.** The complaint is received and given a file reference (see R01 in [docs/legal-rules.md](docs/legal-rules.md)). The system refuses nothing itself.
-2. **Evidence.** Statements (M-Pesa or bank PDFs, with a password if they have one) are checked and stored. The rows are listed for an officer to review.
-3. **The money trail.** An officer ticks the rows that belong to the case and picks the direction of each payment. Claimed amounts and money that moved are shown side by side, and every figure links back to the statement row it came from.
+2. **Evidence.** *Coming (open pull request #85).* Statements (M-Pesa or bank PDFs, with a password if they have one) are checked and stored. The rows are listed for an officer to review.
+3. **The money trail.** *Coming (open pull requests #85 and #88).* An officer ticks the rows that belong to the case and picks the direction of each payment. Claimed amounts and money that moved are shown side by side, and every figure links back to the statement row it came from.
 4. **The advocate answers.** The advocate gets a private link to the notice and answers each payment line: admit it, admit part of it, or dispute it, with a reason.
 5. **The officer decides.** An officer sets the route for the complaint. The system only suggests; the officer decides. Drafts of orders need two officers to approve them, in turn.
 6. **Afterwards.** Deadlines are tracked and reminders go out. Where the Commission agrees a settlement, instalments are tracked, and a missed instalment reopens the case for an officer.
@@ -72,7 +72,7 @@ make dev-docsvc    # http://localhost:8000/health
 | `make timers` | Runs the deadline job once against the hosted project, as the hourly scheduler would. |
 | `make e2e` | Runs the browser tests. See [e2e/README.md](e2e/README.md) before you run them. |
 | `make dev-web` / `make dev-docsvc` | Start the web app and the document service. |
-| `make eval` | Not built yet. It will run the evaluation suites in `eval/`. |
+| `make eval SUITE=redaction SPLIT=dev` | Runs an evaluation suite in `eval/`. The suites are `redaction`, `mandate-dev` and `checklist-dev`. The `holdout` and `test` splits are refused by `make eval`; they run only by calling `python eval/run.py` directly with `--allow-restricted`, on the user's request. CI never allows them. |
 
 `make seed` wipes the project's tables. It is for the demo project only, never for a real one. See [db/README.md](db/README.md).
 
@@ -81,14 +81,14 @@ make dev-docsvc    # http://localhost:8000/health
 Run `make seed` first, then `DASHBOARD_DATA=1 make seed` if you want the made-up dashboard cases as well. The demo uses the seeded data:
 
 1. **Brian's case, `ACC/2026/000001`.** Its notice is seeded. Sign in as a staff member (the seeded logins use `DEMO_USER_PASSWORD`) and open the case to see its deadline and its reminders.
-2. **Mr Odhiambo's complaint against a magistrate.** It is flagged out of scope under R14 in [docs/legal-rules.md](docs/legal-rules.md), and it still gets a file reference. The officer confirms the redirect.
+2. **Mr Odhiambo's complaint against a magistrate.** *Coming (open pull request #82).* It is flagged out of scope under R14 in [docs/legal-rules.md](docs/legal-rules.md), and it still gets a file reference. The officer confirms the redirect.
 3. **The demo clock.** On the officer's queue and case pages, with `DEMO_MODE=true`, "Demo clock" moves the clock forward by 1, 3, 15 or 30 days. Every move is written to the audit log. Use it to show deadlines passing and reminders going out.
-4. **Upload.** On a case, upload a synthetic M-Pesa or bank statement, with its password if it has one. The page shows the rows and a flag. The flag is `ok`, `inconsistent` or `unchecked`, and it comes from the parser's own balance checks.
-5. **Review and the money screen.** Tick the rows that belong to the case and pick a direction for each. Then open the money trail: the claim lines, the money that moved, and the source of each figure.
+4. **Upload.** *Coming (open pull request #85).* On a case, upload a synthetic M-Pesa or bank statement, with its password if it has one. The page shows the rows and a flag. The flag is `ok`, `inconsistent` or `unchecked`, and it comes from the parser's own balance checks.
+5. **Review and the money screen.** *Coming (review: open pull request #88; the money screen is not yet a pull request).* Tick the rows that belong to the case and pick a direction for each. Then open the money trail: the claim lines, the money that moved, and the source of each figure.
 6. **Drafts and four-eyes.** An officer drafts an order. A second officer approves it, and it cannot be approved twice by the same person.
 7. **Status by USSD or SMS.** The complainant checks their case with their file reference and PIN.
 
-The full demo script, with the dates for the demo clock, is in [docs/plan.md](docs/plan.md). The steps above are what is built so far; the open pull requests say what is not.
+The full demo script, with the dates for the demo clock, is in [docs/plan.md](docs/plan.md). Steps marked *Coming* are in open pull requests and are not on the main branch yet; the other steps are on main.
 
 ## Architecture
 
@@ -96,7 +96,7 @@ The web app (`web/`) is Next.js with TypeScript. It holds the screens and the le
 
 ## Known gaps
 
-Each open pull request has a description of what it adds, how to test it by hand, and what it does not yet do. Start there. In short: the browser tests (`make e2e`) have not been run against the hosted demo project, the upload and review steps have been tested only against fake storage, parser and database responses, and the USSD and SMS channels are not run against Africa's Talking here.
+Each open pull request has a description of what it adds, how to test it by hand, and what it does not yet do. Start there. In short: the browser tests (`make e2e`) have not been run against the hosted demo project; the upload, review and money trail (open pull requests #85 and #88) have been tested only against fake storage, parser and database responses; and the USSD and SMS channels are not run against Africa's Talking here.
 
 ## Licence
 
