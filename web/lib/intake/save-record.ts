@@ -11,7 +11,7 @@ import type { HelpForm } from "./schema";
 import { screenRespondent } from "../rules";
 import type { RespondentType } from "../rules/types";
 
-export type SaveBlockReason = SaveBlock | "no_declaration" | "no_respondent";
+export type SaveBlockReason = SaveBlock | "no_declaration";
 
 export interface SavedRow {
   name: string;
@@ -63,11 +63,11 @@ export function prepareRecord(
   const blocks: SaveBlockReason[] = [...saveBlocks(form, confirmedKey)];
   const declared = form.decl_signed === true && typeof form.decl_date === "string" && parseIsoDate(form.decl_date) !== null;
   if (!declared) blocks.push("no_declaration");
+  // "I do not know" does not block the save (every submission creates a case, R01): the default is used and an officer checks it.
   const answer = form.app_respondent_type;
-  if (answer === UNKNOWN) blocks.push("no_respondent");
   if (blocks.length > 0) return { ok: false, blocks };
-  // No answer recorded (an older record): the case is an advocate complaint, as before.
-  const respondentType: RespondentType = typeof answer === "string" ? (answer as RespondentType) : "advocate";
+  // No answer, or "I do not know": the case is an advocate complaint, as before. An officer checks it.
+  const respondentType: RespondentType = typeof answer === "string" && answer !== UNKNOWN ? (answer as RespondentType) : "advocate";
   const screening = screenRespondent({ type: respondentType, onRoll: null, linkedToFirm: false, practisingCertificateCurrent: null });
 
   const idNumber = usable(form.s1_1c_id_number);

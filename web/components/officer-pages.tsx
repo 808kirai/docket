@@ -5,7 +5,9 @@ import type { QueueRow } from "@/lib/officer/queue";
 import type { CaseView } from "@/lib/officer/data";
 import { auditLines } from "@/lib/officer/audit";
 import { servedAfterDays, DISPUTED_ROUTING_OPTIONS } from "@/lib/officer/nudges";
-import { JUDICIARY_REDIRECTS, PROSECUTOR_REDIRECTS, ROUTES, STATE_COUNSEL_REDIRECTS } from "@/lib/rules/constants";
+import { ROUTES } from "@/lib/rules/constants";
+import type { RespondentType } from "@/lib/rules/types";
+import { screeningView } from "@/lib/screening/view";
 import { base } from "@/lib/officer/paths";
 import { formatNairobiDate, formatNairobiDateTime } from "@/lib/format/nairobi";
 import { auditEntityKey, deadlineKindKey, deadlineStatusKey, draftStatusKey, routeKey, statusKey } from "@/lib/officer/labels";
@@ -46,6 +48,8 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
 }) {
   const lines = auditLines(view.audit);
   const disputed = view.suggestions.some((s) => JSON.stringify(s.output).includes("R20_FORGERY_OR_FRAUD"));
+  // Who the complaint is against: the stored flags, or the same screening worked out again from the type (lib/screening).
+  const screening = view.screening ? screeningView(view.screening.respondentType as RespondentType, view.screening.flags) : null;
   return (
     <main lang={lang} className="mx-auto w-full max-w-3xl flex-1 space-y-12 px-6 pt-12 pb-24">
       <h1 className="text-3xl leading-[1.12] font-light tracking-[-0.02em]">{k(lang, "officer.case.title", { ref: view.reference })}</h1>
@@ -71,24 +75,21 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
         ))}
       </section>
 
-      {view.screening && view.screening.flags.length > 0 ? (
+      {screening ? (
         <section aria-labelledby="screening-title" className="space-y-2">
           <h2 id="screening-title" className="text-xl font-light">{k(lang, "officer.screening.title")}</h2>
-          {view.screening.flags.includes("R14_OUT_OF_SCOPE_RESPONDENT") ? (
+          {screening.flags.includes("R14_OUT_OF_SCOPE_RESPONDENT") ? (
             <div className="space-y-1">
               <p className="text-sm">{k(lang, "officer.screening.r14_lead")}</p>
               <ul className="list-disc pl-5 text-sm">
-                {(view.screening.respondentType === "state_counsel"
-                  ? [...STATE_COUNSEL_REDIRECTS, ...PROSECUTOR_REDIRECTS]
-                  : [...JUDICIARY_REDIRECTS]
-                ).map((name) => <li key={name}>{name}</li>)}
+                {screening.redirectTo.map((name) => <li key={name}>{name}</li>)}
               </ul>
-              {view.screening.respondentType === "state_counsel" ? (
+              {view.screening?.respondentType === "state_counsel" ? (
                 <p className="text-sm">{k(lang, "officer.screening.prosecutor")}</p>
               ) : null}
             </div>
           ) : null}
-          {view.screening.flags.includes("R15_VERIFICATION_PENDING") ? (
+          {screening.flags.includes("R15_VERIFICATION_PENDING") ? (
             <p className="text-sm">{k(lang, "officer.screening.r15_pending")}</p>
           ) : null}
           <p className="text-sm text-muted-foreground">{k(lang, "officer.screening.pointer")}</p>

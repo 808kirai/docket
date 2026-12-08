@@ -366,7 +366,7 @@
   "intake.option.judge": "A judge",
   "intake.option.magistrate": "A magistrate",
   "intake.option.court_staff": "Court staff",
-  "intake.option.state_counsel": "State Counsel (a prosecutor)",
+  "intake.option.state_counsel": "State Counsel (a government lawyer)",
   "officer.screening.title": "Respondent screening (a suggestion)",
   "officer.screening.r14_lead": "The complaint is against someone outside the Commission's remit. Options to confirm:",
   "officer.screening.prosecutor": "If this is a prosecutor, the Director of Public Prosecutions is the other option.",

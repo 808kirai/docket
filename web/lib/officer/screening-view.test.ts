@@ -32,3 +32,11 @@ describe('the screening flags on the case view', () => {
     expect(view?.screening).toBeUndefined();
   });
 });
+
+describe('a case with no respondent type', () => {
+  it('shows no screening, rather than the text "null" as a type', async () => {
+    const { rest } = fakeRest({ cases: [{ id: CASE_ID, file_ref: 'ACC/2026/000004', status: 'received', respondent_type: null, screening_flags: [] }] });
+    const view = await loadCase(rest, CASE_ID);
+    expect(view?.screening).toBeUndefined();
+  });
+});

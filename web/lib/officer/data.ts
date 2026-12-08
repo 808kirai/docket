@@ -71,8 +71,9 @@ export async function loadCase(rest: Rest, caseId: string): Promise<CaseView | n
       approvedBy2: d.approved_by_2 === null ? null : String(d.approved_by_2),
     })),
     audit: audit as CaseView['audit'],
-    screening: Array.isArray(caseRow.screening_flags) && caseRow.respondent_type !== undefined
-      ? { respondentType: String(caseRow.respondent_type), flags: caseRow.screening_flags.map(String) }
+    // Only a case with a known type (an older case may have none) gets a screening; no type is never shown as "null".
+    screening: typeof caseRow.respondent_type === 'string'
+      ? { respondentType: caseRow.respondent_type, flags: Array.isArray(caseRow.screening_flags) ? caseRow.screening_flags.map(String) : [] }
       : undefined,
   };
 }

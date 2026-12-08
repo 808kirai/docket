@@ -65,8 +65,10 @@ describe("the person's answer sets who the screening runs on", () => {
     expect(result.row.respondentType).toBe("advocate");
   });
 
-  it("an unknown answer blocks the save: the person must say who it is against", () => {
-    expect(prepared(complete("unknown"))).toEqual({ ok: false, blocks: ["no_respondent"] });
+  it("an unknown answer does not block the save: it is saved as an advocate complaint for an officer to check (R01)", () => {
+    const result = prepared(complete("unknown"));
+    if (!result.ok) throw new Error("expected a row");
+    expect(result.row.respondentType).toBe("advocate");
   });
 });
 
