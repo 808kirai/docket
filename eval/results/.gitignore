@@ -1,0 +1,2 @@
+# Per-item outputs hold texts (synthetic, but large). Only the summaries are committed.
+*.items.json
