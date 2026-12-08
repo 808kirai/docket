@@ -61,6 +61,8 @@ export async function suggestForCase(input: CaseSuggestInput): Promise<MandateRe
       complaint,
       corpus: input.corpus,
       respondent,
+      // Nothing in the record says whether forgery or fraud is alleged, so R20 is not raised from this path;
+      // the officer sees R20 only when the rules output carries it.
       allegesForgeryOrFraud: false,
       parties: partiesOf(form),
     },
