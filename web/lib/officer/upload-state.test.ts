@@ -54,6 +54,8 @@ describe('what is on file for a case, from the database', () => {
     expect(await storedStatement(rest, CASE)).toEqual({ documentId: DOC, check: 'ok', rows: 1003 });
     const rowQueries = select.mock.calls.filter((call) => call[0] === 'extracted_transactions').map((call) => call[1]);
     expect(rowQueries.every((query) => query.includes('limit=1000'))).toBe(true);
+    // Paging needs a stable order, or pages can skip or repeat rows.
+    expect(rowQueries.every((query) => query.includes('order=row_no.asc'))).toBe(true);
   });
 
   it('a case id that is not a uuid is not read at all', async () => {
