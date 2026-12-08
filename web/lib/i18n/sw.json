@@ -183,6 +183,7 @@
   "staff.error.not_staff": "Akaunti hii si ya mfanyakazi wa Tume.",
   "staff.error.session_ended": "Kipindi chako kimeisha. Ingia tena.",
   "staff.error.auth_failed": "Hatukuweza kuthibitisha kuingia kwako sasa hivi. Jaribu tena baada ya dakika chache.",
+  "staff.error.rate_limited": "Majaribio mengi ya kuingia. Subiri dakika chache, kisha ujaribu tena.",
   "staff.error.secret_missing": "Hatukuweza kuthibitisha kuingia kwako sasa hivi. Jaribu tena baada ya dakika chache.",
   "officer.queue.title": "Foleni",
   "officer.queue.empty": "Hakuna kesi wazi.",

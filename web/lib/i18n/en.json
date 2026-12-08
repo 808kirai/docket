@@ -183,6 +183,7 @@
   "staff.error.not_staff": "This account is not a Commission staff account.",
   "staff.error.session_ended": "Your session has ended. Sign in again.",
   "staff.error.auth_failed": "We could not check your sign-in just now. Try again in a few minutes.",
+  "staff.error.rate_limited": "Too many sign-in tries. Wait a few minutes, then try again.",
   "staff.error.secret_missing": "We could not check your sign-in just now. Try again in a few minutes.",
   "officer.queue.title": "Queue",
   "officer.queue.empty": "No open cases.",

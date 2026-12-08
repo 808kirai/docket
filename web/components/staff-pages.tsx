@@ -9,6 +9,7 @@ const SIGN_IN_ERRORS: Record<string, MessageKey> = {
   not_staff: "staff.error.not_staff",
   session_ended: "staff.error.session_ended",
   auth_failed: "staff.error.auth_failed",
+  rate_limited: "staff.error.rate_limited",
 };
 
 const ROLE_KEYS: Record<StaffRole, MessageKey> = {

@@ -49,6 +49,8 @@ export function createAuth({ url, anonKey, fetch: fetchFn, now = () => Date.now(
       if (!parsed.success || password.length === 0 || password.length > 512) throw new StaffError('invalid_credentials');
       const response = await send('token?grant_type=password', { method: 'POST', body: { email: parsed.data, password } });
       if (response.status === 400 || response.status === 401 || response.status === 403) throw new StaffError('invalid_credentials');
+      // Too many tries: the service asks for a pause. Not a wrong password, and not a broken service.
+      if (response.status === 429) throw new StaffError('rate_limited');
       if (!response.ok) throw new StaffError('auth_failed');
       return toSession(await response.json().catch(() => null), now());
     },
