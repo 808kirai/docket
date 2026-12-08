@@ -202,6 +202,7 @@
   "officer.case.served_info": "Imetolewa siku {days} baada ya agizo (kwa taarifa tu)",
   "officer.case.drafts": "Rasimu",
   "officer.case.audit": "Kumbukumbu za ukaguzi",
+  "officer.case.section_unreadable": "Sehemu hii haikuweza kupakia. Pakia upya ukurasa.",
   "officer.case.dispute_options": "Imepingwa: chaguo zote mbili zinaonyeshwa, ACC na DCI. Hakuna kinachoelekezwa kiotomatiki.",
   "officer.case.inquiry_suggested": "Uchunguzi wa akaunti unaweza kufaa kupendekezwa.",
   "officer.case.client_account": "Inafaa kukaguliwa: jina la akaunti halina neno client au trust.",

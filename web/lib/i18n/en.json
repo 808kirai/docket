@@ -202,6 +202,7 @@
   "officer.case.served_info": "Served {days} days after the order (for information only)",
   "officer.case.drafts": "Drafts",
   "officer.case.audit": "Audit log",
+  "officer.case.section_unreadable": "This part could not load. Reload the page.",
   "officer.case.dispute_options": "Disputed: both options are shown, ACC and DCI. Nothing is routed automatically.",
   "officer.case.inquiry_suggested": "An accounts inquiry may be worth suggesting.",
   "officer.case.client_account": "Worth checking: the account name has no client or trust in it.",

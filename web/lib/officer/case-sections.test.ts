@@ -52,6 +52,18 @@ describe('the case page for a minimal case', () => {
     expect(text).not.toContain(CASE);
   });
 
+  it('marks a section that failed to load, so the page can say so', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const view = await loadCase(rest({ failing: ['deadlines'] }), CASE);
+    expect(view!.unreadable).toEqual(['deadlines']);
+  });
+
+  it('marks nothing for a section that loaded and is empty', async () => {
+    const view = await loadCase(rest(), CASE);
+    expect(view!.unreadable).toEqual([]);
+    expect(view!.deadlines).toEqual([]);
+  });
+
   it('is missing only when the case row is not there', async () => {
     expect(await loadCase(rest({ caseRows: [] }), CASE)).toBeNull();
   });
