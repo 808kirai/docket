@@ -13,10 +13,13 @@ The rest is read from that file, and nothing is printed. The logins default to t
 
 Run these from the repository root (`C:\dev\docket`) in Windows PowerShell. Each line is one command.
 
-1. Install the test runner once:
+1. Install the test runner once. The setup step imports the web app's code (the advocate reply link), and that
+   code needs the web app's packages, so install those too:
 
    ```
-   Set-Location e2e
+   Set-Location web
+   npm ci
+   Set-Location ../e2e
    npm ci
    npx playwright install chromium
    Set-Location ..
@@ -54,7 +57,7 @@ Run these from the repository root (`C:\dev\docket`) in Windows PowerShell. Each
 - **Two-officer approval** records the first officer's approval and then the second officer's approval on the drafted
   order. That order is then approved and cannot be re-run. The demo is changed.
 
-So after each `make e2e`, run `DASHBOARD_DATA=1 make seed` again before the next run, or `make seed` to reset.
+So after each `make e2e`, run step 2 above again before the next run (the PowerShell commands), or step 4 to reset.
 
 ## Status
 
@@ -83,5 +86,5 @@ PR or issue.**
 ## Troubleshooting
 
 - `Not run: ... not set`: add `DEMO_USER_PASSWORD` to `web/.env.local`.
-- `No case is awaiting an advocate's reply ...` or `No case has a drafted order ...`: run `DASHBOARD_DATA=1 make seed`, then `make e2e` again.
+- `No case is awaiting an advocate's reply ...` or `No case has a drafted order ...`: run step 2 above (the PowerShell commands), then step 3 again.
 - Reports are in `e2e/playwright-report/` (open with `npx playwright show-report` from `e2e`).
