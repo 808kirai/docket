@@ -61,6 +61,28 @@ describe('dashboard_overdue (0018)', () => {
     });
   });
 
+  it('an advocate sees no rows for an overdue deadline on their own case: only staff are counted', async () => {
+    await db.undo(async () => {
+      // Case a1 is against advocateX. The advocate can read that case's deadlines (0006), so only the staff clause keeps this out.
+      await addDeadline(world.cases.a1, 'advocate_response', 'overdue');
+      const ADVOCATE_X = signedIn(USERS.advocateX);
+      expect(await db.as(ADVOCATE_X, 'select * from public.dashboard_overdue')).toEqual([]);
+      expect((await db.as(STAFF, 'select * from public.dashboard_overdue')).length).toBeGreaterThan(0);
+    });
+  });
+
+  it('is a security_invoker view, so row-level security on deadlines applies to the caller', async () => {
+    const rows = await db.as<{ reloptions: string[] | null }>(SERVER,
+      `select reloptions from pg_class where oid = 'public.dashboard_overdue'::regclass`);
+    expect(rows[0]!.reloptions ?? []).toContain('security_invoker=true');
+  });
+
+  it('anon holds no SELECT grant on the view itself', async () => {
+    const rows = await db.as<{ anon: boolean }>(SERVER,
+      `select has_table_privilege('anon', 'public.dashboard_overdue', 'select') as anon`);
+    expect(rows[0]!.anon).toBe(false);
+  });
+
   it('matches a count worked out from the base table', async () => {
     await db.undo(async () => {
       await addDeadline(world.cases.a1, 'reminder', 'overdue');
