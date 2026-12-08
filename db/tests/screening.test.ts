@@ -42,6 +42,14 @@ describe('screening flags on a case (0016)', () => {
         .toMatch(/permission denied/);
     });
   });
+
+  // RLS has no anon policy, so an UPDATE grant to anon would not raise an error on its own: the privilege itself is checked.
+  it('anon and authenticated hold no UPDATE privilege on the column', async () => {
+    const rows = await db.as<{ anon: boolean; authed: boolean }>(SERVER, `select
+      has_column_privilege('anon', 'public.cases', 'screening_flags', 'UPDATE') as anon,
+      has_column_privilege('authenticated', 'public.cases', 'screening_flags', 'UPDATE') as authed`, []);
+    expect(rows[0]).toEqual({ anon: false, authed: false });
+  });
 });
 
 
