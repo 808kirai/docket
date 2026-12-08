@@ -1,7 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import en from '../i18n/en.json';
 import sw from '../i18n/sw.json';
-import { FLAG_KEY, uploadCodeOf, uploadErrorKey, uploadErrorOf, uploadFlag, type UploadCode, type UploadFlag } from './upload';
+import { FLAG_KEY, parseCheck, uploadCodeOf, uploadErrorKey, uploadErrorOf, uploadFlag, type UploadCode, type UploadFlag } from './upload';
+
+describe('the stored statement_check value, read back from the database', () => {
+  it('returns each of the three flags as it was stored', () => {
+    expect(parseCheck('ok')).toBe('ok');
+    expect(parseCheck('inconsistent')).toBe('inconsistent');
+    expect(parseCheck('unchecked')).toBe('unchecked');
+  });
+
+  it('returns null for anything else, including null and undefined', () => {
+    for (const value of [null, undefined, '', 'OK', 'verified', 'fake', 'fraud', 1, true, {}, ['ok']]) {
+      expect(parseCheck(value), JSON.stringify(value)).toBeNull();
+    }
+  });
+});
 
 describe('the upload result codes', () => {
   it('a code from the page is accepted only if it is one of ours', () => {

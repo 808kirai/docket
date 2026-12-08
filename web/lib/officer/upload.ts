@@ -55,6 +55,11 @@ export function uploadErrorOf(query: { upload?: string }): UploadCode | null {
   return query.upload === 'done' ? null : uploadCodeOf(query.upload);
 }
 
+/** A stored statement_check value, or null for anything that is not one of the three. */
+export function parseCheck(value: unknown): UploadFlag | null {
+  return value === 'ok' || value === 'inconsistent' || value === 'unchecked' ? value : null;
+}
+
 export const FLAG_KEY: Record<UploadFlag, MessageKey> = {
   ok: 'officer.upload.flag.ok',
   inconsistent: 'officer.upload.flag.inconsistent',
