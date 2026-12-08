@@ -15,6 +15,9 @@ import { base } from "@/lib/officer/paths";
 import { formatNairobiDate, formatNairobiDateTime } from "@/lib/format/nairobi";
 import { formatKes } from "@/lib/drafts/money";
 import { auditEntityKey, deadlineKindKey, deadlineStatusKey, draftStatusKey, routeKey, statusKey } from "@/lib/officer/labels";
+import { EvidenceUpload } from "@/components/evidence-upload";
+import type { UploadCode } from "@/lib/officer/upload";
+import type { StoredStatement } from "@/lib/officer/upload-state";
 import { ClockControl } from "@/components/clock-control";
 import type { ClockStatus } from "@/lib/officer/clock";
 
@@ -58,7 +61,7 @@ export function QueuePage({ lang, rows, clock }: { lang: Lang; rows: QueueRow[];
 
 type Action = (formData: FormData) => Promise<void>;
 
-export function CasePage({ lang, view, done, error, routeAction, reviewAction, approveAction, draftAction, issueAction, drafted, issued, capped, evidence, clock, suggestAction, aiState }: {
+export function CasePage({ lang, view, done, error, routeAction, reviewAction, approveAction, draftAction, issueAction, drafted, issued, capped, evidence, clock, suggestAction, aiState, upload }: {
   lang: Lang; view: CaseView; done: boolean; error: string | null; routeAction: Action; reviewAction: Action; approveAction: Action;
   draftAction: Action; issueAction: Action; drafted: boolean; issued: boolean;
   /** A compensation draft was reduced by the cap (R05): the officer is told, with the R17 note. */
@@ -67,6 +70,7 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
   evidence?: ReactNode;
   clock?: ClockSlot;
   suggestAction?: Action; aiState?: "asked" | "failed" | "corpus" | null;
+  upload?: { stored: StoredStatement | null; error: UploadCode | null; action: Action };
 }) {
   const lines = auditLines(view.audit);
   const disputed = view.suggestions.some((s) => JSON.stringify(s.output).includes("R20_FORGERY_OR_FRAUD"));
@@ -219,6 +223,7 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
         </ol>
       </section>
 
+      {upload ? <EvidenceUpload lang={lang} caseId={view.id} stored={upload.stored} error={upload.error} action={upload.action} /> : null}
       {clock ? <ClockControl lang={lang} back={clock.back} show={clock.show} status={clock.status} action={clock.action} /> : null}
     </main>
   );
