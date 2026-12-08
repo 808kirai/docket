@@ -36,6 +36,15 @@ TRIGGER_PREFIXES = (
     "web/lib/rules/",
     "docsvc/parsers/",
     "docs/legal-rules.md",
+    # The files that can change a score without touching a prompt or a rule: the gold labels, the runner,
+    # the metrics, the bridge, this gate, the baseline and the CI workflow that runs the gate.
+    "eval/data/",
+    "eval/run.py",
+    "eval/metrics.py",
+    "eval/bridge/",
+    "eval/gate.py",
+    "eval/baseline.json",
+    ".github/workflows/ci.yml",
 )
 
 
