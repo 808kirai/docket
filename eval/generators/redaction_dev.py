@@ -12,7 +12,8 @@ spaces, brackets, a missing leading zero or an unusual length; some items with n
 Every item is labelled split "dev".
 
 The texts are drafted by the model from templates and the spans are the exact places the script wrote
-each item. No person has checked the texts or the labels: reviewed_by is null on every row. Names and
+each item. The committed redaction-dev.jsonl was reviewed by the user on 2026-12-08 (reviewed_by and reviewed_on
+are set on every row). Re-running this script writes reviewed_by as null again, which wipes that review. Names and
 values are invented, and the file shares no text, name or value with redaction.jsonl (checked by a
 script when this was written).
 """
