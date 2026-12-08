@@ -27,8 +27,15 @@ test("the demo reply link and drafted order are ready", async () => {
     advocateId: String(awaiting.advocate_id),
   });
 
-  const [drafted] = await rest.select("cases", "select=id&status=eq.order_drafted&limit=1");
-  if (!drafted) throw new Error(`No case has a drafted order in the demo database. Run ${SEED_HINT} first.`);
+  // A case with an assigned officer: the officer's own case, the one the two-officer flow is about. The staff case
+  // page is read with the officer's session, so the case is checked to exist with an officer before the path is written.
+  const [drafted] = await rest.select(
+    "cases",
+    "select=id,assigned_officer_id&status=eq.order_drafted&assigned_officer_id=not.is.null&order=created_at.asc&limit=1",
+  );
+  if (!drafted) {
+    throw new Error(`No drafted order on a case with an assigned officer in the demo database. Run ${SEED_HINT} first.`);
+  }
 
   const fixtures: Fixtures = {
     respondPath: `/respond/${encodeURIComponent(token)}`,
