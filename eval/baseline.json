@@ -1,0 +1,26 @@
+{
+  "about": "Dev-set headline metrics the CI gate compares with (docs/plan.md, rule 8). Regenerate only from a dev run on main, with the labels as they are.",
+  "tolerance": 0.03,
+  "suites": {
+    "checklist-dev": {
+      "recall": 1.0,
+      "precision": 1.0
+    },
+    "redaction": {
+      "recall": 0.9545454545454546,
+      "precision": 0.9948453608247423
+    }
+  },
+  "generated_from": {
+    "commit": "0456e32cb67f5cfc3e9676c1ea3844994ed25440",
+    "runs": {
+      "checklist-dev": "checklist-dev-20261207T184607Z",
+      "redaction": "redaction-20261207T184541Z"
+    },
+    "split": "dev",
+    "repeats": 3
+  },
+  "not_gated": [
+    "mandate-dev: needs an LLM provider, which CI does not have; add it when a provider is configured in CI"
+  ]
+}

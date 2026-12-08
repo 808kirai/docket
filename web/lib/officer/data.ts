@@ -8,6 +8,7 @@ import type { RouteMove } from './route';
 import type { QueueRow } from './queue';
 import { queueOrder } from './queue';
 import type { ReviewRow } from './review';
+import type { LineRow } from '../ledger/types';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -36,25 +37,30 @@ export interface CaseView {
   id: string;
   reference: string;
   status: CaseStatus;
+  civilSuitFiled: boolean | null;
   suggestions: { id: string; kind: string; output: unknown; createdAt: string }[];
   deadlines: { kind: string; startsOn: string | null; servedAt: string | null; dueAt: string; status: string }[];
-  drafts: { id: string; kind: string; status: string; version: number; approvedBy1: string | null; approvedBy2: string | null }[];
+  drafts: { id: string; kind: string; status: string; version: number; approvedBy1: string | null; approvedBy2: string | null; amountCents: number | null; body: string }[];
   audit: { created_at: string; action: string; entity: string; actor_db_role: string | null; case_id: string | null }[];
+  /** Who the complaint is against and the screening flags stored with it (0016). A suggestion only. */
+  screening?: { respondentType: string; flags: string[] };
 }
 
 /** One case for the case view. Only the columns the officer's screens use. */
 export async function loadCase(rest: Rest, caseId: string): Promise<CaseView | null> {
   const id = uuid(caseId);
-  const [caseRow] = await rest.select('cases', `select=id,file_ref,status&id=eq.${id}&limit=1`);
+  const [caseRow] = await rest.select('cases', `select=id,file_ref,status,civil_suit_filed,respondent_type,screening_flags&id=eq.${id}&limit=1`);
   if (!caseRow) return null;
   const suggestions = await rest.select('ai_suggestions', `select=id,kind,output_json,created_at&case_id=eq.${id}&order=created_at.desc`);
   const deadlines = await rest.select('deadlines', `select=kind,starts_on,served_at,due_at,status&case_id=eq.${id}&order=due_at.asc`);
-  const drafts = await rest.select('drafts', `select=id,kind,status,version,approved_by_1,approved_by_2&case_id=eq.${id}&order=created_at.asc`);
+  const drafts = await rest.select('drafts', `select=id,kind,status,version,approved_by_1,approved_by_2,amount_cents,body&case_id=eq.${id}&order=created_at.asc`);
   const audit = await rest.select('audit_log', `select=created_at,action,entity,actor_db_role,case_id&case_id=eq.${id}&order=created_at.asc&limit=200`);
   return {
     id,
     reference: String(caseRow.file_ref),
     status: caseRow.status as CaseStatus,
+    // A civil suit on these funds bars a surrender order (R07). The case flag, not the officer's tick box.
+    civilSuitFiled: caseRow.civil_suit_filed === null ? null : caseRow.civil_suit_filed === true,
     suggestions: suggestions.map((s) => ({ id: String(s.id), kind: String(s.kind), output: s.output_json, createdAt: String(s.created_at) })),
     deadlines: deadlines.map((d) => ({
       kind: String(d.kind),
@@ -67,8 +73,14 @@ export async function loadCase(rest: Rest, caseId: string): Promise<CaseView | n
       id: String(d.id), kind: String(d.kind), status: String(d.status), version: Number(d.version),
       approvedBy1: d.approved_by_1 === null ? null : String(d.approved_by_1),
       approvedBy2: d.approved_by_2 === null ? null : String(d.approved_by_2),
+      amountCents: d.amount_cents === null || d.amount_cents === undefined ? null : Number(d.amount_cents),
+      body: String(d.body ?? ''),
     })),
     audit: audit as CaseView['audit'],
+    // Only a case with a known type (an older case may have none) gets a screening; no type is never shown as "null".
+    screening: typeof caseRow.respondent_type === 'string'
+      ? { respondentType: caseRow.respondent_type, flags: Array.isArray(caseRow.screening_flags) ? caseRow.screening_flags.map(String) : [] }
+      : undefined,
   };
 }
 
@@ -91,4 +103,23 @@ export async function approveDraft(rest: Rest, draftId: string): Promise<'first'
   const step = await rest.rpc('approve_draft', { p_draft_id: uuid(draftId) });
   if (step !== 'first' && step !== 'second') throw new Error('approve_draft returned no step');
   return step;
+}
+
+/** The case's claim lines, for the ledger totals a draft is made from. Same columns as ledger/types.ts LineRow. */
+export async function loadLedger(rest: Rest, caseId: string): Promise<LineRow[]> {
+  const id = uuid(caseId);
+  const rows = await rest.select('ledger_lines', `select=id,case_id,transaction_id,description,amount_cents,status,admitted_cents,not_admitted_reason,source_ref&case_id=eq.${id}&order=description.asc`);
+  return rows as unknown as LineRow[];
+}
+
+/** A draft is created by the officer; the database checks the kind, the amount and the rules version. */
+export async function saveDraft(rest: Rest, row: { case_id: string; kind: string; body: string; version: number; rules_version: string; amount_cents: number | null }): Promise<void> {
+  await rest.insert('drafts', { ...row, case_id: uuid(row.case_id) });
+}
+
+/** Issuing an approved order: the existing move order_drafted -> order_issued, with the database guard (0014). */
+export async function issueOrder(rest: Rest, caseId: string): Promise<string> {
+  const status = await rest.rpc('transition_case', { p_case_id: uuid(caseId), p_to: 'order_issued', p_reason: null, p_route: null, p_rules_version: null });
+  if (typeof status !== 'string') throw new Error('transition_case returned no status');
+  return status;
 }

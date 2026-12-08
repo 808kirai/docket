@@ -4,13 +4,21 @@
 // back to the page with a code; the database's own message is never shown.
 import { redirect } from 'next/navigation';
 import { base } from '../../../../lib/officer/paths';
-import { approveDraft, loadCase, saveReview, transitionCase } from '../../../../lib/officer/data';
+import { approveDraft, issueOrder, loadCase, loadLedger, saveDraft, saveReview, transitionCase } from '../../../../lib/officer/data';
+import { planDraft } from '../../../../lib/drafts/plan';
+import { parseKesToCents } from '../../../../lib/money/kes';
+import { formatNairobiDate } from '../../../../lib/format/nairobi';
+import { DRAFT_KINDS, type DraftKind } from '../../../../lib/drafts/templates';
 import { planApproval } from '../../../../lib/officer/approval';
 import { applyRouteDecision } from '../../../../lib/officer/route';
 import { prepareReview, type ReviewAction } from '../../../../lib/officer/review';
 import { officerRest, OFFICER_ROLES } from '../../../../lib/officer/server';
 import { requireStaff } from '../../../../lib/staff/require';
+import { createRest } from '../../../../lib/advocate-link/rest';
+import { readCorpusFiles } from '../../../../lib/mandate/corpus-files';
+import { suggestForCase } from '../../../../lib/mandate/case-suggest';
 import type { CaseStatus } from '../../../../lib/rules/types';
+import { RULES_VERSION, STATUTE_TEXT_VERSION } from '../../../../lib/rules/constants';
 
 function field(formData: FormData, name: string): string {
   const value = formData.get(name);
@@ -96,4 +104,107 @@ export async function decideApproval(formData: FormData): Promise<void> {
     approved = false;
   }
   redirect(approved ? `${path}?done=1` : `${path}?error=approval`);
+}
+
+/** Creates a draft from the ledger and the officer's form. The text and the amount come from lib/drafts. */
+export async function decideDraft(formData: FormData): Promise<void> {
+  const lang = langOf(formData);
+  const caseId = field(formData, 'caseId');
+  const path = `${base(lang)}/cases/${caseId}`;
+  const staff = await requireStaff(lang, path, OFFICER_ROLES);
+  if (staff.status !== 'ok') redirect(`${path}?error=1`);
+  const kind = field(formData, 'kind');
+  // The shared strict parser (lib/money/kes): "45,000", "45000.50" or "KES 45,000" are read; "45 000" is refused.
+  const amountText = field(formData, 'amountKes').trim();
+  const requestedCents = amountText === '' ? undefined : parseKesToCents(amountText) ?? undefined;
+  if (amountText !== '' && requestedCents === undefined) redirect(`${path}?error=amount`);
+  let outcome: 'made' | 'capped' | 'refused' = 'refused';
+  try {
+    if ((DRAFT_KINDS as readonly string[]).includes(kind)) {
+      const rest = await officerRest();
+      const view = await loadCase(rest, caseId);
+      if (view) {
+        const ledger = await loadLedger(rest, caseId);
+        const dueAt = view.deadlines.find((d) => d.kind === 'advocate_response')?.dueAt;
+        // The letter gives the Nairobi date, not the UTC date.
+        const deadline = dueAt ? formatNairobiDate(dueAt) : undefined;
+        // Only compensation that is approved or issued counts toward the cap (R05). A pending draft does not.
+        const alreadyAwardedCents = view.drafts
+          .filter((d) => d.kind === 'compensation_rec' && (d.status === 'approved' || d.status === 'issued'))
+          .reduce((sum, d) => sum + (d.amountCents ?? 0), 0);
+        const plan = planDraft({
+          kind: kind as DraftKind,
+          lang,
+          reference: view.reference,
+          status: view.status,
+          ruleVersion: RULES_VERSION,
+          statuteVersion: STATUTE_TEXT_VERSION,
+          deadline,
+          matterIsSurrender: field(formData, 'matter') === 'on',
+          // The case's own flag decides (R07). The officer's tick box can add a bar, never remove one.
+          civilSuitFiled: view.civilSuitFiled === true || field(formData, 'civilSuit') === 'on',
+          requestedCents,
+          lossCovers: field(formData, 'lossCovers'),
+          alreadyAwardedCents,
+          ledger,
+          nextStep: lang === 'sw' ? 'Jibu la ilani' : 'Answer the notice',
+        });
+        if (plan.ok) {
+          const version = Math.max(0, ...view.drafts.map((d) => d.version)) + 1;
+          await saveDraft(rest, { case_id: caseId, kind: plan.kind, body: plan.body, version, rules_version: RULES_VERSION, amount_cents: plan.amountCents });
+          outcome = plan.capped ? 'capped' : 'made';
+        }
+      }
+    }
+  } catch {
+    outcome = 'refused';
+  }
+  redirect(outcome === 'made' ? `${path}?draft=1` : outcome === 'capped' ? `${path}?draft=capped` : `${path}?error=1`);
+}
+
+/** Issues an approved order: the database allows it only when two different officers approved it (0014). */
+export async function decideIssue(formData: FormData): Promise<void> {
+  const lang = field(formData, 'lang') === 'sw' ? 'sw' : 'en';
+  const caseId = field(formData, 'caseId');
+  const path = `${base(lang)}/cases/${caseId}`;
+  const staff = await requireStaff(lang, path, OFFICER_ROLES);
+  if (staff.status !== 'ok') redirect(`${path}?error=1`);
+  let issued = false;
+  try {
+    await issueOrder(await officerRest(), caseId);
+    issued = true;
+  } catch {
+    issued = false;
+  }
+  redirect(issued ? `${path}?issued=1` : `${path}?error=1`);
+}
+
+/** The officer asks for a suggestion on this case. It is stored as a suggestion only: the status does not move,
+ *  and the officer decides through the route form. The corpus is read from MANDATE_CORPUS_DIR (default: the
+ *  repository's eval/corpus, read from the web folder's parent). */
+export async function requestSuggestion(formData: FormData): Promise<void> {
+  const lang = langOf(formData);
+  const caseId = field(formData, 'caseId');
+  const path = `${base(lang)}/cases/${caseId}`;
+  const staff = await requireStaff(lang, path, OFFICER_ROLES);
+  if (staff.status !== 'ok') redirect(`${path}?error=1`);
+  // The corpus is read from MANDATE_CORPUS_DIR: a folder that holds the deployed corpus. Unset or unreadable is
+  // reported as its own state (ai=corpus), so the officer knows it is the set-up, not the model.
+  const dir = process.env.MANDATE_CORPUS_DIR ?? '';
+  let corpus: ReturnType<typeof readCorpusFiles> | null = null;
+  if (dir !== '') {
+    try { corpus = readCorpusFiles(dir, { production: true }); } catch { corpus = null; }
+  }
+  if (corpus === null) redirect(`${path}?ai=corpus`);
+  let asked = false;
+  try {
+    const officer = await officerRest();
+    // The service key is used for the one write (the suggestion); the officer's own session reads the case.
+    const service = createRest({ url: process.env.NEXT_PUBLIC_SUPABASE_URL ?? '', serviceKey: process.env.SUPABASE_SERVICE_ROLE_KEY ?? '' });
+    const result = await suggestForCase({ caseId, officer, service, corpus });
+    asked = result !== null && result.status !== 'needs_human';
+  } catch {
+    asked = false;
+  }
+  redirect(asked ? `${path}?ai=1` : `${path}?ai=0`);
 }

@@ -60,7 +60,7 @@ timers:
 	cd db && npm run timers
 
 eval:
-	@echo make eval is not built yet: the eval harness is issue 21 && exit 1
+	python eval/run.py --suite $(SUITE) --split $(or $(SPLIT),dev)
 
 # One-time setup: cd e2e && npm ci, then either npx playwright install chromium, or set E2E_CHROME_PATH to a Chrome.
 # The web app starts itself (npm --prefix ../web run dev) unless E2E_BASE_URL is set to a running app.

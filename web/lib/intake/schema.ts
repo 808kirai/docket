@@ -6,7 +6,7 @@
 import { z } from "zod";
 import {
   COURT_CASE_FOR_FEES, CORRESPONDENCE, CIVIL_SUIT_STATUSES, FIELD_IDS, FIELD_TYPE, FIRM_SIZES, NO_UNKNOWN,
-  RELATIONSHIPS, TITLES, UNKNOWN,
+  RELATIONSHIPS, RESPONDENT_CHOICES, TITLES, UNKNOWN,
 } from "./fields";
 import type { FieldId } from "./fields";
 
@@ -32,6 +32,7 @@ const ENUM_OPTIONS: Partial<Record<FieldId, readonly string[]>> = {
   s11a_ii_correspondence: CORRESPONDENCE,
   s11i_court_case_for_fees: COURT_CASE_FOR_FEES,
   app_civil_suit_status: CIVIL_SUIT_STATUSES,
+  app_respondent_type: RESPONDENT_CHOICES,
 };
 
 /** The options of an enum field, for the form's drop-down. Empty for any other field. */

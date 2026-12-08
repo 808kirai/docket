@@ -152,5 +152,5 @@ statement that has a group.
 planted PII, in the same style and label format as `redaction.jsonl`, with 34 English, 33 Kiswahili and
 33 Sheng texts and 20 with no PII. Names and values are invented and share no name or text with
 `redaction.jsonl`. The texts are drafted by the model from templates; the spans are where the script
-put each item. No person has checked the texts or the labels: `reviewed_by` is null on every row.
+put each item. The committed `redaction-dev.jsonl` was reviewed by the user on 2026-12-08 (`reviewed_by` and `reviewed_on` are set on every row). Re-running this generator writes `reviewed_by` as null again, which wipes that review: after any re-run, the review must be repeated before the labels count as checked.
 Nothing in `make test` reads this file. It is for tuning the redactor.
