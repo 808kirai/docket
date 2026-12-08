@@ -14,6 +14,9 @@ import { applyRouteDecision } from '../../../../lib/officer/route';
 import { prepareReview, type ReviewAction } from '../../../../lib/officer/review';
 import { officerRest, OFFICER_ROLES } from '../../../../lib/officer/server';
 import { requireStaff } from '../../../../lib/staff/require';
+import { createRest } from '../../../../lib/advocate-link/rest';
+import { readCorpusFiles } from '../../../../lib/mandate/corpus-files';
+import { suggestForCase } from '../../../../lib/mandate/case-suggest';
 import type { CaseStatus } from '../../../../lib/rules/types';
 import { RULES_VERSION, STATUTE_TEXT_VERSION } from '../../../../lib/rules/constants';
 
@@ -174,4 +177,34 @@ export async function decideIssue(formData: FormData): Promise<void> {
     issued = false;
   }
   redirect(issued ? `${path}?issued=1` : `${path}?error=1`);
+}
+
+/** The officer asks for a suggestion on this case. It is stored as a suggestion only: the status does not move,
+ *  and the officer decides through the route form. The corpus is read from MANDATE_CORPUS_DIR (default: the
+ *  repository's eval/corpus, read from the web folder's parent). */
+export async function requestSuggestion(formData: FormData): Promise<void> {
+  const lang = langOf(formData);
+  const caseId = field(formData, 'caseId');
+  const path = `${base(lang)}/cases/${caseId}`;
+  const staff = await requireStaff(lang, path, OFFICER_ROLES);
+  if (staff.status !== 'ok') redirect(`${path}?error=1`);
+  // The corpus is read from MANDATE_CORPUS_DIR: a folder that holds the deployed corpus. Unset or unreadable is
+  // reported as its own state (ai=corpus), so the officer knows it is the set-up, not the model.
+  const dir = process.env.MANDATE_CORPUS_DIR ?? '';
+  let corpus: ReturnType<typeof readCorpusFiles> | null = null;
+  if (dir !== '') {
+    try { corpus = readCorpusFiles(dir, { production: true }); } catch { corpus = null; }
+  }
+  if (corpus === null) redirect(`${path}?ai=corpus`);
+  let asked = false;
+  try {
+    const officer = await officerRest();
+    // The service key is used for the one write (the suggestion); the officer's own session reads the case.
+    const service = createRest({ url: process.env.NEXT_PUBLIC_SUPABASE_URL ?? '', serviceKey: process.env.SUPABASE_SERVICE_ROLE_KEY ?? '' });
+    const result = await suggestForCase({ caseId, officer, service, corpus });
+    asked = result !== null && result.status !== 'needs_human';
+  } catch {
+    asked = false;
+  }
+  redirect(asked ? `${path}?ai=1` : `${path}?ai=0`);
 }

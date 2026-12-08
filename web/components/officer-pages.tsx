@@ -7,6 +7,7 @@ import type { CaseView } from "@/lib/officer/data";
 import { auditLines } from "@/lib/officer/audit";
 import { servedAfterDays, DISPUTED_ROUTING_OPTIONS } from "@/lib/officer/nudges";
 import { ROUTES } from "@/lib/rules/constants";
+import { visibleSuggestions } from "@/lib/officer/suggestions";
 import type { RespondentType } from "@/lib/rules/types";
 import { screeningView } from "@/lib/screening/view";
 import { DRAFT_KINDS, ORDER_KINDS, type DraftKind } from "@/lib/drafts/templates";
@@ -57,7 +58,7 @@ export function QueuePage({ lang, rows, clock }: { lang: Lang; rows: QueueRow[];
 
 type Action = (formData: FormData) => Promise<void>;
 
-export function CasePage({ lang, view, done, error, routeAction, reviewAction, approveAction, draftAction, issueAction, drafted, issued, capped, evidence, clock }: {
+export function CasePage({ lang, view, done, error, routeAction, reviewAction, approveAction, draftAction, issueAction, drafted, issued, capped, evidence, clock, suggestAction, aiState }: {
   lang: Lang; view: CaseView; done: boolean; error: string | null; routeAction: Action; reviewAction: Action; approveAction: Action;
   draftAction: Action; issueAction: Action; drafted: boolean; issued: boolean;
   /** A compensation draft was reduced by the cap (R05): the officer is told, with the R17 note. */
@@ -65,6 +66,7 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
   /** Panels from their own components (evidence, verification), placed between the drafts and the audit. */
   evidence?: ReactNode;
   clock?: ClockSlot;
+  suggestAction?: Action; aiState?: "asked" | "failed" | "corpus" | null;
 }) {
   const lines = auditLines(view.audit);
   const disputed = view.suggestions.some((s) => JSON.stringify(s.output).includes("R20_FORGERY_OR_FRAUD"));
@@ -81,7 +83,18 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
       <section>
         <h2 className="text-xl font-light">{k(lang, "officer.case.suggestions")}</h2>
         <p className="mt-2 text-sm">{k(lang, "officer.case.suggestion_note")}</p>
-        {view.suggestions.map((s) => (
+        {suggestAction ? (
+          <form action={suggestAction} className="mt-4 space-y-2">
+            <input type="hidden" name="lang" value={lang} />
+            <input type="hidden" name="caseId" value={view.id} />
+            <p className="text-sm">{k(lang, "officer.ai.lead")}</p>
+            <Button type="submit">{k(lang, "officer.ai.request")}</Button>
+            {aiState === "asked" ? <p role="status" className="text-sm">{k(lang, "officer.ai.asked")}</p> : null}
+            {aiState === "failed" ? <p role="alert" className="text-sm">{k(lang, "officer.ai.failed")}</p> : null}
+            {aiState === "corpus" ? <p role="alert" className="text-sm">{k(lang, "officer.ai.corpus")}</p> : null}
+          </form>
+        ) : null}
+        {visibleSuggestions(view.suggestions).map((s) => (
           <form key={s.id} action={reviewAction} className="mt-4 space-y-2 border-t pt-4">
             <input type="hidden" name="lang" value={lang} />
             <input type="hidden" name="caseId" value={view.id} />

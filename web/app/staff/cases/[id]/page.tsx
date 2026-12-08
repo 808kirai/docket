@@ -10,7 +10,7 @@ import type { RegisterLookup } from "@/lib/verification/types";
 import { officerRest, OFFICER_ROLES } from "@/lib/officer/server";
 import { requireStaff } from "@/lib/staff/require";
 import { notFound } from "next/navigation";
-import { decideApproval, decideDraft, decideIssue, decideReview, decideRoute } from "./actions";
+import { decideApproval, decideDraft, decideIssue, decideReview, decideRoute, requestSuggestion } from "./actions";
 import { t } from "@/lib/i18n";
 import { isDemoMode } from "@/lib/timers/demo-clock";
 import { clockStatusOf } from "@/lib/officer/clock";
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function CaseRoute({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; error?: string; clock?: string; draft?: string; issued?: string; vq?: string; vadm?: string; verified?: string }> }) {
+export default async function CaseRoute({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; error?: string; ai?: string; clock?: string; draft?: string; issued?: string; vq?: string; vadm?: string; verified?: string }> }) {
   const { id } = await params;
   const query = await searchParams;
   const staff = await requireStaff("en", `/staff/cases/${id}`, OFFICER_ROLES);
@@ -46,5 +46,5 @@ export default async function CaseRoute({ params, searchParams }: { params: Prom
   }
   if (!view) notFound();
   const clock = { show: isDemoMode(), back: `/staff/cases/${id}`, status: clockStatusOf(query.clock), action: skipClock };
-  return <CasePage lang="en" view={view} done={query.done === "1"} error={query.error ?? null} routeAction={decideRoute} reviewAction={decideReview} approveAction={decideApproval} draftAction={decideDraft} issueAction={decideIssue} drafted={query.draft === "1"} capped={query.draft === "capped"} issued={query.issued === "1"} evidence={evidence ? <EvidencePanel lang="en" view={evidence} /> : null} clock={clock} />;
+  return <CasePage lang="en" view={view} done={query.done === "1"} error={query.error ?? null} routeAction={decideRoute} reviewAction={decideReview} approveAction={decideApproval} draftAction={decideDraft} issueAction={decideIssue} drafted={query.draft === "1"} capped={query.draft === "capped"} issued={query.issued === "1"} evidence={evidence ? <EvidencePanel lang="en" view={evidence} /> : null} clock={clock} suggestAction={requestSuggestion} aiState={query.ai === "1" ? "asked" : query.ai === "0" ? "failed" : query.ai === "corpus" ? "corpus" : null} />;
 }
