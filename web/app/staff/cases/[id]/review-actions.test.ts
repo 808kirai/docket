@@ -25,6 +25,12 @@ vi.mock('../../../../lib/officer/server', () => ({
   officerRest: vi.fn(async () => rest),
 }));
 
+vi.mock('../../../../lib/advocate-link/rest', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../../lib/advocate-link/rest')>()),
+  createRest: vi.fn(),
+}));
+
+import { createRest, DuplicateRowError } from '../../../../lib/advocate-link/rest';
 import { saveReview } from './review-actions';
 
 const CASE = '11111111-2222-3333-4444-555555555555';
@@ -147,9 +153,30 @@ describe('the statement review: an officer, only what is ticked, a direction for
     expect(movements[0].source_ref).toBe(`doc:${DOC}#row:1`);
   });
 
-  it('the movements are written by the officer\'s own client, never the server key', async () => {
+  it('the movements are written by the officer\'s own client, and the server-key client is never built', async () => {
     await redirectOf(saveReview(form(base({ pick_1: '1', dir_1: 'client_to_advocate' }))));
     expect(rest.insertMany).toHaveBeenCalledTimes(1);
+    expect(createRest).not.toHaveBeenCalled();
+  });
+});
+
+describe('the statement review reads every row of the statement, not the first page', () => {
+  it('a row on the second page (offset 1000) can be picked and is saved', async () => {
+    const many = Array.from({ length: 1000 }, (_, i) => ({ id: TX(i + 1), row_no: i + 1, occurred_on: '2026-12-01', paid_in_cents: 100, withdrawn_cents: 0 }));
+    const tail = [1001, 1002, 1003].map((n) => ({ id: TX(n), row_no: n, occurred_on: '2026-12-02', paid_in_cents: 0, withdrawn_cents: 700 }));
+    rest.select.mockImplementation(async (table: string, query: string) => {
+      if (table !== 'extracted_transactions') return [];
+      const offset = Number(/offset=(\d+)/.exec(query)?.[1] ?? 0);
+      const limit = Math.min(Number(/limit=(\d+)/.exec(query)?.[1] ?? 1000), 1000);
+      return [...many, ...tail].slice(offset, offset + limit);
+    });
+    const to = await redirectOf(saveReview(form(base({ pick_1002: '1', dir_1002: 'advocate_to_client' }))));
+    expect(to).toBe(`/staff/cases/${CASE}?review=saved&saved=1`);
+    const [, movements] = rest.insertMany.mock.calls[0];
+    expect(movements).toEqual([expect.objectContaining({ source_ref: `doc:${DOC}#row:1002`, amount_cents: 700, direction: 'advocate_to_client' })]);
+    const reads = rest.select.mock.calls.filter((c) => c[0] === 'extracted_transactions').map((c) => c[1] as string);
+    expect(reads.every((q) => q.includes('order=row_no.asc'))).toBe(true);
+    expect(reads.some((q) => q.includes('offset=1000'))).toBe(true);
   });
 });
 
@@ -160,6 +187,14 @@ describe('the statement review: a failure is a code, and nothing partial is save
     expect(rest.insertMany).toHaveBeenCalledTimes(1);
     expect(to).toBe(`/staff/cases/${CASE}?review=db_failed`);
     expect(to).not.toContain('someone');
+  });
+
+  it('a unique violation at the insert (saved by a double click or another officer) is already_saved, not a fault', async () => {
+    // The pre-check saw nothing; the database's unique index on statement rows refused the batch.
+    rest.insertMany.mockRejectedValue(new DuplicateRowError());
+    const to = await redirectOf(saveReview(form(base({ pick_1: '1', dir_1: 'client_to_advocate', pick_2: '1', dir_2: 'advocate_to_client' }))));
+    expect(rest.insertMany).toHaveBeenCalledTimes(1);
+    expect(to).toBe(`/staff/cases/${CASE}?review=already_saved`);
   });
 
   it('a failed read is db_failed with nothing written', async () => {

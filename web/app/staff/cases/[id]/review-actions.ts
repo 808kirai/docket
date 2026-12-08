@@ -7,6 +7,7 @@ import { redirect } from 'next/navigation';
 import { FLOW_DIRECTIONS, movementFromLedgerRow } from '../../../../lib/ledger/rows';
 import { formatSourceRef } from '../../../../lib/ledger/source';
 import { LedgerRowError, statementLedgerRows, type ReviewRow } from '../../../../lib/ledger/statement-ledger';
+import { DuplicateRowError } from '../../../../lib/advocate-link/rest';
 import { base } from '../../../../lib/officer/paths';
 import { extractedRowsQuery, savedRefsQuery } from '../../../../lib/officer/statement-review';
 import { selectAll } from '../../../../lib/officer/upload-state';
@@ -102,7 +103,10 @@ async function saveTicked(formData: FormData, caseId: string, documentId: string
     if (!rest!.insertMany) throw new RangeError('the database client cannot insert a batch');
     // One request: PostgREST saves all the movements or none. The officer's own token, so the policy applies.
     await rest!.insertMany('money_movements', movements as unknown as Record<string, unknown>[]);
-  } catch {
+  } catch (error) {
+    // The database's unique index on statement rows refused a row: it was saved by a double click or another
+    // officer, after the check above ran. Nothing was written (the batch is all or nothing).
+    if (error instanceof DuplicateRowError) return { ok: false, code: 'already_saved' };
     return { ok: false, code: 'db_failed' };
   }
   return { ok: true, saved: movements.length };

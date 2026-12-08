@@ -1,10 +1,10 @@
-import { Button } from "@/components/ui/button";
-import { formatKesCents } from "@/lib/advocate-link/money";
-import { t, type Lang } from "@/lib/i18n";
-import { FLOW_DIRECTIONS } from "@/lib/ledger/rows";
-import type { StatementReview } from "@/lib/officer/evidence";
-import { directionKey, reviewErrorKey, type ReviewStatus } from "@/lib/officer/statement-review";
-import { FLAG_KEY } from "@/lib/officer/upload";
+import { Button } from "./ui/button";
+import { formatKesCents } from "../lib/advocate-link/money";
+import { t, type Lang } from "../lib/i18n";
+import { FLOW_DIRECTIONS } from "../lib/ledger/rows";
+import type { StatementReview } from "../lib/officer/evidence";
+import { directionKey, reviewErrorKey, type ReviewStatus } from "../lib/officer/statement-review";
+import { FLAG_KEY } from "../lib/officer/upload";
 
 /**
  * The officer's review of the latest statement: tick the rows that belong to the case, pick the direction of each.

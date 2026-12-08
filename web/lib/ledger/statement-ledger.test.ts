@@ -58,6 +58,17 @@ const pickList = (rows: ReviewRow[]) => fc.subarray(rows.map((r) => r.row_no)).c
   fc.tuple(...rowNos.map(() => fc.constantFrom(...FLOW_DIRECTIONS))).map((dirs) => new Map(rowNos.map((n, i) => [n, dirs[i]]))),
 );
 
+describe('a null column is no amount, so a row with one amount in the other column is accepted', () => {
+  it('paid_in null and withdrawn 5000 gives the amount 5000, not a refusal for having both columns', () => {
+    const out = statementLedgerRows(
+      [{ row_no: 1, occurred_on: '2026-12-01', paid_in_cents: null, withdrawn_cents: 5000 }],
+      new Map([[1, 'advocate_to_client']]),
+    );
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ row_no: 1, amount_cents: 5000, direction: 'advocate_to_client' });
+  });
+});
+
 describe('property: the rule copies the amounts, keeps the picks, and refuses what the Python rule refuses', () => {
   it('for clean rows and any picks, each ledger row has the non-zero column and the chosen direction, in row order', () => {
     fc.assert(fc.property(cleanRows.chain((rows) => pickList(rows).map((p) => [rows, p] as const)), ([rows, p]) => {
