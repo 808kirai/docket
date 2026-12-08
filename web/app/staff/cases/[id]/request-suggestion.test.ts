@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
   role: 'ok' as 'ok' | 'forbidden',
   suggest: vi.fn(async (): Promise<unknown> => ({ status: 'suggested' })),
   corpusReads: [] as string[],
+  corpusOptions: [] as unknown[],
   corpusFails: false,
   createRestCalls: [] as { serviceKey: string }[],
   officerClient: { tag: 'officer' },
@@ -28,8 +29,9 @@ vi.mock('../../../../lib/advocate-link/rest', () => ({
   createRest: (options: { serviceKey: string }) => { state.createRestCalls.push({ serviceKey: options.serviceKey }); return state.serviceClient; },
 }));
 vi.mock('../../../../lib/mandate/corpus-files', () => ({
-  readCorpusFiles: (dir: string) => {
+  readCorpusFiles: (dir: string, options: unknown) => {
     state.corpusReads.push(dir);
+    state.corpusOptions.push(options);
     if (state.corpusFails) throw new Error('no such folder');
     return [];
   },
@@ -63,6 +65,7 @@ beforeEach(() => {
   state.role = 'ok';
   state.suggest = vi.fn(async (): Promise<unknown> => ({ status: 'suggested' }));
   state.corpusReads = [];
+  state.corpusOptions = [];
   state.corpusFails = false;
   state.createRestCalls = [];
   vi.stubEnv('MANDATE_CORPUS_DIR', '/srv/corpus');
@@ -107,6 +110,7 @@ describe('requestSuggestion (the officer\'s button)', () => {
   it('reads the corpus from MANDATE_CORPUS_DIR only', async () => {
     await destination(() => requestSuggestion(form()));
     expect(state.corpusReads).toEqual(['/srv/corpus']);
+    expect(state.corpusOptions).toEqual([{ production: true }]);
   });
 
   it('the service key is used for the write client; the officer\'s own session reads the case', async () => {

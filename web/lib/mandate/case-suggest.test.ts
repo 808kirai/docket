@@ -63,6 +63,16 @@ describe('the officer asks for a suggestion on a case', () => {
     expect(officer.calls.some((c) => c.startsWith('rpc') || c.startsWith('insert'))).toBe(false);
   }, 30_000); // redaction runs on the full form; the default 5s limit is too tight when the suite runs in parallel
 
+  it('reads only this case: the type and the form are selected by this case id, never another', async () => {
+    const llm = provider(goodAnswer);
+    const officer = officerRest({ cases: [{ respondent_type: 'advocate' }], help_forms: [{ form: FORM }] });
+    const service = officerRest({});
+    await suggestForCase({ caseId: CASE_ID, officer, service, corpus: CORPUS, options: { llm: { provider: llm, cache: null } } });
+    expect(officer.calls).toContain(`select cases select=respondent_type&id=eq.${CASE_ID}&limit=1`);
+    expect(officer.calls).toContain(`select help_forms select=form&case_id=eq.${CASE_ID}&limit=1`);
+    expect(officer.calls).toHaveLength(2);
+  });
+
   it('a judge or magistrate gets the rule route without asking the model, and it is stored as a rule suggestion', async () => {
     const llm = provider(goodAnswer);
     const officer = officerRest({ cases: [{ respondent_type: 'magistrate' }], help_forms: [{ form: FORM }] });
