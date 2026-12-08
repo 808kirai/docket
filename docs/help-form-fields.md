@@ -159,6 +159,7 @@ The plan asks for fields the form does not have. They are app fields, stored sep
 - `app_s7a_name`, `app_s7a_address`: asked as two questions; the form field `s7a_other_person_name_address` is their join (name, then address). Only the name is passed to the redactor as a party, so address words are never taken for names.
 - `app_estate_or_accident` (opens Section 4)
 - `app_out_of_scope_respondent` (R14, a suggestion an officer confirms)
+- `app_respondent_type` (who the complaint is against: advocate, firm, firm_employee, judge, magistrate, court_staff, state_counsel, or unknown). Only these types, the ones screenRespondent takes. After the record is saved, screenRespondent runs on the type and its flags are stored with the case (migration 0016): set once, never changed. A judge, magistrate or court staff gets the suggested route out_of_scope_other_body (R14); the officer confirms it through the route form. The case stays "received" until then.
 - `app_consent_given` (the consent screen)
 - The file reference and tracking PIN are issued by `create_case` and checked by `check_tracking_pin`; the person does not type them.
 - The amount claimed on the complaint and the M-Pesa evidence are not on the form; they belong to the ledger and the checklist (WP3, WP9), not to this record.

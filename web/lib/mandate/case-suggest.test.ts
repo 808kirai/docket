@@ -61,7 +61,7 @@ describe('the officer asks for a suggestion on a case', () => {
     expect(llm.sent.join('\n').toLowerCase()).not.toContain('zqxwv');
     expect(service.calls).toEqual(['insert ai_suggestions']);
     expect(officer.calls.some((c) => c.startsWith('rpc') || c.startsWith('insert'))).toBe(false);
-  });
+  }, 30_000); // redaction runs on the full form; the default 5s limit is too tight when the suite runs in parallel
 
   it('a judge or magistrate gets the rule route without asking the model, and it is stored as a rule suggestion', async () => {
     const llm = provider(goodAnswer);

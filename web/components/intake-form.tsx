@@ -18,6 +18,9 @@ type Message = { id: number; who: "you" | "assistant"; text: string };
 // Questions the page asks in addition to the required list, when the person complains for someone else.
 const ON_BEHALF_FIELDS: readonly FieldId[] = ["app_s7a_name", "app_s7a_address"];
 
+// Asked on every record: who the complaint is against decides the screening (R14, R15). Saved only once answered.
+const ALWAYS_ASKED: readonly FieldId[] = ["app_respondent_type"];
+
 function fieldLabel(lang: Lang, id: FieldId): string {
   return t(lang, `intake.field.${id}` as MessageKey);
 }
@@ -28,7 +31,7 @@ function optionLabel(lang: Lang, value: string): string {
 
 function questionsFor(form: HelpForm): FieldId[] {
   const extra = form.s6_on_behalf === true ? ON_BEHALF_FIELDS : [];
-  return [...requiredFields(form), ...extra].filter(
+  return [...ALWAYS_ASKED, ...requiredFields(form), ...extra].filter(
     (id, i, all) => all.indexOf(id) === i && form[id] === undefined,
   );
 }
