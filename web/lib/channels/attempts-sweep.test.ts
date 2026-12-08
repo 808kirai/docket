@@ -31,6 +31,21 @@ describe('the limiter does not grow without limit', () => {
     expect(limiter.isLocked(['track:busy'])).toBe(false);
   });
 
+  it('keeps a key that has an old try and live tries, so a live lockout is not forgotten', () => {
+    let now = 0;
+    const limiter = new AttemptLimiter(3, WINDOW_MS, () => now);
+    limiter.recordFailure(['track:mixed']); // an old try, at time 0
+    now = WINDOW_MS - 100;
+    for (let i = 0; i < 3; i += 1) limiter.recordFailure(['track:mixed']); // three live tries
+    const filler = Array.from({ length: MAX_TRACKED_KEYS }, (_, i) => `track:filler-${i}`);
+    for (const key of filler) limiter.recordFailure([key]);
+
+    now = WINDOW_MS + 50; // the time-0 try is outside the window now; the three live tries are inside it
+    limiter.recordFailure(['track:other']); // past the cap, so the sweep runs
+    expect(limiter.isLocked(['track:mixed'])).toBe(true);
+    expect(limiter.trackedKeys).toBe(MAX_TRACKED_KEYS + 2); // mixed, the fillers and other: nothing dropped
+  });
+
   it('does nothing below the cap', () => {
     const limiter = new AttemptLimiter(3, WINDOW_MS, () => 0);
     limiter.recordFailure(['track:a']);
