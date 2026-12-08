@@ -1,8 +1,12 @@
 """Tests for eval/report.py, on fixture summaries (no files are read)."""
 
+import json
 import os
 import sys
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -87,6 +91,67 @@ class ReportTests(unittest.TestCase):
         text = report.build([summary])
         self.assertIn("| macro_f1 | 0.912 | — | — | 0.90 | met |", text)
         self.assertIn("consistency across 3 repeats | 75.0% | 40 | — | — | 10 item(s) flip |", text)
+
+
+class BoundaryTests(unittest.TestCase):
+    def test_a_rate_exactly_at_its_target_is_met(self):
+        self.assertIn("| recall | 99.0% |", report.build([redaction(recall=0.99)]))
+        self.assertIn("| 99.0% | met |", report.build([redaction(recall=0.99)]))
+
+    def test_a_rate_just_below_its_target_is_missed(self):
+        row = [line for line in report.build([redaction(recall=0.9849)]).splitlines() if line.startswith("| recall |")][0]
+        self.assertIn("| recall | 98.5% |", row)
+        self.assertTrue(row.endswith("| 99.0% | missed |"), row)
+
+    def test_a_metric_that_was_not_measured_is_missed_and_says_so(self):
+        summary = redaction()
+        summary["metrics"]["recall"] = {"successes": 0, "n": 0, "rate": None, "low": None, "high": None}
+        text = report.build([summary])
+        row = [line for line in text.splitlines() if line.startswith("| recall |")][0]
+        self.assertIn("not measured", row)
+        self.assertTrue(row.endswith("| missed |"), row)
+
+
+class CheckModeTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.results = Path(self.tmp.name) / "results"
+        self.results.mkdir()
+        (self.results / "redaction-dev-1.json").write_text(json.dumps(redaction()), encoding="utf8")
+        self.report = Path(self.tmp.name) / "REPORT.md"
+        patches = [mock.patch.object(report, "RESULTS", self.results), mock.patch.object(report, "REPORT", self.report)]
+        for patch in patches:
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def test_check_fails_when_the_report_differs_from_the_summaries(self):
+        self.report.write_text("stale\n", encoding="utf8")
+        self.assertEqual(report.main(["--check"]), 1)
+
+    def test_check_passes_when_the_report_matches_the_summaries(self):
+        self.report.write_text(report.build(report.load_summaries(self.results)), encoding="utf8")
+        self.assertEqual(report.main(["--check"]), 0)
+
+    def test_without_check_the_report_is_written(self):
+        self.assertEqual(report.main([]), 0)
+        self.assertEqual(self.report.read_text(encoding="utf8"), report.build(report.load_summaries(self.results)))
+
+
+class LoadTests(unittest.TestCase):
+    def test_per_item_files_are_never_read(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "redaction-dev-1.json").write_text(json.dumps(redaction()), encoding="utf8")
+            (folder / "redaction-dev-1.items.json").write_text(json.dumps({"texts": ["a text with a name in it"]}), encoding="utf8")
+            loaded = report.load_summaries(folder)
+        self.assertEqual([s["run_id"] for s in loaded], ["redaction-dev-1"])
+        self.assertNotIn("texts", json.dumps(loaded))
+
+    def test_the_report_says_when_the_mandate_suite_is_missing(self):
+        text = report.build([redaction()])
+        self.assertIn("## mandate-dev (dev set)", text)
+        self.assertIn("Not in this report", text)
 
 
 if __name__ == "__main__":

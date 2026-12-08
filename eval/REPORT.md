@@ -5,11 +5,11 @@ Every rate is shown with its n and a 95% Wilson interval. Targets are the pass b
 
 ## redaction (dev set)
 
-- Run: `redaction-20261207T184541Z` at commit `0456e32cb67f`
+- Run: `redaction-20261208T101204Z` at commit `0ccffde3fff2`
 - Model: none (rules and code only) (provider: none); prompt version: none
-- Dataset: `eval/data/redaction-dev.jsonl`, n = 100, sha256 `c3725a68663816dc1c9c39334ea90e1193a341c2255b85c55080e9570e9e6df9`
+- Dataset: `eval/data/redaction-dev.jsonl`, n = 100, sha256 `e33d98295993743ec4e1734f4077e549e700afa96c55c8830798c312f134fc6f`
 - Repeats: 3
-- **labels not person-reviewed**: no label in this dataset has a reviewer (reviewed_by is null).
+- Labels: reviewed for 100 of 100 items
 
 | Metric | Measured | n | 95% interval | Target | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -20,11 +20,11 @@ Missed: recall (95.5% against 99.0%).
 
 ## checklist-dev (dev set)
 
-- Run: `checklist-dev-20261207T184607Z` at commit `0456e32cb67f`
+- Run: `checklist-dev-20261208T101616Z` at commit `0ccffde3fff2`
 - Model: none (rules and code only) (provider: none); prompt version: none
-- Dataset: `eval/data/checklist-dev.jsonl`, n = 20, sha256 `c3174476aed2a204d79d050c73814fb6d2d5a9077acd636945bd8d60d8abe88e`
+- Dataset: `eval/data/checklist-dev.jsonl`, n = 20, sha256 `c1ec6d6b3d91fc27d3adb8fb0fee43057595f3ee6684b4c736edd6e94f5ca797`
 - Repeats: 3
-- **labels not person-reviewed**: no label in this dataset has a reviewer (reviewed_by is null).
+- Labels: reviewed for 20 of 20 items
 
 | Metric | Measured | n | 95% interval | Target | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -32,3 +32,7 @@ Missed: recall (95.5% against 99.0%).
 | precision | 100.0% | 96 | 96.2% to 100.0% | 80.0% | met |
 
 Every target in this section is met.
+
+## mandate-dev (dev set)
+
+Not in this report. The mandate suite calls the model, and the summaries here were made without its key, so no mandate result is shown. Run `python eval/run.py --suite mandate-dev --split dev` with the key set to add it.

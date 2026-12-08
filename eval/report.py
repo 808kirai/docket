@@ -125,6 +125,14 @@ def build(summaries: list[dict]) -> str:
         lines += ["No run summaries yet.", ""]
     for summary in chosen:
         lines += section(summary)
+    if not any(summary["suite"] == "mandate-dev" for summary in chosen):
+        lines += [
+            "## mandate-dev (dev set)",
+            "",
+            "Not in this report. The mandate suite calls the model, and the summaries here were made without its key, so "
+            "no mandate result is shown. Run `python eval/run.py --suite mandate-dev --split dev` with the key set to add it.",
+            "",
+        ]
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -141,7 +149,7 @@ def main(argv: list[str]) -> int:
         print("eval/REPORT.md is up to date")
         return 0
     REPORT.write_text(text, encoding="utf8")
-    print(f"wrote {REPORT.relative_to(ROOT)}")
+    print(f"wrote {REPORT}")
     return 0
 
 
