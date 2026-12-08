@@ -2,6 +2,8 @@
 // app's own fields (prefixed app_), which are kept apart from the form's JSON.
 // The type of every field is an explicit literal below, so the compiler checks that each id has one.
 
+import type { RespondentType } from "../rules/types";
+
 export type FieldType = "text" | "date" | "money" | "bool" | "enum" | "checkbox";
 
 export const FIELD_TYPE = {
@@ -101,6 +103,7 @@ export const FIELD_TYPE = {
   app_events_date: "date",
   app_estate_or_accident: "bool",
   app_out_of_scope_respondent: "bool",
+  app_respondent_type: "enum",
   app_consent_given: "bool",
   app_s7a_name: "text",
   app_s7a_address: "text",
@@ -122,3 +125,7 @@ export const RELATIONSHIPS = ["client", "former_client", "opposing_party", "oppo
 export const COURT_CASE_FOR_FEES = ["yes", "no", UNKNOWN] as const;
 export const CIVIL_SUIT_STATUSES = ["pending", "withdrawn", "decided", UNKNOWN] as const;
 export const CORRESPONDENCE = ["enclosed", "not_enclosed", UNKNOWN] as const;
+/** Who the complaint is against: exactly the types screenRespondent takes (lib/rules). No new category. */
+export const RESPONDENT_CHOICES = [
+  "advocate", "firm", "firm_employee", "judge", "magistrate", "court_staff", "state_counsel", UNKNOWN,
+] as const satisfies readonly (RespondentType | typeof UNKNOWN)[];

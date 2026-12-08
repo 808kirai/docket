@@ -4,6 +4,7 @@ import { t, type Lang } from "@/lib/i18n";
 import { FLOW_DIRECTIONS } from "@/lib/ledger/rows";
 import type { StatementReview } from "@/lib/officer/evidence";
 import { directionKey, reviewErrorKey, type ReviewStatus } from "@/lib/officer/statement-review";
+import { FLAG_KEY } from "@/lib/officer/upload";
 
 /**
  * The officer's review of the latest statement: tick the rows that belong to the case, pick the direction of each.
@@ -26,6 +27,8 @@ export function StatementReviewTable({ lang, caseId, review, status, action }: {
     <section aria-labelledby="statement-review-title" className="space-y-3 border-t pt-8">
       <h2 id="statement-review-title" className="text-xl font-light">{t(lang, "officer.review.title")}</h2>
       <p className="text-sm">{t(lang, "officer.review.lead")}</p>
+      {/* The flag is the parser's check, stored at upload. It is a suggestion to look, not a verdict. */}
+      {review?.check ? <p className="text-sm">{t(lang, FLAG_KEY[review.check])}</p> : null}
       {message ? <p role="status" className="text-sm">{message}</p> : null}
       {!review || review.rows.length === 0 ? (
         <p className="text-sm">{t(lang, "officer.review.empty")}</p>

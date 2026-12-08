@@ -1,22 +1,28 @@
 import { Button } from "@/components/ui/button";
 import { t, type Lang, type MessageKey } from "@/lib/i18n";
-import { FLAG_KEY, uploadErrorKey, type UploadStatus } from "@/lib/officer/upload";
+import { FLAG_KEY, uploadErrorKey, type UploadCode } from "@/lib/officer/upload";
+import type { StoredStatement } from "@/lib/officer/upload-state";
 
 /**
  * The statement upload on the officer's case page. The password field is sent to the server once, for the parser;
- * it is not kept, and the page never shows it back. `status` is the result of the last upload, from the query string.
+ * it is not kept, and the page never shows it back. What is on file comes from the database (`stored`); only a
+ * refusal comes from the address (`error`).
  */
-export function EvidenceUpload({ lang, caseId, status, action }: {
+export function EvidenceUpload({ lang, caseId, stored, error, action }: {
   lang: Lang;
   caseId: string;
-  status: UploadStatus | null;
+  stored: StoredStatement | null;
+  error: UploadCode | null;
   action: (formData: FormData) => Promise<void>;
 }) {
   let message: string | null = null;
-  if (status?.kind === "done") {
-    message = `${t(lang, FLAG_KEY[status.flag])} ${t(lang, "officer.upload.done").replace("{rows}", String(status.rows)).replace("{skipped}", String(status.skipped))}`;
-  } else if (status?.kind === "error") {
-    message = t(lang, uploadErrorKey(status.code) as MessageKey);
+  if (error) {
+    message = t(lang, uploadErrorKey(error) as MessageKey);
+  } else if (stored) {
+    const count = stored.rows > 0
+      ? t(lang, "officer.upload.stored").replace("{rows}", String(stored.rows))
+      : t(lang, "officer.upload.stored_no_rows");
+    message = stored.check ? `${t(lang, FLAG_KEY[stored.check])} ${count}` : count;
   }
   return (
     <section aria-labelledby="evidence-upload-title" className="space-y-3 border-t pt-8">

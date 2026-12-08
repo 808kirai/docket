@@ -42,6 +42,8 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: pytest -q
+      # The eval harness metrics and runner refusals (eval/tests): no network, no datasets opened.
+      - run: pytest -q ../eval/tests
 
   db:
     runs-on: ubuntu-latest
@@ -90,3 +92,44 @@ jobs:
           python-version: "3.12"
       - name: Check that gitleaks blocks a fake key
         run: python scripts/check_secret_scan.py
+
+  # The eval gate (docs/plan.md, rule 8): dev sets only, and only when a prompt, extraction, redaction or rules
+  # file changed. Holdout and test sets never run in CI (eval/run.py refuses them when CI is set).
+  eval-gate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: decide
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          git diff --name-only "origin/$BASE...HEAD" > "$RUNNER_TEMP/changed.txt"
+          python3 eval/gate.py --baseline eval/baseline.json --results eval/baseline.json --changed "$RUNNER_TEMP/changed.txt" --decide "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v7
+        if: steps.decide.outputs.run == 'true'
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        if: steps.decide.outputs.run == 'true'
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install the web packages the bridge runs under
+        if: steps.decide.outputs.run == 'true'
+        working-directory: web
+        run: npm ci
+      - name: Dev runs
+        if: steps.decide.outputs.run == 'true'
+        run: |
+          python3 eval/run.py --suite redaction --split dev
+          python3 eval/run.py --suite checklist-dev --split dev
+      - name: Compare with the baseline
+        if: steps.decide.outputs.run == 'true'
+        run: |
+          python3 eval/gate.py --baseline eval/baseline.json \
+            --results eval/results/redaction-*Z.json eval/results/checklist-dev-*Z.json \
+            --changed "$RUNNER_TEMP/changed.txt"

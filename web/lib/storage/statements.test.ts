@@ -90,6 +90,15 @@ describe('storing a statement', () => {
   });
 });
 
+describe('removing a statement that did not save', () => {
+  it('a refused removal is storage_failed, with no storage text', async () => {
+    const { fetch } = fakeFetch([new Response('{"message":"storage text"}', { status: 500 })]);
+    const error = await removeStatement(options(fetch), `${CASE}/${SHA}.pdf`).catch((e: unknown) => e);
+    expect(error).toMatchObject({ code: 'storage_failed' });
+    expect(String(error)).not.toContain('storage text');
+  });
+});
+
 describe('viewing a statement', () => {
   it('asks for a signed link that lasts the app setting, and returns it in full', async () => {
     const { fetch, seen } = fakeFetch([new Response(JSON.stringify({ signedURL: '/object/sign/statements/x.pdf?token=t' }), { status: 200 })]);

@@ -8,6 +8,8 @@ import { FLOW_DIRECTIONS, movementFromLedgerRow } from '../../../../lib/ledger/r
 import { formatSourceRef } from '../../../../lib/ledger/source';
 import { LedgerRowError, statementLedgerRows, type ReviewRow } from '../../../../lib/ledger/statement-ledger';
 import { base } from '../../../../lib/officer/paths';
+import { extractedRowsQuery, savedRefsQuery } from '../../../../lib/officer/statement-review';
+import { selectAll } from '../../../../lib/officer/upload-state';
 import { officerRest, OFFICER_ROLES } from '../../../../lib/officer/server';
 import { requireStaff } from '../../../../lib/staff/require';
 import type { Lang } from '../../../../lib/i18n';
@@ -58,10 +60,8 @@ async function saveTicked(formData: FormData, caseId: string, documentId: string
   let extracted: Record<string, unknown>[];
   try {
     rest = await officerRest();
-    extracted = await rest.select(
-      'extracted_transactions',
-      `select=id,row_no,occurred_on,paid_in_cents,withdrawn_cents&case_id=eq.${caseId}&document_id=eq.${documentId}`,
-    );
+    // Every row, a page at a time, in row order (see extractedRowsQuery).
+    extracted = await selectAll(rest, 'extracted_transactions', extractedRowsQuery(caseId, documentId));
   } catch {
     return { ok: false, code: 'db_failed' };
   }
@@ -85,10 +85,7 @@ async function saveTicked(formData: FormData, caseId: string, documentId: string
   // A row already saved for this document is refused: nothing is counted twice.
   const refs = ledger.map((row) => formatSourceRef({ kind: 'doc', documentId, rowNo: row.row_no }));
   try {
-    const existing = await rest!.select(
-      'money_movements',
-      `select=source_ref&case_id=eq.${caseId}&source_ref=in.(${refs.map((ref) => `"${encodeURIComponent(ref)}"`).join(',')})`,
-    );
+    const existing = await rest!.select('money_movements', savedRefsQuery(caseId, refs));
     if (existing.length > 0) return { ok: false, code: 'already_saved' };
   } catch {
     return { ok: false, code: 'db_failed' };

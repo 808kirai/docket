@@ -87,6 +87,22 @@ describe('calling the parser', () => {
   });
 });
 
+describe('the password and the timeout', () => {
+  it('sends no password field when there is none, and none for an empty string either', async () => {
+    for (const password of [null, '']) {
+      const { fetch, seen } = fakeFetch(new Response(JSON.stringify(okStatement()), { status: 200 }));
+      await parseStatement(options(fetch), 'mpesa', FILE, password);
+      expect((seen[0].init.body as FormData).has('password')).toBe(false);
+    }
+  });
+
+  it('every request carries an abort signal, so a parser that never answers cannot hold the upload', async () => {
+    const { fetch, seen } = fakeFetch(new Response(JSON.stringify(okStatement()), { status: 200 }));
+    await parseStatement(options(fetch), 'bank', FILE, null);
+    expect(seen[0].init.signal).toBeInstanceOf(AbortSignal);
+  });
+});
+
 describe('the environment', () => {
   it('reads the URL and the secret from DOCSVC_URL and DOCSVC_SHARED_SECRET', () => {
     expect(docsvcOptionsFromEnv({ DOCSVC_URL: 'https://d.example.test', DOCSVC_SHARED_SECRET: 's' })).toEqual({ url: 'https://d.example.test', secret: 's' });

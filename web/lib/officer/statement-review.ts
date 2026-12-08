@@ -39,3 +39,14 @@ export const reviewErrorKey = (code: ReviewErrorCode): MessageKey => ERROR_KEY[c
 /** The label key for each direction an officer may pick. There is no default. */
 export const directionKey = (direction: (typeof FLOW_DIRECTIONS)[number]): MessageKey =>
   `officer.review.direction.${direction}` as MessageKey;
+
+/**
+ * The rows of one statement, in row order. Read a page at a time with selectAll: the order is stable, so no row
+ * repeats or is skipped when the API caps a page.
+ */
+export const extractedRowsQuery = (caseId: string, documentId: string): string =>
+  `select=id,row_no,occurred_on,paid_in_cents,withdrawn_cents&case_id=eq.${caseId}&document_id=eq.${documentId}&order=row_no.asc`;
+
+/** Movements already saved under these source refs. One is enough to refuse the save, so the read is limited to one. */
+export const savedRefsQuery = (caseId: string, refs: readonly string[]): string =>
+  `select=source_ref&case_id=eq.${caseId}&source_ref=in.(${refs.map((ref) => `"${encodeURIComponent(ref)}"`).join(',')})&limit=1`;

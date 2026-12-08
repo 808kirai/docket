@@ -1,18 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import en from '../i18n/en.json';
 import sw from '../i18n/sw.json';
-import { FLAG_KEY, uploadCodeOf, uploadErrorKey, uploadFlag, uploadStatusOf, type UploadCode, type UploadFlag } from './upload';
+import { FLAG_KEY, uploadCodeOf, uploadErrorKey, uploadErrorOf, uploadFlag, type UploadCode, type UploadFlag } from './upload';
 
 describe('the upload result codes', () => {
   it('a code from the page is accepted only if it is one of ours', () => {
     expect(uploadCodeOf('wrong_password')).toBe('wrong_password');
+    expect(uploadCodeOf('already_uploaded')).toBe('already_uploaded');
     expect(uploadCodeOf('done')).toBeNull();
     expect(uploadCodeOf('<script>')).toBeNull();
     expect(uploadCodeOf(undefined)).toBeNull();
   });
 
   it('every code has a message in English and in Kiswahili', () => {
-    const codes = ['password_needed', 'wrong_password', 'not_a_pdf', 'file_too_large', 'docsvc_not_available', 'docsvc_failed', 'storage_failed', 'db_failed', 'forbidden', 'no_file', 'bad_request'] as UploadCode[];
+    const codes = ['password_needed', 'wrong_password', 'not_a_pdf', 'file_too_large', 'docsvc_not_available', 'docsvc_failed', 'storage_failed', 'db_failed', 'forbidden', 'no_file', 'bad_request', 'already_uploaded'] as UploadCode[];
     for (const code of codes) {
       const key = uploadErrorKey(code);
       expect(en[key], `en ${key}`).toBeTruthy();
@@ -28,22 +29,18 @@ describe('the upload result codes', () => {
   });
 });
 
-describe('what the page shows after an upload, from its query string', () => {
-  it('a finished upload shows its flag and the two counts', () => {
-    expect(uploadStatusOf({ upload: 'done', flag: 'inconsistent', rows: '12', skipped: '2' })).toEqual({ kind: 'done', flag: 'inconsistent', rows: 12, skipped: 2 });
-  });
-
-  it('a finished upload with a flag, or counts, that are not ours is shown as nothing', () => {
-    expect(uploadStatusOf({ upload: 'done', flag: 'verified', rows: '1', skipped: '0' })).toBeNull();
-    expect(uploadStatusOf({ upload: 'done', flag: 'ok', rows: '1e3', skipped: '0' })).toBeNull();
-    expect(uploadStatusOf({ upload: 'done', flag: 'ok', rows: '-1', skipped: '0' })).toBeNull();
-    expect(uploadStatusOf({ upload: 'done', flag: 'ok', skipped: '0' })).toBeNull();
-  });
-
+describe('the page shows refusals from its query string only; a result comes from the database', () => {
   it('a refusal is its code', () => {
-    expect(uploadStatusOf({ upload: 'wrong_password' })).toEqual({ kind: 'error', code: 'wrong_password' });
-    expect(uploadStatusOf({ upload: 'drop table' })).toBeNull();
-    expect(uploadStatusOf({})).toBeNull();
+    expect(uploadErrorOf({ upload: 'wrong_password' })).toBe('wrong_password');
+  });
+
+  it('a success in the address is not a result: the page shows nothing from it', () => {
+    expect(uploadErrorOf({ upload: 'done' })).toBeNull();
+    expect(uploadErrorOf({})).toBeNull();
+  });
+
+  it('anything that is not one of our codes is shown as nothing', () => {
+    expect(uploadErrorOf({ upload: 'drop table' })).toBeNull();
   });
 });
 
