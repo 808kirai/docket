@@ -36,6 +36,26 @@ describe('what is on file for a case, from the database', () => {
     expect((await storedStatement(rest, CASE))?.check).toBeNull();
   });
 
+  it('asks for the latest statement first, and only for the two statement types', async () => {
+    const { rest, select } = fakeRest([{ id: DOC, statement_check: 'ok' }], []);
+    await storedStatement(rest, CASE);
+    expect(select.mock.calls[0][1]).toBe(
+      `select=id,statement_check&case_id=eq.${CASE}&type=in.(mpesa_statement,bank_statement)&order=created_at.desc&limit=1`,
+    );
+  });
+
+  it('counts rows past the first page: the API returns at most 1000 at a time, so the count reads every page', async () => {
+    const pages = [Array.from({ length: 1000 }, (_, i) => ({ id: `a${i}` })), [{ id: 'b1' }, { id: 'b2' }, { id: 'b3' }]];
+    const select = vi.fn(async (table: string, query: string) => {
+      if (table === 'documents') return [{ id: DOC, statement_check: 'ok' }];
+      return query.includes('offset=1000') ? pages[1] : query.includes('offset=0') ? pages[0] : [];
+    });
+    const rest = { select, insert: vi.fn(), rpc: vi.fn() } as unknown as Rest;
+    expect(await storedStatement(rest, CASE)).toEqual({ documentId: DOC, check: 'ok', rows: 1003 });
+    const rowQueries = select.mock.calls.filter((call) => call[0] === 'extracted_transactions').map((call) => call[1]);
+    expect(rowQueries.every((query) => query.includes('limit=1000'))).toBe(true);
+  });
+
   it('a case id that is not a uuid is not read at all', async () => {
     const { rest, select } = fakeRest([], []);
     expect(await storedStatement(rest, 'nope')).toBeNull();

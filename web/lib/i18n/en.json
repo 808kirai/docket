@@ -367,7 +367,6 @@
   "officer.upload.kind.mpesa": "M-Pesa statement",
   "officer.upload.kind.bank": "Bank",
   "officer.upload.submit": "Upload and check",
-  "officer.upload.done": "Statement saved: {rows} rows to review, {skipped} rows that did not move money.",
   "officer.upload.flag.ok": "No break found in the balances.",
   "officer.upload.flag.inconsistent": "Flag: the balances are inconsistent somewhere in this statement. Check the rows the reader marked.",
   "officer.upload.flag.unchecked": "Unchecked: there was nothing to compare in this statement.",

@@ -46,6 +46,7 @@ vi.mock('../../../../lib/storage/statements', async (importOriginal) => ({
   removeStatement: store.removeStatement,
 }));
 
+import { createHash } from 'node:crypto';
 import { uploadStatement } from './upload-actions';
 
 const CASE = '11111111-2222-3333-4444-555555555555';
@@ -209,6 +210,35 @@ describe('the evidence upload: an officer, a checked file, a stored object, a do
   it('the Kiswahili page comes back to the Kiswahili case page', async () => {
     const to = await redirectOf(uploadStatement(form({ lang: 'sw', caseId: CASE, kind: 'bank' })));
     expect(to).toBe(`/sw/staff/cases/${CASE}?upload=done`);
+  });
+});
+
+describe('the evidence upload: each check the rows and the document rely on', () => {
+  it('the document type follows the kind: an M-Pesa file is an M-Pesa statement, a bank file a bank statement', async () => {
+    await redirectOf(uploadStatement(form({ lang: 'en', caseId: CASE, kind: 'mpesa' })));
+    expect(rest.insertReturning.mock.calls[0][1]).toMatchObject({ type: 'mpesa_statement' });
+    await redirectOf(uploadStatement(form({ lang: 'en', caseId: CASE, kind: 'bank' })));
+    expect(rest.insertReturning.mock.calls[1][1]).toMatchObject({ type: 'bank_statement' });
+  });
+
+  it('the uploader role is the signed-in role: a senior officer\'s upload says senior_officer', async () => {
+    guard.result = { status: 'ok', userId: 'senior-1', role: 'senior_officer' };
+    await redirectOf(uploadStatement(form({ lang: 'en', caseId: CASE, kind: 'bank' })));
+    expect(rest.insertReturning.mock.calls[0][1]).toMatchObject({ uploader_role: 'senior_officer' });
+  });
+
+  it('the same-file lookup asks for this case and this file\'s hash, and for nothing else', async () => {
+    await redirectOf(uploadStatement(form({ lang: 'en', caseId: CASE, kind: 'bank' })));
+    const sha = createHash('sha256').update(PDF).digest('hex');
+    const lookup = rest.select.mock.calls.find((call) => call[0] === 'documents');
+    expect(lookup?.[1]).toContain(`case_id=eq.${CASE}`);
+    expect(lookup?.[1]).toContain(`sha256=eq.${sha}`);
+  });
+
+  it('a zero-byte file is no_file, and the parser is not called', async () => {
+    const empty = new File([], 'empty.pdf', { type: 'application/pdf' });
+    expect(await redirectOf(uploadStatement(form({ lang: 'en', caseId: CASE, kind: 'bank' }, empty)))).toBe(`/staff/cases/${CASE}?upload=no_file`);
+    expect(parser.parse).not.toHaveBeenCalled();
   });
 });
 

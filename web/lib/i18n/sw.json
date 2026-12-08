@@ -367,7 +367,6 @@
   "officer.upload.kind.mpesa": "Taarifa ya M-Pesa",
   "officer.upload.kind.bank": "Benki",
   "officer.upload.submit": "Pakia na kukagua",
-  "officer.upload.done": "Taarifa imehifadhiwa: safu {rows} za kukagua, safu {skipped} ambazo hazikuhamisha pesa.",
   "officer.upload.flag.ok": "Hakuna mvunjiko uliopatikana kwenye salio.",
   "officer.upload.flag.inconsistent": "Alama: salio hazilingani mahali fulani kwenye taarifa hii. Kagua safu alizoweka alama msomaji.",
   "officer.upload.flag.unchecked": "Haijakaguliwa: hakuna cha kulinganisha kwenye taarifa hii.",
