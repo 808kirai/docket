@@ -1,8 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { connection } from 'next/server';
+import { describe, expect, it, vi } from 'vitest';
 import { deadlineExpiresAt } from '../rules/index';
 import { loadRespondPage } from './page-data';
 import type { Rest } from './rest';
 import { hashToken } from './token';
+
+// The page waits for the request before it reads the clock (cacheComponents). Outside Next there is no request, so
+// the test replaces connection() with a stub and checks that it is called exactly when no time is passed in.
+vi.mock('next/server', () => ({ connection: vi.fn(async () => {}) }));
 
 const SECRET = 's'.repeat(40);
 const CASE = '55555555-5555-4555-8555-555555555555';
@@ -75,6 +80,32 @@ describe('the answer page', () => {
 
   it('never reads a token of the wrong shape, and never writes', async () => {
     expect(await loadRespondPage(rest(), config, 'short', NOW)).toEqual({ state: 'unknown' });
+  });
+});
+
+describe('reading the clock while the request is live', () => {
+  const fake = (): Rest => ({
+    async select(table) {
+      if (table === 'advocate_links') return [{ id: 'l', case_id: CASE, advocate_id: 'a', expires_at: '2026-12-13T08:00:00Z', used_at: null, revoked_at: null }];
+      if (table === 'ledger_lines') return lines;
+      if (table === 'deadlines') return [{ last_day: '2026-12-14' }];
+      return [];
+    },
+    async insert() { throw new Error('the page never writes'); },
+    async rpc() { throw new Error('the page never writes'); },
+  });
+
+  it('waits for the request when no time is passed in', async () => {
+    vi.mocked(connection).mockClear();
+    const page = await loadRespondPage(fake(), config, TOKEN);
+    expect(connection).toHaveBeenCalledTimes(1);
+    expect(page.state).toBe('open');
+  });
+
+  it('does not wait when the time is passed in, as the tests do', async () => {
+    vi.mocked(connection).mockClear();
+    await loadRespondPage(fake(), config, TOKEN, NOW);
+    expect(connection).not.toHaveBeenCalled();
   });
 });
 

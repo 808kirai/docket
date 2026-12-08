@@ -1,5 +1,6 @@
 // What the advocate's answer page shows, read through the link. Reads only. The page shows the open
 // payments and the last day from the notice; nothing here says what silence means (R03, R07).
+import { connection } from 'next/server';
 import { isOverdue } from '../rules/index';
 import { LinkError } from './errors';
 import { readLink, type LinkConfig } from './link';
@@ -26,7 +27,16 @@ async function lastDayOf(rest: Rest, caseId: string): Promise<string | null> {
   return typeof value === 'string' ? value : null;
 }
 
-export async function loadRespondPage(rest: Rest, config: LinkConfig, token: string, now: Date = new Date()): Promise<RespondPage> {
+/**
+ * The current time, read only once the request has started. With cacheComponents, reading the clock while the page
+ * is prerendered is an error, so the page waits for the request first (`connection()`).
+ */
+async function requestTime(): Promise<Date> {
+  await connection();
+  return new Date();
+}
+
+export async function loadRespondPage(rest: Rest, config: LinkConfig, token: string, now?: Date): Promise<RespondPage> {
   const link = await readLink(rest, config, token);
   if (!link) return { state: 'unknown' };
   if (link.state !== 'open') return { state: link.state };
@@ -43,11 +53,12 @@ export async function loadRespondPage(rest: Rest, config: LinkConfig, token: str
     return { id: String(row.id), description: String(row.description), amountCents: amount };
   });
   const lastDay = await lastDayOf(rest, link.caseId);
+  const at = now ?? (await requestTime());
   return {
     state: 'open',
     caseId: link.caseId,
     lines,
     lastDay,
-    pastLastDay: lastDay !== null && isOverdue(now.toISOString(), lastDay),
+    pastLastDay: lastDay !== null && isOverdue(at.toISOString(), lastDay),
   };
 }
