@@ -23,8 +23,23 @@ class TriggerTests(unittest.TestCase):
     def test_windows_paths_are_read_too(self):
         self.assertTrue(gate.touches_gate([r"web\lib\rules\index.ts"]))
 
+    def test_files_that_can_change_a_score_run_the_gate(self):
+        # The gold labels, the runner, the metrics, the bridge, the gate itself, the baseline and the workflow.
+        for path in [
+            "eval/data/redaction-dev.jsonl",
+            "eval/data/checklist-dev.jsonl",
+            "eval/run.py",
+            "eval/metrics.py",
+            "eval/bridge/suite.ts",
+            "eval/gate.py",
+            "eval/baseline.json",
+            ".github/workflows/ci.yml",
+        ]:
+            self.assertTrue(gate.touches_gate([path]), path)
+
     def test_other_files_do_not_run_the_gate(self):
-        self.assertFalse(gate.touches_gate(["web/components/officer-pages.tsx", "docs/plan.md", "eval/run.py"]))
+        self.assertFalse(gate.touches_gate(["web/components/officer-pages.tsx", "docs/plan.md"]))
+        self.assertFalse(gate.touches_gate(["eval/report.py", "eval/REPORT.md", "eval/tests/test_gate.py"]))
         self.assertFalse(gate.touches_gate([]))
 
 

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { APP_SETTINGS } from "./lib/config/app-settings";
 
 // The advocate's answer page is reached by a token in its address. Nothing on it may be cached,
 // indexed, or handed to another site as a referrer (see lib/advocate-link/headers.ts).
@@ -12,6 +13,13 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // The statement upload is a server action that carries a PDF: the limit is the product cap plus a margin
+  // (APP_SETTINGS). Next's default is 1 MB.
+  experimental: {
+    serverActions: {
+      bodySizeLimit: `${Math.ceil((APP_SETTINGS.statementMaxBytes + APP_SETTINGS.statementRequestMarginBytes) / (1024 * 1024))}mb`,
+    },
+  },
   turbopack: {
     rules: {
       "*.css": {
@@ -24,6 +32,9 @@ const nextConfig: NextConfig = {
     return [
       { source: "/respond/:token", headers: ANSWER_PAGE_HEADERS },
       { source: "/sw/respond/:token", headers: ANSWER_PAGE_HEADERS },
+      // The tracker takes a PIN: nothing cached, indexed or sent as a referrer.
+      { source: "/track", headers: ANSWER_PAGE_HEADERS },
+      { source: "/sw/track", headers: ANSWER_PAGE_HEADERS },
     ];
   },
 };

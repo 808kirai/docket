@@ -10,7 +10,10 @@ import type { RegisterLookup } from "@/lib/verification/types";
 import { officerRest, OFFICER_ROLES } from "@/lib/officer/server";
 import { requireStaff } from "@/lib/staff/require";
 import { notFound } from "next/navigation";
-import { decideApproval, decideDraft, decideIssue, decideReview, decideRoute } from "@/app/staff/cases/[id]/actions";
+import { uploadStatement } from "@/app/staff/cases/[id]/upload-actions";
+import { uploadErrorOf } from "@/lib/officer/upload";
+import { storedStatement } from "@/lib/officer/upload-state";
+import { decideApproval, decideDraft, decideIssue, decideReview, decideRoute, requestSuggestion } from "@/app/staff/cases/[id]/actions";
 import { t } from "@/lib/i18n";
 import { isDemoMode } from "@/lib/timers/demo-clock";
 import { clockStatusOf } from "@/lib/officer/clock";
@@ -24,7 +27,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function CaseRoute({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; error?: string; clock?: string; draft?: string; issued?: string; vq?: string; vadm?: string; verified?: string }> }) {
+export default async function CaseRoute({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; error?: string; ai?: string; upload?: string; clock?: string; draft?: string; issued?: string; vq?: string; vadm?: string; verified?: string }> }) {
   const { id } = await params;
   const query = await searchParams;
   const staff = await requireStaff("sw", `/sw/staff/cases/${id}`, OFFICER_ROLES);
@@ -45,6 +48,13 @@ export default async function CaseRoute({ params, searchParams }: { params: Prom
     view = null;
   }
   if (!view) notFound();
+  let stored = null;
+  try {
+    stored = await storedStatement(await officerRest(), id);
+  } catch {
+    stored = null;
+  }
   const clock = { show: isDemoMode(), back: `/sw/staff/cases/${id}`, status: clockStatusOf(query.clock), action: skipClock };
-  return <CasePage lang="sw" view={view} done={query.done === "1"} error={query.error ?? null} routeAction={decideRoute} reviewAction={decideReview} approveAction={decideApproval} draftAction={decideDraft} issueAction={decideIssue} drafted={query.draft === "1"} capped={query.draft === "capped"} issued={query.issued === "1"} evidence={evidence ? <EvidencePanel lang="sw" view={evidence} /> : null} clock={clock} />;
+  const upload = { stored, error: uploadErrorOf(query), action: uploadStatement };
+  return <CasePage lang="sw" view={view} done={query.done === "1"} error={query.error ?? null} routeAction={decideRoute} reviewAction={decideReview} approveAction={decideApproval} draftAction={decideDraft} issueAction={decideIssue} drafted={query.draft === "1"} capped={query.draft === "capped"} issued={query.issued === "1"} evidence={evidence ? <EvidencePanel lang="sw" view={evidence} /> : null} clock={clock} suggestAction={requestSuggestion} aiState={query.ai === "1" ? "asked" : query.ai === "0" ? "failed" : query.ai === "corpus" ? "corpus" : null} upload={upload} />;
 }

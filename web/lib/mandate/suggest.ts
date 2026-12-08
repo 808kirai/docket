@@ -16,6 +16,7 @@ import { hardOutcome, type HardInput } from './hard-rules';
 import { retrieve } from './retrieve';
 import { RouteSuggestionSchema, type RouteSuggestion } from './schema';
 import type { Route } from '../rules/types';
+import type { Party } from '../redact';
 
 export const PROMPT_VERSION = 'mandate-v1';
 const INSTRUCTIONS = [
@@ -39,6 +40,8 @@ export interface SuggestInput extends HardInput {
   complaint: string;
   corpus: readonly Chunk[];
   k?: number;
+  /** People the form already names. Passed to the redactor as known parties (lib/redact.ts). */
+  parties?: readonly Party[];
 }
 
 export interface SuggestOptions {
@@ -69,6 +72,8 @@ export async function suggestMandate(input: SuggestInput, options: SuggestOption
     schema: RouteSuggestionSchema,
     scope: input.scope,
     promptVersion: PROMPT_VERSION,
+    // The people the case already names (the form's parties): every part of their names is redacted.
+    parties: input.parties,
   }, options.llm ?? {});
 
   if (!answer.ok) return { status: 'needs_human', why: answer.why };

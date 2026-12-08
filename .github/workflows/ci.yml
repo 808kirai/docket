@@ -103,8 +103,10 @@ jobs:
         with:
           fetch-depth: 0
       - id: decide
+        env:
+          BASE: ${{ github.base_ref }}
         run: |
-          git diff --name-only "origin/${{ github.base_ref }}...HEAD" > "$RUNNER_TEMP/changed.txt"
+          git diff --name-only "origin/$BASE...HEAD" > "$RUNNER_TEMP/changed.txt"
           python3 eval/gate.py --baseline eval/baseline.json --results eval/baseline.json --changed "$RUNNER_TEMP/changed.txt" --decide "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v7
         if: steps.decide.outputs.run == 'true'
