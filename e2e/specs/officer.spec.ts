@@ -2,16 +2,10 @@
 // Logins default to the seeded officer and senior officer, with DEMO_USER_PASSWORD from web/.env.local. The
 // four-eyes flow approves the drafted order from the setup step, so it CHANGES the demo database: run
 // DASHBOARD_DATA=1 make seed again before each run (see e2e/README.md).
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { requireEnv, requireFixture } from "./env";
 import { en } from "../support/strings";
-
-async function signIn(page: Page, email: string, password: string) {
-  await page.goto("/staff/sign-in");
-  await page.getByLabel(en("staff.email")).fill(email);
-  await page.getByLabel(en("staff.password")).fill(password);
-  await page.getByRole("button", { name: en("staff.submit") }).click();
-}
+import { signIn } from "../support/officer-session";
 
 test("an officer signs in and sees the case queue", async ({ page }) => {
   const env = requireEnv("E2E_OFFICER_EMAIL", "E2E_OFFICER_PASSWORD");
