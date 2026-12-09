@@ -59,6 +59,10 @@ Run these from the repository root (`C:\dev\docket`) in Windows PowerShell. Each
    make e2e
    ```
 
+   On a slow machine, run the web app as a production build instead of the dev server (the first page of a dev server
+   compiles while the test waits): set `E2E_PROD=1` before `make e2e`. The build takes a few minutes once. The test wait is 15 s
+   per expectation in both modes.
+
 4. Reset the demo when you are done (the reply link and drafted order are single-use and expire, so this also clears them):
 
    ```

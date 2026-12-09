@@ -14,6 +14,9 @@ export default defineConfig({
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  // 15 s for each expectation. A dev server compiles a page on its first request, which on a slow machine takes longer
+  // than the 5 s default; a production build does not. The assertions are unchanged; only the wait is longer.
+  expect: { timeout: 15_000 },
   reporter: [["list"], ["html", { open: "never", outputFolder: "playwright-report" }]],
   use: {
     baseURL,
@@ -31,12 +34,21 @@ export default defineConfig({
       testIgnore: /prepare\.setup\.ts$/,
     },
   ],
+  // E2E_PROD=1 runs the web app as a production build (the same build the live demo runs). It is the recommended way on
+  // a slow machine: the build takes a few minutes once, and then no page compiles while a test waits for it.
   webServer: process.env.E2E_BASE_URL
     ? undefined
-    : {
-        command: "npm --prefix ../web run dev",
-        url: baseURL,
-        reuseExistingServer: !process.env.CI,
-        timeout: 120_000,
-      },
+    : process.env.E2E_PROD
+      ? {
+          command: "npm --prefix ../web run build && npm --prefix ../web run start",
+          url: baseURL,
+          reuseExistingServer: !process.env.CI,
+          timeout: 600_000,
+        }
+      : {
+          command: "npm --prefix ../web run dev",
+          url: baseURL,
+          reuseExistingServer: !process.env.CI,
+          timeout: 120_000,
+        },
 });
