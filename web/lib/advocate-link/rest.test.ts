@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LinkError } from './errors';
-import { createRest, createRestAs } from './rest';
+import { createRest, createRestAs, DuplicateRowError } from './rest';
 
 const KEY = 'service-key-do-not-leak-0123456789';
 const URL_BASE = 'https://db.example.test';
@@ -48,6 +48,16 @@ describe('the REST client', () => {
     expect((caught as LinkError).code).toBe('db_failed');
     expect((caught as Error).message).toBe('db_failed');
     expect(JSON.stringify(caught)).not.toContain('Sampuli');
+  });
+
+  it('raises DuplicateRowError for a unique violation (23505), without the database text', async () => {
+    const text = 'duplicate key value violates unique constraint money_movements_one_statement_row, Key (case_id, source_ref)=(x)';
+    const rest = createRest({ url: URL_BASE, serviceKey: KEY, fetch: fakeFetch(() => json({ code: '23505', message: text }, 409)).fn });
+    let caught: unknown;
+    try { await rest.insertMany!('money_movements', [{ case_id: 'x' }]); } catch (error) { caught = error; }
+    expect(caught).toBeInstanceOf(DuplicateRowError);
+    expect((caught as Error).message).toBe('duplicate');
+    expect(JSON.stringify(caught)).not.toContain('money_movements');
   });
 
   it('treats a network failure as db_failed, and does not print the cause', async () => {

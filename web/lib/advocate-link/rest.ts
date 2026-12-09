@@ -3,6 +3,14 @@
 // known link codes; anything else becomes db_failed, because a database message can name a person.
 import { DB_LINK_CODES, isDbLinkCode, LinkError } from './errors';
 
+/** A unique violation from the database: the row is already saved. Carries no database text. */
+export class DuplicateRowError extends Error {
+  constructor() {
+    super('duplicate');
+    this.name = 'DuplicateRowError';
+  }
+}
+
 export interface RestOptions {
   url: string; // NEXT_PUBLIC_SUPABASE_URL
   serviceKey: string; // SUPABASE_SERVICE_ROLE_KEY
@@ -55,7 +63,9 @@ function makeClient(url: string, headers: Record<string, string>, fetchFn: typeo
       throw new LinkError('db_failed');
     }
     if (!response.ok) {
-      const body = (await response.json().catch(() => null)) as { message?: unknown } | null;
+      const body = (await response.json().catch(() => null)) as { code?: unknown; message?: unknown } | null;
+      // 23505 is a unique violation: the row is already there. Raised without the database's own text.
+      if (body?.code === '23505') throw new DuplicateRowError();
       const message = typeof body?.message === 'string' ? body.message : '';
       throw new LinkError(isDbLinkCode(message) ? (message as (typeof DB_LINK_CODES)[number]) : 'db_failed');
     }
