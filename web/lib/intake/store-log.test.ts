@@ -48,3 +48,23 @@ describe('a failed save is logged with its cause only', () => {
     expect(logged()).toContain('SUPABASE_SERVICE_ROLE_KEY');
   });
 });
+
+describe('a failed save, more cases', () => {
+  it('a reply whose code is free text is not logged at all: only the HTTP status is', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const reply = new Response(JSON.stringify({ code: 'Synthetic-Secret words in a code' }), { status: 400 });
+    await saveRecord(ROW, ENV, (async () => reply) as unknown as typeof fetch);
+    expect(logged()).toContain('HTTP 400');
+    expect(logged()).not.toContain('Synthetic-Secret');
+    expect(logged()).not.toContain('; code');
+  });
+
+  it('a successful reply without a file reference is logged and refused', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const reply = new Response(JSON.stringify({ case_id: '22222222-2222-4222-8222-222222222222' }), { status: 200 });
+    const result = await saveRecord(ROW, ENV, (async () => reply) as unknown as typeof fetch);
+    expect(result).toEqual({ ok: false, why: 'unavailable' });
+    expect(logged()).toContain('without a file reference');
+    expect(logged()).not.toContain('22222222');
+  });
+});
