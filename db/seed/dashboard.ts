@@ -211,6 +211,34 @@ export const DASHBOARD_CASES: readonly CaseSpec[] = [
 
 interface CaseEvent { status: CaseStatus; at: string; step: Step | null }
 
+/** A sentence in the fixture corpus (web/lib/mandate/fixture-corpus.ts), quoted verbatim: the seeded citation. */
+export const SEEDED_QUOTE = 'The Commission may receive and consider a complaint by any person about an advocate.';
+
+/** The route a case's suggestion proposes: the case's last route step, or the first route when it has none yet. */
+export function suggestedRouteOf(events: readonly CaseEvent[]): Route {
+  const routes = events.flatMap((event) => (event.step?.route ? [event.step.route] : []));
+  return routes[routes.length - 1] ?? '53_4_cd';
+}
+
+/**
+ * The output a seeded suggestion stores: the shape storeSuggestion writes (web/lib/mandate/record.ts), so the case
+ * panel reads it as a route suggestion. Made-up text, one citation from the fixture corpus.
+ */
+export function seededSuggestionOutput(route: Route): Record<string, unknown> {
+  return {
+    status: 'suggested',
+    route,
+    suggestion: {
+      route,
+      citations: [{ chunkId: 'fixture-act', quote: SEEDED_QUOTE }],
+      reasons: ['A suggestion made up for the demo record.'],
+      missingFacts: [],
+      confidence: 'medium',
+    },
+    redactedOutput: '[redacted]',
+  };
+}
+
 /** The events of one case, with their instants. Received is 09:00 Nairobi time, every move 10:00. */
 export function eventsOf(spec: CaseSpec, demoDate: string): CaseEvent[] {
   let date = addDays(demoDate, -spec.ago);
@@ -445,7 +473,8 @@ export async function addDashboardData(db: Db, demoDate: string): Promise<{ case
     for (const decision of DECISIONS[spec.decisions ?? 'none'] as readonly Decision[]) {
       const [suggestion] = await db.query<{ id: string }>(
         `insert into public.ai_suggestions (case_id, kind, model, prompt_hash, redacted_input, output_json)
-         values ($1, $2::public.suggestion_kind, 'seed-model', 'seed', '[redacted]', '{}') returning id`, [caseId, decision.kind]);
+         values ($1, $2::public.suggestion_kind, 'seed-model', 'seed', '[redacted]', $3::jsonb) returning id`,
+        [caseId, decision.kind, JSON.stringify(seededSuggestionOutput(suggestedRouteOf(events)))]);
       await db.query(
         `insert into public.review_decisions (suggestion_id, officer_id, action, reason)
          values ($1, $2, $3::public.review_action, $4)`,
