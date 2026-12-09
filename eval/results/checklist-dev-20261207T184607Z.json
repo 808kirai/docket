@@ -1,0 +1,97 @@
+{
+  "run_id": "checklist-dev-20261207T184607Z",
+  "suite": "checklist-dev",
+  "split": "dev",
+  "started_at": "2026-12-07T18:46:07.758251+00:00",
+  "commit": "0456e32cb67f5cfc3e9676c1ea3844994ed25440",
+  "model": "none (rules and code only)",
+  "provider": "none",
+  "prompt_version": "none",
+  "repeats": 3,
+  "dataset": {
+    "file": "eval/data/checklist-dev.jsonl",
+    "sha256": "c3174476aed2a204d79d050c73814fb6d2d5a9077acd636945bd8d60d8abe88e",
+    "n": 20
+  },
+  "labels": "labels not person-reviewed",
+  "metrics": {
+    "per_repeat": [
+      {
+        "recall": {
+          "successes": 96,
+          "n": 96,
+          "rate": 1.0,
+          "low": 0.9615244121423243,
+          "high": 1.0
+        },
+        "precision": {
+          "successes": 96,
+          "n": 96,
+          "rate": 1.0,
+          "low": 0.9615244121423243,
+          "high": 1.0
+        },
+        "tp": 96,
+        "fp": 0,
+        "fn": 0
+      },
+      {
+        "recall": {
+          "successes": 96,
+          "n": 96,
+          "rate": 1.0,
+          "low": 0.9615244121423243,
+          "high": 1.0
+        },
+        "precision": {
+          "successes": 96,
+          "n": 96,
+          "rate": 1.0,
+          "low": 0.9615244121423243,
+          "high": 1.0
+        },
+        "tp": 96,
+        "fp": 0,
+        "fn": 0
+      },
+      {
+        "recall": {
+          "successes": 96,
+          "n": 96,
+          "rate": 1.0,
+          "low": 0.9615244121423243,
+          "high": 1.0
+        },
+        "precision": {
+          "successes": 96,
+          "n": 96,
+          "rate": 1.0,
+          "low": 0.9615244121423243,
+          "high": 1.0
+        },
+        "tp": 96,
+        "fp": 0,
+        "fn": 0
+      }
+    ],
+    "recall": {
+      "rate": 1.0,
+      "n": 96,
+      "low": 0.9615244121423243,
+      "high": 1.0,
+      "repeats": 3
+    },
+    "precision": {
+      "rate": 1.0,
+      "n": 96,
+      "low": 0.9615244121423243,
+      "high": 1.0,
+      "repeats": 3
+    }
+  },
+  "targets": {
+    "recall": 0.9,
+    "precision": 0.8
+  },
+  "missed": []
+}

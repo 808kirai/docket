@@ -10,7 +10,7 @@ else
   VENV_PY := .venv/bin/python
 endif
 
-.PHONY: setup test test-web test-docsvc test-db test-secrets dev-web dev-docsvc seed migrate timers eval e2e
+.PHONY: setup test test-web test-docsvc test-db test-secrets dev-web dev-docsvc seed migrate timers eval eval-report e2e
 
 ## One-time setup: git hook, web and db packages, Python virtual env for docsvc.
 setup:
@@ -61,6 +61,9 @@ timers:
 
 eval:
 	python eval/run.py --suite $(SUITE) --split $(or $(SPLIT),dev)
+
+eval-report:
+	python eval/report.py
 
 # One-time setup: cd e2e && npm ci, then either npx playwright install chromium, or set E2E_CHROME_PATH to a Chrome.
 # The web app starts itself (npm --prefix ../web run dev) unless E2E_BASE_URL is set to a running app.

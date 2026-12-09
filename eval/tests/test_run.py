@@ -1,8 +1,12 @@
 """Refusals of eval/run.py. These check the rules before any dataset file is opened."""
 
+import json
 import os
 import sys
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -50,6 +54,22 @@ class SplitRuleTests(unittest.TestCase):
             run.check_request("nope", "dev", allow_restricted=False, ci=False)
         with self.assertRaises(run.Refused):
             run.check_request("mandate-dev", "holdout", allow_restricted=True, ci=False)
+
+
+class UserRequestedTests(unittest.TestCase):
+    """The summary says the user asked for the run only when --allow-restricted was given. The bridge and the scorer are
+    replaced, so no model or dataset is read beyond the dev label file's name and size."""
+
+    def summary(self, allow_restricted: bool) -> dict:
+        with tempfile.TemporaryDirectory() as tmp,                 mock.patch.object(run, "RESULTS", Path(tmp)),                 mock.patch.object(run, "run_bridge", return_value={"items": []}),                 mock.patch.object(run, "score_checklist", return_value={}),                 mock.patch.object(run, "git_commit", return_value="abc"):
+            path = run.run("checklist-dev", "dev", 1, allow_restricted, ci=False)
+            return json.loads(path.read_text(encoding="utf8"))
+
+    def test_false_without_the_flag(self):
+        self.assertIs(self.summary(allow_restricted=False)["user_requested"], False)
+
+    def test_true_only_with_the_flag(self):
+        self.assertIs(self.summary(allow_restricted=True)["user_requested"], True)
 
 
 if __name__ == "__main__":
