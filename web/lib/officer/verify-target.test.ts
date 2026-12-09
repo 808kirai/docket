@@ -40,7 +40,7 @@ describe('the verification panel target on a case page', () => {
   });
 
   it('both case pages render the panel from that target, in English and Kiswahili', () => {
-    for (const path of ['app/staff/cases/[id]/page.tsx', 'app/sw/staff/cases/[id]/page.tsx']) {
+    for (const path of ['app/(en)/staff/cases/[id]/page.tsx', 'app/(sw)/sw/staff/cases/[id]/page.tsx']) {
       const page = readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
       expect(page, path).toMatch(/\{verification \? <VerificationPanel /);
       expect(page, path).toContain('query.error === "verify" ? null');
