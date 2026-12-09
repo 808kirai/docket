@@ -3,9 +3,9 @@ import type { ReactNode } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { submitReply } from "@/app/respond/actions";
-import { formatKesCents } from "@/lib/advocate-link/money";
 import type { RespondPage as Page } from "@/lib/advocate-link/page-data";
 import { t, type Lang, type MessageKey } from "@/lib/i18n";
+import { formatKsh } from "@/lib/money/display";
 
 const POSITIONS = ["admit", "admit_part", "dispute"] as const;
 const REASONS = ["fees_claimed", "already_paid_to_client", "paid_to_third_party", "never_received", "other"] as const;
@@ -55,7 +55,7 @@ export function RespondPage({ lang, token, data, done, error }: Props) {
           {data.lines.map((line) => (
             <fieldset key={line.id} className="rounded-xl border bg-card p-5">
               <legend className="px-1 text-base font-medium">
-                {line.description} <span className="tabular-nums">KSh {formatKesCents(line.amountCents)}</span>
+                {line.description} <span className="tabular-nums">{formatKsh(line.amountCents)}</span>
               </legend>
               <div className="mt-3 flex flex-col gap-3">
                 {POSITIONS.map((position) => (
