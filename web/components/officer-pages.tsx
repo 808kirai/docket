@@ -7,7 +7,7 @@ import type { CaseView } from "@/lib/officer/data";
 import { auditLines } from "@/lib/officer/audit";
 import { servedAfterDays, DISPUTED_ROUTING_OPTIONS } from "@/lib/officer/nudges";
 import { ROUTES } from "@/lib/rules/constants";
-import { visibleSuggestions } from "@/lib/officer/suggestions";
+import { readableRoute, visibleSuggestions } from "@/lib/officer/suggestions";
 import type { RespondentType } from "@/lib/rules/types";
 import { screeningView } from "@/lib/screening/view";
 import { DRAFT_KINDS, ORDER_KINDS, type DraftKind } from "@/lib/drafts/templates";
@@ -106,19 +106,26 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
             {aiState === "corpus" ? <p role="alert" className="text-sm">{k(lang, "officer.ai.corpus")}</p> : null}
           </form>
         ) : null}
-        {visibleSuggestions(view.suggestions).map((s) => (
-          <form key={s.id} action={reviewAction} className="mt-4 space-y-2 border-t pt-4">
-            <input type="hidden" name="lang" value={lang} />
-            <input type="hidden" name="caseId" value={view.id} />
-            <input type="hidden" name="suggestionId" value={s.id} />
-            <p className="text-sm">{typeof (s.output as { route?: unknown } | null)?.route === "string" ? k(lang, routeKey((s.output as { route: string }).route)) : ""}</p>
-            <textarea name="reason" aria-label={k(lang, "officer.case.reason")} className="w-full border p-2" rows={2} />
-            <div className="flex gap-2">
-              <Button type="submit" name="action" value="accept">{k(lang, "officer.case.accept")}</Button>
-              <Button type="submit" name="action" value="override">{k(lang, "officer.case.override")}</Button>
-            </div>
-          </form>
-        ))}
+        {visibleSuggestions(view.suggestions).map((s) => {
+          const route = readableRoute(s.output, ROUTES);
+          // A stored answer the panel cannot read is said so, and gets no accept or override: there is nothing to decide.
+          if (route === null) {
+            return <p key={s.id} role="alert" className="mt-4 border-t pt-4 text-sm">{k(lang, "officer.case.suggestion_unreadable")}</p>;
+          }
+          return (
+            <form key={s.id} action={reviewAction} className="mt-4 space-y-2 border-t pt-4">
+              <input type="hidden" name="lang" value={lang} />
+              <input type="hidden" name="caseId" value={view.id} />
+              <input type="hidden" name="suggestionId" value={s.id} />
+              <p className="text-sm">{k(lang, routeKey(route))}</p>
+              <textarea name="reason" aria-label={k(lang, "officer.case.reason")} className="w-full border p-2" rows={2} />
+              <div className="flex gap-2">
+                <Button type="submit" name="action" value="accept">{k(lang, "officer.case.accept")}</Button>
+                <Button type="submit" name="action" value="override">{k(lang, "officer.case.override")}</Button>
+              </div>
+            </form>
+          );
+        })}
       </section>
 
       {screening ? (

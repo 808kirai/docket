@@ -10,6 +10,8 @@ export interface Fixtures {
   respondPath?: string;
   /** The staff page of a case with a drafted order, for example /staff/cases/<id>. */
   draftCasePath?: string;
+  /** The staff page of a case that has an advocate linked, for the verification panel, for example /staff/cases/<id>. */
+  verifyCasePath?: string;
 }
 
 export function readFixtures(): Fixtures {
