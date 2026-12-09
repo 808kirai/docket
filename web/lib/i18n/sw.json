@@ -425,6 +425,8 @@
   "officer.screening.r15_pending": "Nafasi ya wakili kwenye Orodha haijathibitishwa bado. Afisa anaikagua.",
   "officer.screening.pointer": "Hakuna kilichopelekwa bado. Tumia fomu ya kupeleka hapa chini kuchagua, pamoja na sababu.",
   "draft.marker": "RASIMU: bado haijaidhinishwa wala kutolewa",
+  "draft.marker.approved": "Imeidhinishwa, bado haijatolewa",
+  "draft.marker.issued": "Imetolewa",
   "draft.call_for_answer.body": "Tume inaomba jibu lako kwa malalamiko {ref}. Tafadhali jibu kabla ya {deadline}.",
   "draft.fee_note_order.body": "Tume inaagiza hati ya kina ya ada kwa ajili ya kutathminiwa katika malalamiko {ref}.",
   "draft.fee_note_order.extra": "Hati ya ada lazima iletwe ndani ya siku {days} za agizo. Isipoletwa ndani ya siku {days} za agizo, Tume inaweza kutathmini ada.",

@@ -425,6 +425,8 @@
   "officer.screening.r15_pending": "The advocate's place on the Roll is not verified yet. The officer checks it.",
   "officer.screening.pointer": "Nothing has been routed. Use the route form below to choose, with a reason.",
   "draft.marker": "DRAFT: not yet approved or issued",
+  "draft.marker.approved": "Approved, not yet issued",
+  "draft.marker.issued": "Issued",
   "draft.call_for_answer.body": "The Commission calls for your answer to the complaint {ref}. Please answer by {deadline}.",
   "draft.fee_note_order.body": "The Commission orders a detailed fee note for taxation in complaint {ref}.",
   "draft.fee_note_order.extra": "The fee note must be produced within {days} days of the order. If it is not produced within {days} days of the order, the Commission may assess the fee.",
