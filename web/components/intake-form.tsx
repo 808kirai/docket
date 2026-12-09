@@ -5,6 +5,7 @@
 // every name, date and amount is read back and confirmed, and the copy is a PDF they download.
 import { useRef, useState, type ReactNode } from "react";
 import { SiteHeader } from "@/components/site-header";
+import { SavedHeading } from "@/components/intake-saved-heading";
 import { t, type Lang, type MessageKey } from "@/lib/i18n";
 import { FIELD_TYPE, NO_UNKNOWN, UNKNOWN } from "@/lib/intake/fields";
 import type { FieldId } from "@/lib/intake/fields";
@@ -291,7 +292,7 @@ export function IntakeForm({ lang }: { lang: Lang }) {
           <h2 id="save-heading" className="text-xl font-normal">{t(lang, "intake.saveHeading")}</h2>
           {saved ? (
             <div role="status" className="space-y-2 rounded border border-border p-4">
-              <p className="font-medium">{t(lang, "intake.savedHeading")}</p>
+              <SavedHeading lang={lang} />
               <p className="text-muted-foreground">{t(lang, "intake.savedLead")}</p>
               <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
                 <dt className="text-sm text-muted-foreground">{t(lang, "intake.fileRefLabel")}</dt>
