@@ -410,7 +410,7 @@
   "officer.ai.asked": "The suggestion is stored below.",
   "officer.ai.failed": "No suggestion could be stored. Try again later, or decide without one.",
   "officer.case.suggestion_unreadable": "This suggestion could not be read, so it cannot be accepted or overridden. It stays on the record.",
-  "officer.ai.corpus": "The corpus of legal texts could not be read. The set-up needs MANDATE_CORPUS_DIR to point at the deployed corpus; the suggestion was not made.",
+  "officer.ai.corpus": "No suggestion could be stored. Try again later, or decide without one.",
   "intake.field.app_respondent_type": "Who is this complaint against?",
   "intake.option.advocate": "An advocate",
   "intake.option.firm": "A law firm",
