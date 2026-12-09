@@ -58,7 +58,8 @@ test("Mr Odhiambo files against a magistrate and the officer sees the out-of-sco
   await expect(staff.getByRole("listitem").filter({ hasText: "Office of the Judiciary Ombudsman" })).toBeVisible();
 
   // Still received, and the route form is offered to choose from.
-  await expect(staff.getByText(en("officer.status.received"), { exact: true }).first()).toBeVisible();
+  // The status line is one paragraph, "Status: Received" (the label, then the status word).
+  await expect(staff.getByText(`${en("officer.case.status")}: ${en("officer.status.received")}`, { exact: true })).toBeVisible();
   await expect(staff.getByRole("heading", { name: en("officer.case.route_title") })).toBeVisible();
   await expect(staff.getByRole("button", { name: en("officer.case.route_submit") })).toBeVisible();
 
