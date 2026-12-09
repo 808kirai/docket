@@ -4,7 +4,7 @@ import { loadCase } from "@/lib/officer/data";
 import { loadEvidence, type EvidenceView } from "@/lib/officer/evidence";
 import { EvidencePanel } from "@/components/officer-evidence";
 import { VerificationPanel } from "@/components/officer-verification";
-import { loadVerificationTarget, lookupRegister, type VerificationTarget } from "@/lib/officer/verify";
+import { verificationTargetOrNull, lookupRegister, type VerificationTarget } from "@/lib/officer/verify";
 import { decideVerification } from "@/app/(en)/staff/cases/[id]/verification-action";
 import type { RegisterLookup } from "@/lib/verification/types";
 import { officerRest, OFFICER_ROLES } from "@/lib/officer/server";
@@ -45,7 +45,7 @@ export default async function CaseRoute({ params, searchParams }: { params: Prom
     view = await loadCase(rest, id);
     // The evidence panel is optional: if it cannot be read, the case still shows.
     if (view) evidence = await loadEvidence(rest, id).catch(() => null);
-    if (view) verification = await loadVerificationTarget(rest, id).catch(() => null);
+    if (view) verification = await verificationTargetOrNull(rest, id);
     // A lookup runs only when the officer searched; it returns candidates and records nothing.
     if (view && query.vq) lookup = await lookupRegister({ name: query.vq, admissionNo: query.vadm || undefined }).catch(() => null);
   } catch {
@@ -73,5 +73,5 @@ export default async function CaseRoute({ params, searchParams }: { params: Prom
   } catch {
     money = null;
   }
-    return <CasePage lang="sw" view={view} done={query.done === "1"} error={query.error ?? null} routeAction={decideRoute} reviewAction={decideReview} approveAction={decideApproval} draftAction={decideDraft} issueAction={decideIssue} drafted={query.draft === "1"} capped={query.draft === "capped"} issued={query.issued === "1"} evidence={evidence ? <EvidencePanel lang="sw" view={evidence} /> : null} clock={clock} suggestAction={requestSuggestion} aiState={query.ai === "1" ? "asked" : query.ai === "0" ? "failed" : query.ai === "corpus" ? "corpus" : null} upload={upload} review={review} money={money} />;
+    return <CasePage lang="sw" view={view} done={query.done === "1"} error={query.error === "verify" ? null : query.error ?? null} routeAction={decideRoute} reviewAction={decideReview} approveAction={decideApproval} draftAction={decideDraft} issueAction={decideIssue} drafted={query.draft === "1"} capped={query.draft === "capped"} issued={query.issued === "1"} evidence={<>{evidence ? <EvidencePanel lang="sw" view={evidence} /> : null}{verification ? <VerificationPanel lang="sw" path={`/sw/staff/cases/${id}`} target={verification} lookup={lookup} query={query.vq ? { name: query.vq, admissionNo: query.vadm ?? "" } : null} action={decideVerification} verified={query.verified === "1"} error={query.error === "verify"} /> : null}</>} clock={clock} suggestAction={requestSuggestion} aiState={query.ai === "1" ? "asked" : query.ai === "0" ? "failed" : query.ai === "corpus" ? "corpus" : null} upload={upload} review={review} money={money} />;
 }

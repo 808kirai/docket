@@ -3,6 +3,7 @@
 // The database then writes the advocate's three columns through confirm_advocate_verification (0017), and the
 // record goes into verification_records under the officer's own session. The officer confirms; nothing here
 // calls an advocate verified or authentic, and no case status moves.
+import { LinkError } from '../advocate-link/errors';
 import type { Rest } from '../advocate-link/rest';
 import { createMockAdapter } from '../verification/adapters';
 import { confirmVerification, type Choice, type Confirmation } from '../verification/confirm';
@@ -129,3 +130,17 @@ export async function planVerification(input: {
 }
 
 export type { AdvocateMatch };
+
+/**
+ * The verification panel's target for a case page, or null when it cannot be read. A failure is logged by its code and
+ * table only (never the case id or any advocate detail), so the page can say the panel is missing and the log says why.
+ */
+export async function verificationTargetOrNull(rest: Rest, caseId: string): Promise<VerificationTarget | null> {
+  try {
+    return await loadVerificationTarget(rest, caseId);
+  } catch (error) {
+    const code = error instanceof LinkError ? error.code : error instanceof Error ? error.name : 'unknown';
+    console.error(`case page: the verification panel could not be read (${code})`);
+    return null;
+  }
+}
