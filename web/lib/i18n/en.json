@@ -426,6 +426,7 @@
   "officer.screening.pointer": "Nothing has been routed. Use the route form below to choose, with a reason.",
   "draft.marker": "DRAFT: not yet approved or issued",
   "draft.marker.approved": "Approved, not yet issued",
+  "draft.marker.approved_only": "Approved",
   "draft.marker.issued": "Issued",
   "draft.call_for_answer.body": "The Commission calls for your answer to the complaint {ref}. Please answer by {deadline}.",
   "draft.fee_note_order.body": "The Commission orders a detailed fee note for taxation in complaint {ref}.",

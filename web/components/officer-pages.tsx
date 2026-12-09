@@ -207,7 +207,7 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
                 <p>{k(lang, `officer.draft.kind.${d.kind}`)} v{d.version} · {k(lang, draftStatusKey(d.status))}{d.approvedBy1 ? " · 1" : ""}{d.approvedBy2 ? " · 2" : ""}</p>
                 {d.amountCents !== null ? <p>{k(lang, "officer.draft.amount_shown")}: {formatKes(d.amountCents)}</p> : null}
                 {/* The text the approvers read. Shown in full, before any approval. */}
-                <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed">{bodyForStatus(d.body, d.status, lang)}</pre>
+                <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed">{bodyForStatus(d.body, d.status, lang, d.kind, view.status)}</pre>
               </div>
               {d.status === "approved" && ORDER_KINDS.includes(d.kind as DraftKind) && view.status === "order_drafted" ? (
                 <form action={issueAction}>
