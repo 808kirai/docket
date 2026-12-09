@@ -27,15 +27,20 @@ test("an officer moves the demo clock on by a number of days", async ({ page }) 
   await expect(page.getByText(en("officer.clock.done"), { exact: true })).toBeVisible();
 });
 
-test("the demo clock refuses a number of days that is not a whole number from 1 to 365", async ({ page }) => {
+test("the demo clock offers only whole-number day choices from 1 to 365", async ({ page }) => {
+  // The form is a list of day counts, so an officer cannot type 0, 366 or 1.5. The server refuses such a count if it is
+  // sent anyway (lib/timers skipDemoClock, unit-tested); this check is that the list offers only valid choices.
   const env = requireEnv("E2E_OFFICER_EMAIL", "E2E_OFFICER_PASSWORD");
   const casePath = requireFixture("draftCasePath", "DASHBOARD_DATA=1 make seed");
   await signIn(page, env.E2E_OFFICER_EMAIL, env.E2E_OFFICER_PASSWORD);
   await page.goto(casePath);
   test.skip(!(await clockControlIsShown(page)), "DEMO_MODE=true is not set in web/.env.local, so the demo clock is hidden.");
 
-  // A refused entry does not move the clock, so this check is safe to repeat.
-  await page.getByLabel(en("officer.clock.days"), { exact: true }).fill("0");
-  await page.getByRole("button", { name: en("officer.clock.submit"), exact: true }).click();
-  await expect(page.getByText(en("officer.clock.days_invalid"), { exact: true })).toBeVisible();
+  const values = await page.getByLabel(en("officer.clock.days"), { exact: true }).locator("option").evaluateAll(
+    (options) => options.map((o) => (o as HTMLOptionElement).value),
+  );
+  expect(values.length).toBeGreaterThan(0);
+  for (const value of values) {
+    expect(Number.isInteger(Number(value)) && Number(value) >= 1 && Number(value) <= 365, value).toBe(true);
+  }
 });
