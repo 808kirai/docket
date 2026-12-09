@@ -153,6 +153,17 @@ describe('the statement review: an officer, only what is ticked, a direction for
     expect(movements[0].source_ref).toBe(`doc:${DOC}#row:1`);
   });
 
+  it('the saved movements are in row order, whatever order the rows were ticked in', async () => {
+    // Row 2 is ticked before row 1: the movements still go in row order, so the ledger reads as the statement does.
+    const ticked = new FormData();
+    for (const [name, value] of Object.entries({ lang: 'en', caseId: CASE, documentId: DOC, pick_2: '1', dir_2: 'advocate_to_client', pick_1: '1', dir_1: 'client_to_advocate' })) {
+      ticked.append(name, value);
+    }
+    await redirectOf(saveReview(ticked));
+    const [, movements] = rest.insertMany.mock.calls[0];
+    expect(movements.map((m: { source_ref: string }) => m.source_ref)).toEqual([`doc:${DOC}#row:1`, `doc:${DOC}#row:2`]);
+  });
+
   it('the movements are written by the officer\'s own client, and the server-key client is never built', async () => {
     await redirectOf(saveReview(form(base({ pick_1: '1', dir_1: 'client_to_advocate' }))));
     expect(rest.insertMany).toHaveBeenCalledTimes(1);
