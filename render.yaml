@@ -1,0 +1,16 @@
+# The document service (docsvc, FastAPI) on Render. Free plan: it sleeps after a quiet spell, so the first request after
+# that is slow. Values marked sync: false are set in the Render dashboard, never in this file (docs/deploy.md).
+services:
+  - type: web
+    name: acc-docsvc
+    runtime: python
+    plan: free
+    rootDir: docsvc
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: DOCSVC_SHARED_SECRET
+        sync: false
