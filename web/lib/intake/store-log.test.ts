@@ -1,7 +1,8 @@
 // A save that fails is logged with its cause only: the HTTP status and the database error code. The database's own
 // message and details can repeat what the person typed, so they never reach the log.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { saveRecord, type SavedRow } from './store';
+import type { SavedRow } from './save-record';
+import { saveRecord } from './store';
 
 const ROW = {
   name: 'Synthetic Complainant', phone: null, county: null, language: 'en', actingForOther: false,
