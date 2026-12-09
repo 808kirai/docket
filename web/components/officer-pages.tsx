@@ -12,6 +12,7 @@ import type { RespondentType } from "@/lib/rules/types";
 import { screeningView } from "@/lib/screening/view";
 import { DRAFT_KINDS, ORDER_KINDS, type DraftKind } from "@/lib/drafts/templates";
 import { base } from "@/lib/officer/paths";
+import { UnreadableLine } from "@/components/officer-unreadable";
 import { formatNairobiDate, formatNairobiDateTime } from "@/lib/format/nairobi";
 import { formatKes } from "@/lib/drafts/money";
 import { auditEntityKey, deadlineKindKey, deadlineStatusKey, draftStatusKey, routeKey, statusKey } from "@/lib/officer/labels";
@@ -93,6 +94,7 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
             <input type="hidden" name="caseId" value={view.id} />
             <p className="text-sm">{k(lang, "officer.ai.lead")}</p>
             <Button type="submit">{k(lang, "officer.ai.request")}</Button>
+            <UnreadableLine lang={lang} unreadable={view.unreadable} section="suggestions" />
             {aiState === "asked" ? <p role="status" className="text-sm">{k(lang, "officer.ai.asked")}</p> : null}
             {aiState === "failed" ? <p role="alert" className="text-sm">{k(lang, "officer.ai.failed")}</p> : null}
             {aiState === "corpus" ? <p role="alert" className="text-sm">{k(lang, "officer.ai.corpus")}</p> : null}
@@ -167,6 +169,7 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
 
       <section>
         <h2 className="text-xl font-light">{k(lang, "officer.case.deadlines")}</h2>
+        <UnreadableLine lang={lang} unreadable={view.unreadable} section="deadlines" />
         <ul className="mt-4 space-y-1 text-sm">
           {view.deadlines.map((d, i) => {
             const days = d.startsOn ? servedAfterDays(d.startsOn, d.servedAt) : null;
@@ -182,6 +185,7 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
 
       <section>
         <h2 className="text-xl font-light">{k(lang, "officer.case.drafts")}</h2>
+        <UnreadableLine lang={lang} unreadable={view.unreadable} section="drafts" />
         <ul className="mt-4 space-y-3 text-sm">
           {view.drafts.map((d) => (
             <li key={d.id} className="flex items-start justify-between gap-4">
@@ -216,6 +220,7 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
 
       <section>
         <h2 className="text-xl font-light">{k(lang, "officer.case.audit")}</h2>
+        <UnreadableLine lang={lang} unreadable={view.unreadable} section="audit" />
         <ol className="mt-4 space-y-1 text-sm">
           {lines.map((line, i) => (
             <li key={i}>{formatNairobiDateTime(line.at)} · {k(lang, `officer.audit.${line.action}`)} · {k(lang, auditEntityKey(line.entity))}</li>

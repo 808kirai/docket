@@ -36,18 +36,20 @@ export default async function CaseRoute({ params, searchParams }: { params: Prom
   let evidence: EvidenceView | null = null;
   let verification: VerificationTarget | null = null;
   let lookup: RegisterLookup | null = null;
+  // Not found only when the case does not exist (or the officer cannot see it, which RLS shows as no row). A read
+  // that fails is an error page, logged by name, not a missing case. A bad id is a missing case.
+  const rest = await officerRest();
   try {
-    const rest = await officerRest();
     view = await loadCase(rest, id);
-    // The evidence panel is optional: if it cannot be read, the case still shows.
-    if (view) evidence = await loadEvidence(rest, id).catch(() => null);
-    if (view) verification = await loadVerificationTarget(rest, id).catch(() => null);
-    // A lookup runs only when the officer searched; it returns candidates and records nothing.
-    if (view && query.vq) lookup = await lookupRegister({ name: query.vq, admissionNo: query.vadm || undefined }).catch(() => null);
-  } catch {
-    view = null;
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
   }
   if (!view) notFound();
+  // The evidence panel is optional: if it cannot be read, the case still shows.
+  evidence = await loadEvidence(rest, id).catch(() => null);
+  verification = await loadVerificationTarget(rest, id).catch(() => null);
+  // A lookup runs only when the officer searched; it returns candidates and records nothing.
+  if (query.vq) lookup = await lookupRegister({ name: query.vq, admissionNo: query.vadm || undefined }).catch(() => null);
   let stored = null;
   try {
     stored = await storedStatement(await officerRest(), id);

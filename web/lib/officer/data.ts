@@ -1,6 +1,7 @@
 // The officer's reads and writes, as the signed-in officer (their own token, so row-level security applies
 // to every call). Each function takes the Rest client it is given. A bad id is refused before any call.
 // Lists carry no name, phone or number: the complainant and advocate are not selected here.
+import { LinkError } from '../advocate-link/errors';
 import type { Rest } from '../advocate-link/rest';
 import { CASE_STATUSES, TERMINAL_STATUSES } from '../rules/constants';
 import type { CaseStatus } from '../rules/types';
@@ -44,19 +45,49 @@ export interface CaseView {
   audit: { created_at: string; action: string; entity: string; actor_db_role: string | null; case_id: string | null }[];
   /** Who the complaint is against and the screening flags stored with it (0016). A suggestion only. */
   screening?: { respondentType: string; flags: string[] };
+  /**
+   * Sections whose read failed. Their lists are empty here, so the page must say the section could not load:
+   * an empty list that is really a failed read could hide an overdue answer. Names only, never data.
+   */
+  unreadable: CaseSection[];
 }
 
-/** One case for the case view. Only the columns the officer's screens use. */
+export type CaseSection = 'suggestions' | 'deadlines' | 'drafts' | 'audit';
+
+/**
+ * A section of the case page that can be left empty. If its read fails, the section is empty, is listed in
+ * `unreadable`, and the server log names the table and the error code (never the case id or any row).
+ * The case itself is not optional.
+ */
+async function sectionRows(
+  section: CaseSection,
+  table: string,
+  read: () => Promise<Record<string, unknown>[]>,
+  unreadable: CaseSection[],
+): Promise<Record<string, unknown>[]> {
+  try {
+    return await read();
+  } catch (error) {
+    const code = error instanceof LinkError ? error.code : error instanceof Error ? error.name : 'unknown';
+    console.error(`case page: ${table} could not be read (${code}); the section is shown as unavailable`);
+    unreadable.push(section);
+    return [];
+  }
+}
+
+/** One case for the case view. Only the columns the officer's screens use. Null only when the case does not exist. */
 export async function loadCase(rest: Rest, caseId: string): Promise<CaseView | null> {
   const id = uuid(caseId);
   const [caseRow] = await rest.select('cases', `select=id,file_ref,status,civil_suit_filed,respondent_type,screening_flags&id=eq.${id}&limit=1`);
   if (!caseRow) return null;
-  const suggestions = await rest.select('ai_suggestions', `select=id,kind,output_json,created_at&case_id=eq.${id}&order=created_at.desc`);
-  const deadlines = await rest.select('deadlines', `select=kind,starts_on,served_at,due_at,status&case_id=eq.${id}&order=due_at.asc`);
-  const drafts = await rest.select('drafts', `select=id,kind,status,version,approved_by_1,approved_by_2,amount_cents,body&case_id=eq.${id}&order=created_at.asc`);
-  const audit = await rest.select('audit_log', `select=created_at,action,entity,actor_db_role,case_id&case_id=eq.${id}&order=created_at.asc&limit=200`);
+  const unreadable: CaseSection[] = [];
+  const suggestions = await sectionRows('suggestions', 'ai_suggestions', () => rest.select('ai_suggestions', `select=id,kind,output_json,created_at&case_id=eq.${id}&order=created_at.desc`), unreadable);
+  const deadlines = await sectionRows('deadlines', 'deadlines', () => rest.select('deadlines', `select=kind,starts_on,served_at,due_at,status&case_id=eq.${id}&order=due_at.asc`), unreadable);
+  const drafts = await sectionRows('drafts', 'drafts', () => rest.select('drafts', `select=id,kind,status,version,approved_by_1,approved_by_2,amount_cents,body&case_id=eq.${id}&order=created_at.asc`), unreadable);
+  const audit = await sectionRows('audit', 'audit_log', () => rest.select('audit_log', `select=created_at,action,entity,actor_db_role,case_id&case_id=eq.${id}&order=created_at.asc&limit=200`), unreadable);
   return {
     id,
+    unreadable,
     reference: String(caseRow.file_ref),
     status: caseRow.status as CaseStatus,
     // A civil suit on these funds bars a surrender order (R07). The case flag, not the officer's tick box.
