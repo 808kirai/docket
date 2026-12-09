@@ -13,6 +13,7 @@ const TEXT_ANSWERS: Record<string, string> = {
   s1_1a_surname: "Odhiambo",
   s1_1c_id_number: "00000000",
   s8_advocate_surname: "Synthetic Advocate",
+  s15a_legal_work: "Synthetic legal work asked for in the e2e test.",
   s22_complaint: "Synthetic test complaint about a hearing in a magistrate's court. Invented for the e2e test.",
 };
 

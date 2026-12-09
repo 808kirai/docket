@@ -33,6 +33,7 @@ test("two officers: the same officer cannot approve twice; a second officer comp
 
   // Approve the draft just made (its row is the one that shows the draft status).
   const draftRow = () => a.locator("li").filter({ hasText: en("officer.draft.status.draft") });
+  await expect(draftRow().getByRole("button", { name: approve })).toBeVisible({ timeout: 60_000 });
   await draftRow().getByRole("button", { name: approve }).click();
   await expect(a.getByText(en("officer.case.recorded"), { exact: true })).toBeVisible();
   // One approval is not enough: the draft is still a draft.
