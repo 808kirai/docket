@@ -32,7 +32,9 @@ test("two officers: the same officer cannot approve twice; a second officer comp
   await expect(a.getByText(en("officer.draft.created"), { exact: true })).toBeVisible({ timeout: 60_000 });
 
   // Approve the draft just made (its row is the one that shows the draft status).
-  const draftRow = () => a.locator("li").filter({ hasText: en("officer.draft.status.draft") });
+  // Only the Drafts section, and its newest row: earlier runs can leave drafts on the same case.
+  const draftsOf = (page: typeof a) => page.locator("section").filter({ has: page.getByRole("heading", { name: en("officer.case.drafts"), exact: true }) });
+  const draftRow = () => draftsOf(a).locator("li").filter({ hasText: en("officer.draft.status.draft") }).last();
   await expect(draftRow().getByRole("button", { name: approve })).toBeVisible({ timeout: 60_000 });
   await draftRow().getByRole("button", { name: approve }).click();
   await expect(a.getByText(en("officer.case.recorded"), { exact: true })).toBeVisible();
@@ -45,8 +47,8 @@ test("two officers: the same officer cannot approve twice; a second officer comp
 
   await signIn(b, env.E2E_SENIOR_EMAIL, env.E2E_SENIOR_PASSWORD);
   await b.goto(draftPath);
-  await b.locator("li").filter({ hasText: en("officer.draft.status.draft") }).getByRole("button", { name: approve }).click();
-  await expect(b.locator("li").filter({ hasText: en("officer.draft.status.approved") })).toBeVisible();
+  await draftsOf(b).locator("li").filter({ hasText: en("officer.draft.status.draft") }).last().getByRole("button", { name: approve }).click();
+  await expect(draftsOf(b).locator("li").filter({ hasText: en("officer.draft.status.approved") }).last()).toBeVisible();
 
   await first.close();
   await second.close();

@@ -28,6 +28,8 @@ test("an officer moves the demo clock on by a number of days", async ({ page }) 
 });
 
 test("the demo clock offers only whole-number day choices from 1 to 365", async ({ page }) => {
+  // The control waits up to 15 s for the field, so this test needs more than the default 30 s.
+  test.setTimeout(60_000);
   // The form is a list of day counts, so an officer cannot type 0, 366 or 1.5. The server refuses such a count if it is
   // sent anyway (lib/timers skipDemoClock, unit-tested); this check is that the list offers only valid choices.
   const env = requireEnv("E2E_OFFICER_EMAIL", "E2E_OFFICER_PASSWORD");
