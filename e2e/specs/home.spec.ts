@@ -23,9 +23,8 @@ test("the Kiswahili home page is at /sw and shows the Kiswahili title", async ({
 });
 
 // Found by this suite: /sw sets lang="sw" on its wrapper div, but <html> stays lang="en". Screen readers read the
-// page by the <html> language, so this is a real bug, not a test problem. Marked fixme until the page sets it on <html>.
-// Fixme until #77 (per-language root layouts) is merged; it fails on main.
-test.fixme("the Kiswahili home page sets lang=sw on <html> (bug: it is set on a div only)", async ({ page }) => {
+// page by the <html> language, so this is a real bug, not a test problem.
+test("the Kiswahili home page sets lang=sw on <html> (bug: it is set on a div only)", async ({ page }) => {
   await page.goto("/sw");
   await expect(page.locator("html")).toHaveAttribute("lang", "sw");
 });
