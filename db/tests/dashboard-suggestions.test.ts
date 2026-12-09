@@ -17,4 +17,13 @@ describe('the suggested route of each dashboard case', () => {
   it('a case with no route yet still proposes a route the panel can read', () => {
     expect(ROUTES).toContain(suggestedRouteOf([{ status: 'received', at: '2026-12-01T06:00:00Z', step: null }]));
   });
+
+  it('with two route steps, the proposal is the last one', () => {
+    const events = [
+      { status: 'received' as const, at: '2026-12-01T06:00:00Z', step: null },
+      { status: 'awaiting_advocate' as const, at: '2026-12-02T06:00:00Z', step: { to: 'awaiting_advocate' as const, days: 1, by: 'officer' as const, route: '53_4_a' as const } },
+      { status: 'preliminary_enquiry' as const, at: '2026-12-03T06:00:00Z', step: { to: 'preliminary_enquiry' as const, days: 1, by: 'officer' as const, route: '53_4_cd' as const } },
+    ];
+    expect(suggestedRouteOf(events)).toBe('53_4_cd');
+  });
 });

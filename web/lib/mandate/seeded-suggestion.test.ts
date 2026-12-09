@@ -15,6 +15,7 @@ describe('each seeded suggestion parses with the mandate schema and is read by t
     const output = seededSuggestionOutput(route);
     expect(output.status).toBe('suggested');
     expect(RouteSuggestionSchema.safeParse(output.suggestion).success).toBe(true);
+    expect((output.suggestion as { route: string }).route).toBe(route);
     expect(readableRoute(output, ROUTES)).toBe(route);
     expect(visibleSuggestions([{ output }])).toHaveLength(1);
   });
