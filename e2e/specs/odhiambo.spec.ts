@@ -32,10 +32,11 @@ test("Mr Odhiambo files against a magistrate and the officer sees the out-of-sco
   await page.getByRole("group", { name: en("intake.field.app_civil_suit_filed") }).getByRole("button", { name: en("intake.no") }).click();
   await page.locator("#q-app_events_date").fill("2026-11-01");
   // The consent checkbox in the read-back is the answer to app_consent_given.
+  // Everything is filled in before the read-back is confirmed: a change after confirming clears the confirmation.
   await page.getByRole("checkbox", { name: en("intake.consentLabel") }).check();
-  await page.getByRole("button", { name: en("intake.confirmButton") }).click();
   await page.getByRole("checkbox", { name: en("intake.declarationLabel") }).check();
   await page.locator("#decl-date").fill("2026-12-08");
+  await page.getByRole("button", { name: en("intake.confirmButton") }).click();
   await page.getByRole("button", { name: en("intake.saveButton") }).click();
 
   // R01: every submission gets a file reference. Format from the seed: ACC/2026/000001.

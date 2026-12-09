@@ -8,7 +8,7 @@ import { signIn } from "../support/officer-session";
 
 test("the officer looks the advocate up and records that none of the candidates is the advocate", async ({ page }) => {
   const env = requireEnv("E2E_OFFICER_EMAIL", "E2E_OFFICER_PASSWORD");
-  const casePath = requireFixture("draftCasePath", "DASHBOARD_DATA=1 make seed");
+  const casePath = requireFixture("verifyCasePath", "DASHBOARD_DATA=1 make seed");
   await signIn(page, env.E2E_OFFICER_EMAIL, env.E2E_OFFICER_PASSWORD);
   await page.goto(casePath);
 

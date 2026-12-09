@@ -41,6 +41,7 @@ test("the demo reply link and drafted order are ready", async () => {
   const fixtures: Fixtures = {
     respondPath: `/respond/${encodeURIComponent(token)}`,
     draftCasePath: `/staff/cases/${String(drafted.id)}`,
+    verifyCasePath: `/staff/cases/${String(awaiting.id)}`,
   };
   mkdirSync(path.dirname(FIXTURES_FILE), { recursive: true });
   writeFileSync(FIXTURES_FILE, JSON.stringify(fixtures, null, 2));
