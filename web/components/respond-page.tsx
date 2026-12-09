@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { ReactNode } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
-import { submitReply } from "@/app/respond/actions";
+import { submitReply } from "@/app/(en)/respond/actions";
 import { formatKesCents } from "@/lib/advocate-link/money";
 import type { RespondPage as Page } from "@/lib/advocate-link/page-data";
 import { t, type Lang, type MessageKey } from "@/lib/i18n";

@@ -1,5 +1,5 @@
 // What the statement review shows after a save: the message for a refusal code, and the four directions an officer
-// can pick. Plain functions, so they can be tested without a page. The save is in app/staff/cases/[id]/review-actions.ts.
+// can pick. Plain functions, so they can be tested without a page. The save is in app/(en)/staff/cases/[id]/review-actions.ts.
 import type { MessageKey } from '../i18n';
 import { FLOW_DIRECTIONS } from '../ledger/rows';
 
