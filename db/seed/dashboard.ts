@@ -7,6 +7,7 @@
 //
 // The expected numbers are worked out here from the spec below, in plain TypeScript, never by
 // asking the database. tests/dashboard.test.ts checks the dashboard views against them.
+import { seededSuggestionOutput } from '../../web/lib/mandate/seeded-suggestion';
 import { RULES_VERSION } from '../../web/lib/rules/constants';
 import type { CaseStatus, Route } from '../../web/lib/rules/types';
 import type { Db } from '../lib/db';
@@ -211,33 +212,12 @@ export const DASHBOARD_CASES: readonly CaseSpec[] = [
 
 interface CaseEvent { status: CaseStatus; at: string; step: Step | null }
 
-/** A sentence in the fixture corpus (web/lib/mandate/fixture-corpus.ts), quoted verbatim: the seeded citation. */
-export const SEEDED_QUOTE = 'The Commission may receive and consider a complaint by any person about an advocate.';
-
 /** The route a case's suggestion proposes: the case's last route step, or the first route when it has none yet. */
 export function suggestedRouteOf(events: readonly CaseEvent[]): Route {
   const routes = events.flatMap((event) => (event.step?.route ? [event.step.route] : []));
   return routes[routes.length - 1] ?? '53_4_cd';
 }
 
-/**
- * The output a seeded suggestion stores: the shape storeSuggestion writes (web/lib/mandate/record.ts), so the case
- * panel reads it as a route suggestion. Made-up text, one citation from the fixture corpus.
- */
-export function seededSuggestionOutput(route: Route): Record<string, unknown> {
-  return {
-    status: 'suggested',
-    route,
-    suggestion: {
-      route,
-      citations: [{ chunkId: 'fixture-act', quote: SEEDED_QUOTE }],
-      reasons: ['A suggestion made up for the demo record.'],
-      missingFacts: [],
-      confidence: 'medium',
-    },
-    redactedOutput: '[redacted]',
-  };
-}
 
 /** The events of one case, with their instants. Received is 09:00 Nairobi time, every move 10:00. */
 export function eventsOf(spec: CaseSpec, demoDate: string): CaseEvent[] {
