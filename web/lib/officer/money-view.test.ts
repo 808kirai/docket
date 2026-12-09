@@ -6,7 +6,7 @@ import { signedKesText, sourceTargetOf } from './money-view';
 describe('signed amounts on the money trail', () => {
   it('a positive figure reads as KSh with two decimals; a negative one has its sign in front', () => {
     expect(signedKesText(0)).toBe('KSh 0');
-    expect(signedKesText(123450)).toBe('KSh 1234.50');
+    expect(signedKesText(123450)).toBe('KSh 1,234.50');
     expect(signedKesText(-500)).toBe('−KSh 5');
   });
 

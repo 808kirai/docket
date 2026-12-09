@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
-import { formatKesCents } from "@/lib/advocate-link/money";
-import { t, type Lang, type MessageKey } from "@/lib/i18n";
-import type { LedgerSummary } from "@/lib/ledger/types";
-import { directionKey } from "@/lib/officer/statement-review";
-import { signedKesText, sourceTargetOf } from "@/lib/officer/money-view";
+import { t, type Lang, type MessageKey } from "../lib/i18n";
+import type { LedgerSummary } from "../lib/ledger/types";
+import { directionKey } from "../lib/officer/statement-review";
+import { signedKesText, sourceTargetOf } from "../lib/officer/money-view";
+import { formatKsh } from "../lib/money/display";
 
 /** The money trail: the claim lines and the movements, every figure from ledgerSummary, each source linked. */
 export function MoneyTrail({ lang, summary }: { lang: Lang; summary: LedgerSummary | null }) {
@@ -45,10 +45,10 @@ export function MoneyTrail({ lang, summary }: { lang: Lang; summary: LedgerSumma
         <div>
           <h3 className="text-base font-normal">{t(lang, "officer.money.claim.title")}</h3>
           <dl className="mt-2 space-y-1 text-sm">
-            <div className="flex justify-between gap-4"><dt>{t(lang, "officer.money.claim.claimed")}</dt><dd className="tabular-nums">KSh {formatKesCents(summary.claim.claimedCents)}</dd></div>
-            <div className="flex justify-between gap-4"><dt>{t(lang, "officer.money.claim.admitted")}</dt><dd className="tabular-nums">KSh {formatKesCents(summary.claim.admittedCents)}</dd></div>
-            <div className="flex justify-between gap-4"><dt>{t(lang, "officer.money.claim.disputed")}</dt><dd className="tabular-nums">KSh {formatKesCents(summary.claim.disputedCents)}</dd></div>
-            <div className="flex justify-between gap-4"><dt>{t(lang, "officer.money.claim.unanswered")}</dt><dd className="tabular-nums">KSh {formatKesCents(summary.claim.unansweredCents)}</dd></div>
+            <div className="flex justify-between gap-4"><dt>{t(lang, "officer.money.claim.claimed")}</dt><dd className="tabular-nums">{formatKsh(summary.claim.claimedCents)}</dd></div>
+            <div className="flex justify-between gap-4"><dt>{t(lang, "officer.money.claim.admitted")}</dt><dd className="tabular-nums">{formatKsh(summary.claim.admittedCents)}</dd></div>
+            <div className="flex justify-between gap-4"><dt>{t(lang, "officer.money.claim.disputed")}</dt><dd className="tabular-nums">{formatKsh(summary.claim.disputedCents)}</dd></div>
+            <div className="flex justify-between gap-4"><dt>{t(lang, "officer.money.claim.unanswered")}</dt><dd className="tabular-nums">{formatKsh(summary.claim.unansweredCents)}</dd></div>
           </dl>
         </div>
         <div>
@@ -76,7 +76,7 @@ export function MoneyTrail({ lang, summary }: { lang: Lang; summary: LedgerSumma
             {summary.lines.map((line) => (
               <tr key={line.id} className="border-b align-top">
                 <td className="py-2 pr-3">{line.description}</td>
-                <td className="py-2 pr-3 tabular-nums">KSh {formatKesCents(line.totals.totalCents)}</td>
+                <td className="py-2 pr-3 tabular-nums">{formatKsh(line.totals.totalCents)}</td>
                 <td className="py-2 pr-3">{t(lang, `officer.money.status.${line.status}` as MessageKey)}</td>
                 <td className="py-2 pr-3">{source(line.sourceRef)}</td>
               </tr>
@@ -101,7 +101,7 @@ export function MoneyTrail({ lang, summary }: { lang: Lang; summary: LedgerSumma
               <tr key={movement.id} className="border-b align-top">
                 <td className="py-2 pr-3 tabular-nums">{movement.occurredOn}</td>
                 <td className="py-2 pr-3">{t(lang, directionKey(movement.direction))}</td>
-                <td className="py-2 pr-3 tabular-nums">KSh {formatKesCents(movement.amountCents)}</td>
+                <td className="py-2 pr-3 tabular-nums">{formatKsh(movement.amountCents)}</td>
                 <td className="py-2 pr-3">{source(movement.sourceRef)}</td>
               </tr>
             ))}

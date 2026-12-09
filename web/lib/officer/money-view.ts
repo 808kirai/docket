@@ -1,12 +1,12 @@
 // Small pure helpers for the money trail screen: how a net figure reads with its sign, and where a source reference
 // points on the page. Figures themselves come from ledgerSummary; nothing here adds to them.
-import { formatKesCents } from '../advocate-link/money';
+import { formatKsh } from '../money/display';
 import { parseSourceRef } from '../ledger/source';
 
 /** A whole-cent figure as "KSh 1,234.50", with a minus sign in front when it is below zero. */
 export function signedKesText(cents: number): string {
   if (!Number.isSafeInteger(cents)) throw new RangeError('Invalid amount in cents');
-  return cents < 0 ? `−KSh ${formatKesCents(-cents)}` : `KSh ${formatKesCents(cents)}`;
+  return cents < 0 ? `−${formatKsh(-cents)}` : formatKsh(cents);
 }
 
 /** Where a source reference points on the case page: the statement row's anchor, or a fixed "entered by hand". */
