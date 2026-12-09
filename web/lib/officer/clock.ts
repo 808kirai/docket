@@ -1,5 +1,5 @@
 // The demo clock's control on the officer screens: the day choices, and the message to show after a move. Plain
-// functions, so they can be tested without a page. The move itself is in app/staff/clock-actions.ts, and the
+// functions, so they can be tested without a page. The move itself is in app/(en)/staff/clock-actions.ts, and the
 // database checks it again (skip_demo_clock: officers only, clock switched on, every skip in the audit log).
 import type { MessageKey } from '../i18n';
 

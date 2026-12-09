@@ -1,6 +1,6 @@
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
-import { signIn, signOut } from "@/app/staff/actions";
+import { signIn, signOut } from "@/app/(en)/staff/actions";
 import type { StaffRole } from "@/lib/staff/guard";
 import { t, type Lang, type MessageKey } from "@/lib/i18n";
 import { signInErrorKey } from "@/lib/staff/error-keys";

@@ -51,7 +51,7 @@ Target: about five minutes, spoken in English. Steps marked **Coming (#NN)** are
 - **Click path:** on Brian's case, the "Statement upload" section. Upload a synthetic statement PDF (from `eval/generators`).
 - **Say:** "The system reads the statement and checks its balances. If a balance does not agree, the statement is flagged as inconsistent, and the officer checks the rows the reader marked."
 - **Expect:** either "No break found in the balances." or "Flag: the balances are inconsistent somewhere in this statement...". Then "Statement on file: N rows saved."
-- **Coming (#111):** the money trail, in draft. Until #111 merges, say: "The money trail is the next step. Brian's deposit is in the record already." Do not show it.
+- **Expect:** the money trail below the statement: the claim lines and the money that moved, each figure linked to its statement row.
 - **If it fails:** show the flag text from the rehearsal recording, and move on.
 
 ### 5. The advocate's reply link (0:20)
