@@ -1,0 +1,227 @@
+{
+  "run_id": "redaction-20261209T091612Z",
+  "suite": "redaction",
+  "split": "dev",
+  "started_at": "2026-12-09T09:16:12.424559+00:00",
+  "commit": "ac1d74276c5be099658239133237d098fdb9d3b3",
+  "model": "none (rules and code only)",
+  "provider": "none",
+  "prompt_version": "none",
+  "repeats": 3,
+  "dataset": {
+    "file": "eval/data/redaction-dev.jsonl",
+    "sha256": "e33d98295993743ec4e1734f4077e549e700afa96c55c8830798c312f134fc6f",
+    "n": 100
+  },
+  "labels": "reviewed for 100 of 100 items",
+  "user_requested": false,
+  "metrics": {
+    "per_repeat": [
+      {
+        "recall": {
+          "successes": 189,
+          "n": 198,
+          "rate": 0.9545454545454546,
+          "low": 0.9158843545040228,
+          "high": 0.9759046815626607
+        },
+        "precision": {
+          "successes": 193,
+          "n": 194,
+          "rate": 0.9948453608247423,
+          "low": 0.9713845415452027,
+          "high": 0.9990894993584871
+        },
+        "recall_by_kind": {
+          "account": {
+            "successes": 35,
+            "n": 35,
+            "rate": 1.0,
+            "low": 0.9010990076755959,
+            "high": 0.9999999999999999
+          },
+          "email": {
+            "successes": 20,
+            "n": 20,
+            "rate": 1.0,
+            "low": 0.8388748419471806,
+            "high": 1.0
+          },
+          "id_number": {
+            "successes": 15,
+            "n": 15,
+            "rate": 1.0,
+            "low": 0.7961166989641515,
+            "high": 1.0
+          },
+          "kra_pin": {
+            "successes": 15,
+            "n": 15,
+            "rate": 1.0,
+            "low": 0.7961166989641515,
+            "high": 1.0
+          },
+          "person": {
+            "successes": 74,
+            "n": 79,
+            "rate": 0.9367088607594937,
+            "low": 0.8602511483722118,
+            "high": 0.9726651351199317
+          },
+          "phone": {
+            "successes": 30,
+            "n": 34,
+            "rate": 0.8823529411764706,
+            "low": 0.7337915722962817,
+            "high": 0.9532855333511766
+          }
+        }
+      },
+      {
+        "recall": {
+          "successes": 189,
+          "n": 198,
+          "rate": 0.9545454545454546,
+          "low": 0.9158843545040228,
+          "high": 0.9759046815626607
+        },
+        "precision": {
+          "successes": 193,
+          "n": 194,
+          "rate": 0.9948453608247423,
+          "low": 0.9713845415452027,
+          "high": 0.9990894993584871
+        },
+        "recall_by_kind": {
+          "account": {
+            "successes": 35,
+            "n": 35,
+            "rate": 1.0,
+            "low": 0.9010990076755959,
+            "high": 0.9999999999999999
+          },
+          "email": {
+            "successes": 20,
+            "n": 20,
+            "rate": 1.0,
+            "low": 0.8388748419471806,
+            "high": 1.0
+          },
+          "id_number": {
+            "successes": 15,
+            "n": 15,
+            "rate": 1.0,
+            "low": 0.7961166989641515,
+            "high": 1.0
+          },
+          "kra_pin": {
+            "successes": 15,
+            "n": 15,
+            "rate": 1.0,
+            "low": 0.7961166989641515,
+            "high": 1.0
+          },
+          "person": {
+            "successes": 74,
+            "n": 79,
+            "rate": 0.9367088607594937,
+            "low": 0.8602511483722118,
+            "high": 0.9726651351199317
+          },
+          "phone": {
+            "successes": 30,
+            "n": 34,
+            "rate": 0.8823529411764706,
+            "low": 0.7337915722962817,
+            "high": 0.9532855333511766
+          }
+        }
+      },
+      {
+        "recall": {
+          "successes": 189,
+          "n": 198,
+          "rate": 0.9545454545454546,
+          "low": 0.9158843545040228,
+          "high": 0.9759046815626607
+        },
+        "precision": {
+          "successes": 193,
+          "n": 194,
+          "rate": 0.9948453608247423,
+          "low": 0.9713845415452027,
+          "high": 0.9990894993584871
+        },
+        "recall_by_kind": {
+          "account": {
+            "successes": 35,
+            "n": 35,
+            "rate": 1.0,
+            "low": 0.9010990076755959,
+            "high": 0.9999999999999999
+          },
+          "email": {
+            "successes": 20,
+            "n": 20,
+            "rate": 1.0,
+            "low": 0.8388748419471806,
+            "high": 1.0
+          },
+          "id_number": {
+            "successes": 15,
+            "n": 15,
+            "rate": 1.0,
+            "low": 0.7961166989641515,
+            "high": 1.0
+          },
+          "kra_pin": {
+            "successes": 15,
+            "n": 15,
+            "rate": 1.0,
+            "low": 0.7961166989641515,
+            "high": 1.0
+          },
+          "person": {
+            "successes": 74,
+            "n": 79,
+            "rate": 0.9367088607594937,
+            "low": 0.8602511483722118,
+            "high": 0.9726651351199317
+          },
+          "phone": {
+            "successes": 30,
+            "n": 34,
+            "rate": 0.8823529411764706,
+            "low": 0.7337915722962817,
+            "high": 0.9532855333511766
+          }
+        }
+      }
+    ],
+    "recall": {
+      "rate": 0.9545454545454546,
+      "n": 198,
+      "low": 0.9158843545040228,
+      "high": 0.9759046815626607,
+      "repeats": 3
+    },
+    "precision": {
+      "rate": 0.9948453608247423,
+      "n": 194,
+      "low": 0.9713845415452027,
+      "high": 0.9990894993584871,
+      "repeats": 3
+    }
+  },
+  "targets": {
+    "recall": 0.99,
+    "precision": 0.9
+  },
+  "missed": [
+    {
+      "metric": "recall",
+      "target": 0.99,
+      "measured": 0.9545454545454546
+    }
+  ]
+}

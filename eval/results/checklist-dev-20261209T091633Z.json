@@ -1,0 +1,98 @@
+{
+  "run_id": "checklist-dev-20261209T091633Z",
+  "suite": "checklist-dev",
+  "split": "dev",
+  "started_at": "2026-12-09T09:16:33.198227+00:00",
+  "commit": "ac1d74276c5be099658239133237d098fdb9d3b3",
+  "model": "none (rules and code only)",
+  "provider": "none",
+  "prompt_version": "none",
+  "repeats": 3,
+  "dataset": {
+    "file": "eval/data/checklist-dev.jsonl",
+    "sha256": "c1ec6d6b3d91fc27d3adb8fb0fee43057595f3ee6684b4c736edd6e94f5ca797",
+    "n": 20
+  },
+  "labels": "reviewed for 20 of 20 items",
+  "user_requested": false,
+  "metrics": {
+    "per_repeat": [
+      {
+        "recall": {
+          "successes": 96,
+          "n": 96,
+          "rate": 1.0,
+          "low": 0.9615244121423243,
+          "high": 1.0
+        },
+        "precision": {
+          "successes": 96,
+          "n": 96,
+          "rate": 1.0,
+          "low": 0.9615244121423243,
+          "high": 1.0
+        },
+        "tp": 96,
+        "fp": 0,
+        "fn": 0
+      },
+      {
+        "recall": {
+          "successes": 96,
+          "n": 96,
+          "rate": 1.0,
+          "low": 0.9615244121423243,
+          "high": 1.0
+        },
+        "precision": {
+          "successes": 96,
+          "n": 96,
+          "rate": 1.0,
+          "low": 0.9615244121423243,
+          "high": 1.0
+        },
+        "tp": 96,
+        "fp": 0,
+        "fn": 0
+      },
+      {
+        "recall": {
+          "successes": 96,
+          "n": 96,
+          "rate": 1.0,
+          "low": 0.9615244121423243,
+          "high": 1.0
+        },
+        "precision": {
+          "successes": 96,
+          "n": 96,
+          "rate": 1.0,
+          "low": 0.9615244121423243,
+          "high": 1.0
+        },
+        "tp": 96,
+        "fp": 0,
+        "fn": 0
+      }
+    ],
+    "recall": {
+      "rate": 1.0,
+      "n": 96,
+      "low": 0.9615244121423243,
+      "high": 1.0,
+      "repeats": 3
+    },
+    "precision": {
+      "rate": 1.0,
+      "n": 96,
+      "low": 0.9615244121423243,
+      "high": 1.0,
+      "repeats": 3
+    }
+  },
+  "targets": {
+    "recall": 0.9,
+    "precision": 0.8
+  },
+  "missed": []
+}
