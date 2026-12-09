@@ -5,7 +5,7 @@ Every rate is shown with its n and a 95% Wilson interval. Targets are the pass b
 
 ## redaction (dev set)
 
-- Run: `redaction-20261208T101204Z` at commit `0ccffde3fff2`
+- Run: `redaction-20261209T091612Z` at commit `ac1d74276c5b`
 - Model: none (rules and code only) (provider: none); prompt version: none
 - Dataset: `eval/data/redaction-dev.jsonl`, n = 100, sha256 `e33d98295993743ec4e1734f4077e549e700afa96c55c8830798c312f134fc6f`
 - Repeats: 3
@@ -20,7 +20,7 @@ Missed: recall (95.5% against 99.0%).
 
 ## checklist-dev (dev set)
 
-- Run: `checklist-dev-20261208T101616Z` at commit `0ccffde3fff2`
+- Run: `checklist-dev-20261209T091633Z` at commit `ac1d74276c5b`
 - Model: none (rules and code only) (provider: none); prompt version: none
 - Dataset: `eval/data/checklist-dev.jsonl`, n = 20, sha256 `c1ec6d6b3d91fc27d3adb8fb0fee43057595f3ee6684b4c736edd6e94f5ca797`
 - Repeats: 3
