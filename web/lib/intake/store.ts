@@ -10,6 +10,26 @@ export type StoreResult =
   | { ok: true; fileRef: string; trackingPin: string }
   | { ok: false; why: "not_configured" | "unavailable" };
 
+/**
+ * A save that failed is logged with its cause only: the HTTP status, the database error code (SQLSTATE or PostgREST
+ * code) and the kind of failure. Never the database's message or details, which can repeat what the person typed.
+ */
+function logRefusal(what: string, code: string | null): void {
+  console.error(`intake save refused: ${what}${code ? `; code ${code}` : ""}`);
+}
+
+const CODE = /^(?:[0-9A-Z]{5}|PGRST\d{3})$/;
+
+/** The error code from a failed PostgREST reply, if it has one in the expected form. */
+async function sqlstateOf(res: Response): Promise<string | null> {
+  try {
+    const body = (await res.json()) as { code?: unknown } | null;
+    return typeof body?.code === "string" && CODE.test(body.code) ? body.code : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function saveRecord(
   row: SavedRow,
   env: Record<string, string | undefined> = process.env,
@@ -17,7 +37,10 @@ export async function saveRecord(
 ): Promise<StoreResult> {
   const url = env.NEXT_PUBLIC_SUPABASE_URL;
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return { ok: false, why: "not_configured" };
+  if (!url || !key) {
+    logRefusal("a server setting is missing (NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY)", null);
+    return { ok: false, why: "not_configured" };
+  }
   const base = `${url.replace(/\/$/, "")}/rest/v1`;
   const headers: Record<string, string> = {
     apikey: key,
@@ -44,16 +67,23 @@ export async function saveRecord(
       }),
       signal: AbortSignal.timeout(SAVE_TIMEOUT_MS),
     });
-    if (!res.ok) return { ok: false, why: "unavailable" };
+    if (!res.ok) {
+      logRefusal(`create_case answered HTTP ${res.status}`, await sqlstateOf(res));
+      return { ok: false, why: "unavailable" };
+    }
     const body = (await res.json()) as { case_id?: string; file_ref?: string; tracking_pin?: string } | null;
-    if (!body?.file_ref || !body.tracking_pin) return { ok: false, why: "unavailable" };
+    if (!body?.file_ref || !body.tracking_pin) {
+      logRefusal("create_case answered without a file reference", null);
+      return { ok: false, why: "unavailable" };
+    }
     // The screening flags, set once on the case (0016). A failed write is retried once; if it still fails the
     // case is saved without them, and the gap is named in the PR. Nothing from the case is returned or logged.
     if (row.screeningFlags !== undefined && body.case_id) {
       await storeScreening(base, headers, body.case_id, row.screeningFlags, fetchImpl);
     }
     return { ok: true, fileRef: body.file_ref, trackingPin: body.tracking_pin };
-  } catch {
+  } catch (error) {
+    logRefusal(`create_case did not complete (${error instanceof Error ? error.name : "unknown"})`, null);
     return { ok: false, why: "unavailable" };
   }
 }
