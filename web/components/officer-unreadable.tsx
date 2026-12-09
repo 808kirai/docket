@@ -1,5 +1,5 @@
-import { t, type Lang } from "@/lib/i18n";
-import type { CaseSection } from "@/lib/officer/data";
+import { t, type Lang } from "../lib/i18n";
+import type { CaseSection } from "../lib/officer/data";
 
 /**
  * The line a case-page section shows when its read failed. An empty section that loaded shows nothing, so an
