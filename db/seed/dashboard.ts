@@ -7,6 +7,7 @@
 //
 // The expected numbers are worked out here from the spec below, in plain TypeScript, never by
 // asking the database. tests/dashboard.test.ts checks the dashboard views against them.
+import { seededSuggestionOutput } from '../../web/lib/mandate/seeded-suggestion';
 import { RULES_VERSION } from '../../web/lib/rules/constants';
 import type { CaseStatus, Route } from '../../web/lib/rules/types';
 import type { Db } from '../lib/db';
@@ -210,6 +211,13 @@ export const DASHBOARD_CASES: readonly CaseSpec[] = [
 // ---------------------------------------------------------------------------- the expected numbers
 
 interface CaseEvent { status: CaseStatus; at: string; step: Step | null }
+
+/** The route a case's suggestion proposes: the case's last route step, or the first route when it has none yet. */
+export function suggestedRouteOf(events: readonly CaseEvent[]): Route {
+  const routes = events.flatMap((event) => (event.step?.route ? [event.step.route] : []));
+  return routes[routes.length - 1] ?? '53_4_cd';
+}
+
 
 /** The events of one case, with their instants. Received is 09:00 Nairobi time, every move 10:00. */
 export function eventsOf(spec: CaseSpec, demoDate: string): CaseEvent[] {
@@ -445,7 +453,8 @@ export async function addDashboardData(db: Db, demoDate: string): Promise<{ case
     for (const decision of DECISIONS[spec.decisions ?? 'none'] as readonly Decision[]) {
       const [suggestion] = await db.query<{ id: string }>(
         `insert into public.ai_suggestions (case_id, kind, model, prompt_hash, redacted_input, output_json)
-         values ($1, $2::public.suggestion_kind, 'seed-model', 'seed', '[redacted]', '{}') returning id`, [caseId, decision.kind]);
+         values ($1, $2::public.suggestion_kind, 'seed-model', 'seed', '[redacted]', $3::jsonb) returning id`,
+        [caseId, decision.kind, JSON.stringify(seededSuggestionOutput(suggestedRouteOf(events)))]);
       await db.query(
         `insert into public.review_decisions (suggestion_id, officer_id, action, reason)
          values ($1, $2, $3::public.review_action, $4)`,
