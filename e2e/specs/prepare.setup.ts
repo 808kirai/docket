@@ -27,19 +27,21 @@ test("the demo reply link and drafted order are ready", async () => {
     advocateId: String(awaiting.advocate_id),
   });
 
-  // A case with an assigned officer: the officer's own case, the one the two-officer flow is about. The staff case
-  // page is read with the officer's session, so the case is checked to exist with an officer before the path is written.
+  // A case the two-officer flow can draft on: an open case with an assigned officer, in a status where the officer
+  // works on the order. The test makes its draft through the create-draft control, so the case needs no draft yet.
+  // (The draft form has no status gate in the app; these are the statuses the demo's dashboard cases sit in.)
   const [drafted] = await rest.select(
     "cases",
-    "select=id,assigned_officer_id&status=eq.order_drafted&assigned_officer_id=not.is.null&order=created_at.asc&limit=1",
+    "select=id,assigned_officer_id&status=in.(investigation,ledger_review,order_drafted)&assigned_officer_id=not.is.null&order=created_at.asc&limit=1",
   );
   if (!drafted) {
-    throw new Error(`No drafted order on a case with an assigned officer in the demo database. Run ${SEED_HINT} first.`);
+    throw new Error(`No open case with an assigned officer in the demo database to draft on. Run ${SEED_HINT} first.`);
   }
 
   const fixtures: Fixtures = {
     respondPath: `/respond/${encodeURIComponent(token)}`,
     draftCasePath: `/staff/cases/${String(drafted.id)}`,
+    verifyCasePath: `/staff/cases/${String(awaiting.id)}`,
   };
   mkdirSync(path.dirname(FIXTURES_FILE), { recursive: true });
   writeFileSync(FIXTURES_FILE, JSON.stringify(fixtures, null, 2));

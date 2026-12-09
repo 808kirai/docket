@@ -23,20 +23,28 @@ test("two officers: the same officer cannot approve twice; a second officer comp
   const a = await first.newPage();
   const b = await second.newPage();
 
+  // The draft is made the way the demo makes one: officer A uses the create-draft control on the case page.
   await signIn(a, env.E2E_OFFICER_EMAIL, env.E2E_OFFICER_PASSWORD);
   await a.goto(draftPath);
-  await a.getByRole("button", { name: approve }).click();
+  await a.getByLabel(en("officer.draft.kind")).selectOption("fee_note_order");
+  await a.getByRole("button", { name: en("officer.draft.create") }).click();
+  // The create-draft action redirects back to the page; on a slow dev server the page can still be rendering for a while.
+  await expect(a.getByText(en("officer.draft.created"), { exact: true })).toBeVisible({ timeout: 60_000 });
+
+  // Approve the draft just made (its row is the one that shows the draft status).
+  const draftRow = () => a.locator("li").filter({ hasText: en("officer.draft.status.draft") });
+  await draftRow().getByRole("button", { name: approve }).click();
   await expect(a.getByText(en("officer.case.recorded"), { exact: true })).toBeVisible();
   // One approval is not enough: the draft is still a draft.
-  await expect(a.locator("li").filter({ hasText: en("officer.draft.status.draft") })).toBeVisible();
+  await expect(draftRow()).toBeVisible();
 
   // The same officer approves again: refused, and the page says so.
-  await a.getByRole("button", { name: approve }).click();
+  await draftRow().getByRole("button", { name: approve }).click();
   await expect(a.getByText(en("officer.error.approval_not_recorded"), { exact: true })).toBeVisible();
 
   await signIn(b, env.E2E_SENIOR_EMAIL, env.E2E_SENIOR_PASSWORD);
   await b.goto(draftPath);
-  await b.getByRole("button", { name: approve }).click();
+  await b.locator("li").filter({ hasText: en("officer.draft.status.draft") }).getByRole("button", { name: approve }).click();
   await expect(b.locator("li").filter({ hasText: en("officer.draft.status.approved") })).toBeVisible();
 
   await first.close();
