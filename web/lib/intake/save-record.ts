@@ -74,7 +74,10 @@ export function prepareRecord(
   let idEncrypted: string | null = null;
   if (idNumber !== null) {
     const encrypted = encryptWithEnv(idNumber, env);
-    if (!encrypted.ok) return { ok: false, why: "not_configured" };
+    if (!encrypted.ok) {
+      console.error("intake save refused: INTAKE_ID_KEY is missing or not a 32-byte base64 key");
+      return { ok: false, why: "not_configured" };
+    }
     idEncrypted = encrypted.hex;
   }
 
