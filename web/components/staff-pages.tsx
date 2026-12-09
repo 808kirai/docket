@@ -3,14 +3,7 @@ import { Button } from "@/components/ui/button";
 import { signIn, signOut } from "@/app/staff/actions";
 import type { StaffRole } from "@/lib/staff/guard";
 import { t, type Lang, type MessageKey } from "@/lib/i18n";
-
-const SIGN_IN_ERRORS: Record<string, MessageKey> = {
-  invalid_credentials: "staff.error.invalid_credentials",
-  not_staff: "staff.error.not_staff",
-  session_ended: "staff.error.session_ended",
-  auth_failed: "staff.error.auth_failed",
-  rate_limited: "staff.error.rate_limited",
-};
+import { signInErrorKey } from "@/lib/staff/error-keys";
 
 const ROLE_KEYS: Record<StaffRole, MessageKey> = {
   officer: "staff.role.officer",
@@ -39,7 +32,7 @@ export function StaffSignIn({ lang, error, next }: { lang: Lang; error: string |
       <p className="text-base leading-relaxed text-muted-foreground">{t(lang, "staff.signIn.lead")}</p>
       {error ? (
         <p role="alert" className="mt-6 rounded-xl border border-destructive p-4 text-base text-destructive">
-          {t(lang, SIGN_IN_ERRORS[error] ?? "staff.error.auth_failed")}
+          {t(lang, signInErrorKey(error))}
         </p>
       ) : null}
       <form action={signIn} className="mt-6 flex flex-col gap-5">
