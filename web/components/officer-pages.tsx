@@ -22,6 +22,8 @@ import type { StoredStatement } from "@/lib/officer/upload-state";
 import { ClockControl } from "@/components/clock-control";
 import type { ClockStatus } from "@/lib/officer/clock";
 import { StatementReviewTable } from "@/components/statement-review";
+import { MoneyTrail } from "@/components/money-trail";
+import type { LedgerSummary } from "@/lib/ledger/types";
 import type { StatementReview } from "@/lib/officer/evidence";
 import type { ReviewStatus } from "@/lib/officer/statement-review";
 const k = (lang: Lang, key: string, vars?: Record<string, string>) => {
@@ -64,7 +66,7 @@ export function QueuePage({ lang, rows, clock }: { lang: Lang; rows: QueueRow[];
 
 type Action = (formData: FormData) => Promise<void>;
 
-export function CasePage({ lang, view, done, error, routeAction, reviewAction, approveAction, draftAction, issueAction, drafted, issued, capped, evidence, clock, suggestAction, aiState, upload, review }: {
+export function CasePage({ lang, view, done, error, routeAction, reviewAction, approveAction, draftAction, issueAction, drafted, issued, capped, evidence, clock, suggestAction, aiState, upload, review, money }: {
   lang: Lang; view: CaseView; done: boolean; error: string | null; routeAction: Action; reviewAction: Action; approveAction: Action;
   draftAction: Action; issueAction: Action; drafted: boolean; issued: boolean;
   /** A compensation draft was reduced by the cap (R05): the officer is told, with the R17 note. */
@@ -75,6 +77,7 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
   suggestAction?: Action; aiState?: "asked" | "failed" | "corpus" | null;
   upload?: { stored: StoredStatement | null; error: UploadCode | null; action: Action };
   review?: { data: StatementReview | null; status: ReviewStatus | null; action: Action };
+  money?: LedgerSummary | null;
 }) {
   const lines = auditLines(view.audit);
   const disputed = view.suggestions.some((s) => JSON.stringify(s.output).includes("R20_FORGERY_OR_FRAUD"));
@@ -241,6 +244,7 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
       {upload ? <EvidenceUpload lang={lang} caseId={view.id} stored={upload.stored} error={upload.error} action={upload.action} /> : null}
       {review ? <StatementReviewTable lang={lang} caseId={view.id} review={review.data} status={review.status} action={review.action} /> : null}
       {clock ? <ClockControl lang={lang} back={clock.back} show={clock.show} status={clock.status} action={clock.action} /> : null}
+      {money !== undefined ? <MoneyTrail lang={lang} summary={money} /> : null}
     </main>
   );
 }
