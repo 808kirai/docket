@@ -51,7 +51,7 @@ Target: about five minutes, spoken in English. Steps marked **Coming (#NN)** are
 - **Click path:** on Brian's case, the "Statement upload" section. Upload a synthetic statement PDF (from `eval/generators`).
 - **Say:** "The system reads the statement and checks its balances. If a balance does not agree, the statement is flagged as inconsistent, and the officer checks the rows the reader marked."
 - **Expect:** either "No break found in the balances." or "Flag: the balances are inconsistent somewhere in this statement...". Then "Statement on file: N rows saved."
-- **Coming (#88):** the review screen and the money trail. Until #88 merges, say: "Reviewing the rows and the money trail is the next step. Brian's deposit is in the record already." Do not show them.
+- **Expect:** the money trail below the statement: the claim lines and the money that moved, each figure linked to its statement row.
 - **If it fails:** show the flag text from the rehearsal recording, and move on.
 
 ### 5. The advocate's reply link (0:20)
@@ -104,7 +104,7 @@ Target: about five minutes, spoken in English. Steps marked **Coming (#NN)** are
 - **Say:** "The same status shows on the web tracker, on USSD and on SMS. Brian does not need an account."
 - **Expect, web:** the page shows "Status" and "Next step", in the case's language, with the same status as the case page.
 - **Expect, USSD:** "Welcome to ACC / 1. Check my case", then "Case <reference>: <status>".
-- **Lockout: do not rehearse wrong PINs on Brian's case.** Five wrong tries lock that case for 15 minutes. A wrong PIN and a locked case both show the same refusal: "We could not find a case with those details, or too many attempts were made." USSD shows "Too many attempts. Please try again later." when locked. To rehearse a wrong PIN, use a different case reference, or wait 15 minutes.
+- **Lockout: do not rehearse wrong PINs on Brian's case.** Five wrong tries lock that case for 15 minutes. A wrong PIN and a locked case both show the same refusal: "We could not find a case with those details, or too many attempts were made. Check the reference and PIN, or try again later." USSD shows "Too many attempts. Please try again later." when locked. To rehearse a wrong PIN, use a different case reference, or wait 15 minutes.
 - **If it fails:** check the sandbox is set up for USSD, and the web tracker is on the same deployment. Show the recorded video, and say the USSD channel is tested in code but not yet run against Africa's Talking here.
 
 ### Close (0:10)

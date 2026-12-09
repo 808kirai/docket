@@ -21,6 +21,7 @@ import { skipClock } from "@/app/(en)/staff/clock-actions";
 import { saveReview } from "@/app/(en)/staff/cases/[id]/review-actions";
 import { latestStatementReview } from "@/lib/officer/evidence";
 import { reviewStatusOf } from "@/lib/officer/statement-review";
+import { loadMoneyTrail } from "@/lib/officer/money";
 
 // Reads the staff session at request time: a blocking route, never prerendered.
 export const instant = false;
@@ -66,5 +67,11 @@ export default async function CaseRoute({ params, searchParams }: { params: Prom
   const clock = { show: isDemoMode(), back: `/sw/staff/cases/${id}`, status: clockStatusOf(query.clock), action: skipClock };
   const upload = { stored, error: uploadErrorOf(query), action: uploadStatement };
   const review = { data: statement, status: reviewStatusOf(query), action: saveReview };
-  return <CasePage lang="sw" view={view} done={query.done === "1"} error={query.error ?? null} routeAction={decideRoute} reviewAction={decideReview} approveAction={decideApproval} draftAction={decideDraft} issueAction={decideIssue} drafted={query.draft === "1"} capped={query.draft === "capped"} issued={query.issued === "1"} evidence={evidence ? <EvidencePanel lang="sw" view={evidence} /> : null} clock={clock} suggestAction={requestSuggestion} aiState={query.ai === "1" ? "asked" : query.ai === "0" ? "failed" : query.ai === "corpus" ? "corpus" : null} upload={upload} review={review} />;
+  let money = null;
+  try {
+    money = await loadMoneyTrail(await officerRest(), id);
+  } catch {
+    money = null;
+  }
+    return <CasePage lang="sw" view={view} done={query.done === "1"} error={query.error ?? null} routeAction={decideRoute} reviewAction={decideReview} approveAction={decideApproval} draftAction={decideDraft} issueAction={decideIssue} drafted={query.draft === "1"} capped={query.draft === "capped"} issued={query.issued === "1"} evidence={evidence ? <EvidencePanel lang="sw" view={evidence} /> : null} clock={clock} suggestAction={requestSuggestion} aiState={query.ai === "1" ? "asked" : query.ai === "0" ? "failed" : query.ai === "corpus" ? "corpus" : null} upload={upload} review={review} money={money} />;
 }

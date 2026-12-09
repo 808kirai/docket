@@ -7,7 +7,7 @@ import type { CaseView } from "@/lib/officer/data";
 import { auditLines } from "@/lib/officer/audit";
 import { servedAfterDays, DISPUTED_ROUTING_OPTIONS } from "@/lib/officer/nudges";
 import { ROUTES } from "@/lib/rules/constants";
-import { visibleSuggestions } from "@/lib/officer/suggestions";
+import { readableRoute, visibleSuggestions } from "@/lib/officer/suggestions";
 import type { RespondentType } from "@/lib/rules/types";
 import { screeningView } from "@/lib/screening/view";
 import { DRAFT_KINDS, ORDER_KINDS, type DraftKind } from "@/lib/drafts/templates";
@@ -22,6 +22,8 @@ import type { StoredStatement } from "@/lib/officer/upload-state";
 import { ClockControl } from "@/components/clock-control";
 import type { ClockStatus } from "@/lib/officer/clock";
 import { StatementReviewTable } from "@/components/statement-review";
+import { MoneyTrail } from "@/components/money-trail";
+import type { LedgerSummary } from "@/lib/ledger/types";
 import type { StatementReview } from "@/lib/officer/evidence";
 import type { ReviewStatus } from "@/lib/officer/statement-review";
 const k = (lang: Lang, key: string, vars?: Record<string, string>) => {
@@ -64,7 +66,7 @@ export function QueuePage({ lang, rows, clock }: { lang: Lang; rows: QueueRow[];
 
 type Action = (formData: FormData) => Promise<void>;
 
-export function CasePage({ lang, view, done, error, routeAction, reviewAction, approveAction, draftAction, issueAction, drafted, issued, capped, evidence, clock, suggestAction, aiState, upload, review }: {
+export function CasePage({ lang, view, done, error, routeAction, reviewAction, approveAction, draftAction, issueAction, drafted, issued, capped, evidence, clock, suggestAction, aiState, upload, review, money }: {
   lang: Lang; view: CaseView; done: boolean; error: string | null; routeAction: Action; reviewAction: Action; approveAction: Action;
   draftAction: Action; issueAction: Action; drafted: boolean; issued: boolean;
   /** A compensation draft was reduced by the cap (R05): the officer is told, with the R17 note. */
@@ -75,6 +77,7 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
   suggestAction?: Action; aiState?: "asked" | "failed" | "corpus" | null;
   upload?: { stored: StoredStatement | null; error: UploadCode | null; action: Action };
   review?: { data: StatementReview | null; status: ReviewStatus | null; action: Action };
+  money?: LedgerSummary | null;
 }) {
   const lines = auditLines(view.audit);
   const disputed = view.suggestions.some((s) => JSON.stringify(s.output).includes("R20_FORGERY_OR_FRAUD"));
@@ -103,19 +106,26 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
             {aiState === "corpus" ? <p role="alert" className="text-sm">{k(lang, "officer.ai.corpus")}</p> : null}
           </form>
         ) : null}
-        {visibleSuggestions(view.suggestions).map((s) => (
-          <form key={s.id} action={reviewAction} className="mt-4 space-y-2 border-t pt-4">
-            <input type="hidden" name="lang" value={lang} />
-            <input type="hidden" name="caseId" value={view.id} />
-            <input type="hidden" name="suggestionId" value={s.id} />
-            <p className="text-sm">{typeof (s.output as { route?: unknown } | null)?.route === "string" ? k(lang, routeKey((s.output as { route: string }).route)) : ""}</p>
-            <textarea name="reason" aria-label={k(lang, "officer.case.reason")} className="w-full border p-2" rows={2} />
-            <div className="flex gap-2">
-              <Button type="submit" name="action" value="accept">{k(lang, "officer.case.accept")}</Button>
-              <Button type="submit" name="action" value="override">{k(lang, "officer.case.override")}</Button>
-            </div>
-          </form>
-        ))}
+        {visibleSuggestions(view.suggestions).map((s) => {
+          const route = readableRoute(s.output, ROUTES);
+          // A stored answer the panel cannot read is said so, and gets no accept or override: there is nothing to decide.
+          if (route === null) {
+            return <p key={s.id} role="alert" className="mt-4 border-t pt-4 text-sm">{k(lang, "officer.case.suggestion_unreadable")}</p>;
+          }
+          return (
+            <form key={s.id} action={reviewAction} className="mt-4 space-y-2 border-t pt-4">
+              <input type="hidden" name="lang" value={lang} />
+              <input type="hidden" name="caseId" value={view.id} />
+              <input type="hidden" name="suggestionId" value={s.id} />
+              <p className="text-sm">{k(lang, routeKey(route))}</p>
+              <textarea name="reason" aria-label={k(lang, "officer.case.reason")} className="w-full border p-2" rows={2} />
+              <div className="flex gap-2">
+                <Button type="submit" name="action" value="accept">{k(lang, "officer.case.accept")}</Button>
+                <Button type="submit" name="action" value="override">{k(lang, "officer.case.override")}</Button>
+              </div>
+            </form>
+          );
+        })}
       </section>
 
       {screening ? (
@@ -234,6 +244,7 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
       {upload ? <EvidenceUpload lang={lang} caseId={view.id} stored={upload.stored} error={upload.error} action={upload.action} /> : null}
       {review ? <StatementReviewTable lang={lang} caseId={view.id} review={review.data} status={review.status} action={review.action} /> : null}
       {clock ? <ClockControl lang={lang} back={clock.back} show={clock.show} status={clock.status} action={clock.action} /> : null}
+      {money !== undefined ? <MoneyTrail lang={lang} summary={money} /> : null}
     </main>
   );
 }

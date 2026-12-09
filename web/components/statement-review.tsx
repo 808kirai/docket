@@ -51,7 +51,7 @@ export function StatementReviewTable({ lang, caseId, review, status, action }: {
               </thead>
               <tbody>
                 {review.rows.map((row) => (
-                  <tr key={row.id} className="border-b align-top">
+                  <tr key={row.id} id={`statement-row-${row.row_no}`} className="border-b align-top">
                     <td className="py-2 pr-3">
                       <input type="checkbox" name={`pick_${row.row_no}`} value="1" aria-label={`${t(lang, "officer.review.col.pick")} ${row.row_no}`} />
                     </td>
