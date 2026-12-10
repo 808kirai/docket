@@ -20,7 +20,7 @@ test("the demo reply link and drafted order are ready", async () => {
   }
 
   const rest = createRest({ url: url as string, serviceKey: serviceKey as string });
-  const [awaiting] = await rest.select("cases", "select=id,advocate_id&status=eq.awaiting_advocate&advocate_id=not.is.null&limit=1");
+  const [awaiting] = await rest.select("cases", "select=id,advocate_id&status=eq.awaiting_advocate&advocate_id=not.is.null&file_ref=neq.ACC/2026/000001&limit=1");
   if (!awaiting) throw new Error(`No case is awaiting an advocate's reply in the demo database. Run ${SEED_HINT} first.`);
   const { token } = await issueLink(rest, { secret: secret as string }, {
     caseId: String(awaiting.id),
@@ -38,7 +38,21 @@ test("the demo reply link and drafted order are ready", async () => {
     throw new Error(`No open case with an assigned officer in the demo database to draft on. Run ${SEED_HINT} first.`);
   }
 
+  // The generic reply link never picks Brian's case (ACC/2026/000001). Brian's own reply link and staff page are made
+  // only while his case is still awaiting the advocate. After one full run his case has moved on (the Brian flow), so
+  // they are left unset here and the Brian spec skips with the reseed hint (requireFixture). Nothing else depends on them.
+  const [brian] = await rest.select("cases", "select=id,advocate_id&file_ref=eq.ACC/2026/000001&status=eq.awaiting_advocate&limit=1");
+  const brianLink = brian
+    ? await issueLink(rest, { secret: secret as string }, { caseId: String(brian.id), advocateId: String(brian.advocate_id) })
+    : null;
+
   const fixtures: Fixtures = {
+    ...(brian && brianLink
+      ? {
+          brianRespondPath: `/respond/${encodeURIComponent(brianLink.token)}`,
+          brianCasePath: `/staff/cases/${String(brian.id)}`,
+        }
+      : {}),
     respondPath: `/respond/${encodeURIComponent(token)}`,
     draftCasePath: `/staff/cases/${String(drafted.id)}`,
     verifyCasePath: `/staff/cases/${String(awaiting.id)}`,

@@ -1,4 +1,5 @@
-// The advocate persona: a reply by the link the setup step issued for a case awaiting a reply. Not yet run against hosted.
+// The advocate persona: a reply by the link the setup step issued for a case awaiting a reply. Writes one reply to the
+// hosted demo database, so run DASHBOARD_DATA=1 make seed again afterwards (e2e/README.md).
 import { expect, test } from "@playwright/test";
 import { requireFixture } from "./env";
 import { en } from "../support/strings";
@@ -12,7 +13,18 @@ test("an advocate opens the notice link and sees the payments to answer", async 
   await expect(page.getByRole("button", { name: en("respond.submit") })).toBeVisible();
 });
 
-// Fixme: this would send a reply into the hosted demo database. It is not written yet, because the form's required
-// fields for the seeded payments have not been checked against a run. Un-fixme it on the first hosted run, after the
-// link check above passes. It also changes the demo, so run DASHBOARD_DATA=1 make seed again afterwards.
-test.fixme("an advocate's reply is saved and the case moves on", async () => {});
+test("an advocate's reply is saved and the case moves on", async ({ page }) => {
+  test.setTimeout(180_000);
+  const respondPath = requireFixture("respondPath", "DASHBOARD_DATA=1 make seed");
+  await page.goto(respondPath, { waitUntil: "domcontentloaded", timeout: 90_000 });
+  await expect(page.getByRole("button", { name: en("respond.submit") })).toBeVisible({ timeout: 60_000 });
+
+  // Admit every payment in full. The form needs a position for each line; admitting in full needs no amount.
+  const positions = page.locator('input[type="radio"][name^="position_"][value="admit"]');
+  const count = await positions.count();
+  expect(count).toBeGreaterThan(0);
+  for (let i = 0; i < count; i++) await positions.nth(i).check();
+
+  await page.getByRole("button", { name: en("respond.submit") }).click();
+  await expect(page.getByRole("status").filter({ hasText: en("respond.done") })).toBeVisible();
+});

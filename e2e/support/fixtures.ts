@@ -12,6 +12,10 @@ export interface Fixtures {
   draftCasePath?: string;
   /** The staff page of a case that has an advocate linked, for the verification panel, for example /staff/cases/<id>. */
   verifyCasePath?: string;
+  /** Brian's advocate reply page (the seeded case ACC/2026/000001), for example /respond/<token>. */
+  brianRespondPath?: string;
+  /** Brian's staff case page, for example /staff/cases/<id>. */
+  brianCasePath?: string;
 }
 
 export function readFixtures(): Fixtures {
