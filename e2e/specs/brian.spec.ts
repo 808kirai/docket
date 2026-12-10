@@ -21,7 +21,8 @@ function clockDays(page: Page) {
 async function skipClock(page: Page, days: number) {
   await clockDays(page).selectOption(String(days));
   await page.getByRole("button", { name: en("officer.clock.submit"), exact: true }).click();
-  await expect(page.getByText(en("officer.clock.done"), { exact: true })).toBeVisible();
+  // The move is written, then the timer job runs (a counted skip in DEMO_MODE), so the message can come after a while.
+  await expect(page.getByText(en("officer.clock.done"), { exact: true })).toBeVisible({ timeout: 60_000 });
 }
 
 async function advocateAdmitsInFull(browser: Browser, respondPath: string) {
@@ -39,6 +40,10 @@ async function advocateAdmitsInFull(browser: Browser, respondPath: string) {
   await expect(advocate.getByRole("status").filter({ hasText: en("respond.done") })).toBeVisible();
   await context.close();
 }
+
+// The two Brian tests share one group, so the group's timeout covers each (a test's own setTimeout did not hold in run 15).
+test.describe("Brian's demo script", () => {
+test.describe.configure({ timeout: 420_000 });
 
 test("Brian's advocate replies late, admitting the full deposit, and the officer accepts IHADR", async ({ page, browser }) => {
   test.setTimeout(300_000);
@@ -137,11 +142,12 @@ test("Brian misses the second instalment at demo day T+42 and his case reopens",
     await page.goto(casePath, { waitUntil: "domcontentloaded" });
     await clockDays(page).selectOption(String(days));
     await page.getByRole("button", { name: en("officer.clock.submit"), exact: true }).click();
-    await expect(page.getByText(en("officer.clock.done"), { exact: true })).toBeVisible();
+    await expect(page.getByText(en("officer.clock.done"), { exact: true })).toBeVisible({ timeout: 60_000 });
   }
 
   // 4. The officer sees the case reopened, with the missed notice. The last skip ran the timer job, so the reopen is in.
   await page.goto(casePath, { waitUntil: "domcontentloaded" });
   await expect(page.getByText(`${en("officer.case.status")}: ${en("officer.status.reopened")}`, { exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("alert").filter({ hasText: en("instalment.missed.notice") })).toBeVisible();
+});
 });
