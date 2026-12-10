@@ -18,6 +18,18 @@ export interface InstalmentRow {
   confirmed_by: string | null;
 }
 
+/** What the page says after a confirm: confirmed, or the code of the refusal. */
+export type SettleStatus = { kind: 'confirmed' } | { kind: 'error'; code: string };
+
+const SETTLE_CODES = ['payment_not_confirmed_by_officer', 'paid_instalment_is_final', 'already_confirmed', 'bad_request', 'forbidden', 'db_failed'] as const;
+
+/** The `settle` query value a confirm was sent back with, or null when it is not one of ours. */
+export function settleStatusOf(value: string | undefined): SettleStatus | null {
+  if (value === 'confirmed') return { kind: 'confirmed' };
+  if (value !== undefined && (SETTLE_CODES as readonly string[]).includes(value)) return { kind: 'error', code: value };
+  return null;
+}
+
 export interface TrackerLine {
   id: string;
   amountText: string;

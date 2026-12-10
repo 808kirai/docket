@@ -1,7 +1,7 @@
 // The settlement tracker's view: amounts through formatKsh, dates in Africa/Nairobi, paid or not, who confirmed, and
 // the missed notice only on a reopened case with an unpaid instalment past its missed instant.
 import { describe, expect, it } from 'vitest';
-import { trackerFor, trackerView, type InstalmentRow } from './tracker';
+import { settleStatusOf, trackerFor, trackerView, type InstalmentRow } from './tracker';
 
 const OFFICER = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 const names = new Map([[OFFICER, 'Achieng Otieno']]);
@@ -55,5 +55,15 @@ describe('the tracker is shown only for a case in settlement or reopened', () =>
   it('any other status gets none, and so does a case with no settlement', () => {
     expect(trackerFor(loaded, 'received', now)).toBeNull();
     expect(trackerFor(null, 'settlement_tracking', now)).toBeNull();
+  });
+});
+
+describe('the settle code a confirm is sent back with', () => {
+  it('confirmed is a result; a known refusal is its code; anything else is no status at all', async () => {
+    expect(settleStatusOf('confirmed')).toEqual({ kind: 'confirmed' });
+    expect(settleStatusOf('payment_not_confirmed_by_officer')).toEqual({ kind: 'error', code: 'payment_not_confirmed_by_officer' });
+    expect(settleStatusOf('paid_instalment_is_final')).toEqual({ kind: 'error', code: 'paid_instalment_is_final' });
+    expect(settleStatusOf('DROP TABLE')).toBeNull();
+    expect(settleStatusOf(undefined)).toBeNull();
   });
 });

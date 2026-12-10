@@ -1,9 +1,6 @@
 import { Button } from "./ui/button";
 import { t, type Lang, type MessageKey } from "../lib/i18n";
-import type { TrackerView } from "../lib/ihadr/tracker";
-
-/** What the page says after a confirm: confirmed, or the code of the refusal. */
-export type SettleStatus = { kind: "confirmed" } | { kind: "error"; code: string };
+import type { SettleStatus, TrackerView } from "../lib/ihadr/tracker";
 
 const ERROR_KEY: Record<string, MessageKey> = {
   payment_not_confirmed_by_officer: "officer.payment.error.payment_not_confirmed_by_officer",

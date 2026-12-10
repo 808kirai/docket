@@ -5,8 +5,8 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import en from '../lib/i18n/en.json';
 import sw from '../lib/i18n/sw.json';
-import type { TrackerView } from '../lib/ihadr/tracker';
-import { OfficerSettlementTracker, type SettleStatus } from './officer-settlement-tracker';
+import type { SettleStatus, TrackerView } from '../lib/ihadr/tracker';
+import { OfficerSettlementTracker } from './officer-settlement-tracker';
 
 const CASE = '11111111-2222-3333-4444-555555555555';
 
