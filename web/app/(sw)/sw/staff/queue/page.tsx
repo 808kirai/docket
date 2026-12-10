@@ -22,5 +22,5 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
   if (staff.status === "forbidden") return <Forbidden lang="sw" />;
   const rows = await listQueue(await officerRest());
   const clock = { show: isDemoMode(), back: "/sw/staff/queue", status: clockStatusOf(query.clock), action: skipClock };
-  return <QueuePage lang="sw" rows={rows} clock={clock} />;
+  return <QueuePage lang="sw" rows={rows} clock={clock} staffRole={staff.role} />;
 }

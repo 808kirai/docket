@@ -4,6 +4,7 @@ import { signIn, signOut } from "@/app/(en)/staff/actions";
 import type { StaffRole } from "@/lib/staff/guard";
 import { t, type Lang, type MessageKey } from "@/lib/i18n";
 import { signInErrorKey } from "@/lib/staff/error-keys";
+import { StaffNav } from "./staff-nav";
 
 const ROLE_KEYS: Record<StaffRole, MessageKey> = {
   officer: "staff.role.officer",
@@ -14,11 +15,12 @@ const ROLE_KEYS: Record<StaffRole, MessageKey> = {
   complainant: "staff.error.not_staff",
 };
 
-function Frame({ lang, title, children }: { lang: Lang; title: string; children: React.ReactNode }) {
+function Frame({ lang, title, role = null, children }: { lang: Lang; title: string; role?: string | null; children: React.ReactNode }) {
   return (
     <div lang={lang} className="flex flex-1 flex-col">
       <SiteHeader lang={lang} />
       <main className="mx-auto w-full max-w-md flex-1 px-6 pt-12 pb-24">
+        {role ? <div className="mb-8"><StaffNav lang={lang} role={role} /></div> : null}
         <h1 className="text-3xl leading-[1.12] font-light tracking-[-0.02em]">{title}</h1>
         <div className="mt-8">{children}</div>
       </main>
@@ -56,7 +58,7 @@ export function StaffSignIn({ lang, error, next }: { lang: Lang; error: string |
 
 export function StaffHome({ lang, result }: { lang: Lang; result: { status: "ok"; role: StaffRole } | { status: "forbidden"; role: string | null } }) {
   return (
-    <Frame lang={lang} title={t(lang, "staff.home.title")}>
+    <Frame lang={lang} title={t(lang, "staff.home.title")} role={result.status === "ok" ? result.role : null}>
       {result.status === "ok" ? (
         <>
           <p className="text-base">

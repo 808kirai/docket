@@ -18,5 +18,5 @@ export default async function DashboardSw() {
   const staff = await requireStaff("sw", "/sw/staff/dashboard", DASHBOARD_ROLES);
   if (staff.status === "forbidden") return <DashboardForbidden lang="sw" />;
   const rows = await loadBacklog(await officerRest());
-  return <DashboardPage lang="sw" rows={rows} csvHref="/staff/dashboard/export.csv" />;
+  return <DashboardPage lang="sw" rows={rows} csvHref="/staff/dashboard/export.csv" staffRole={staff.role} />;
 }
