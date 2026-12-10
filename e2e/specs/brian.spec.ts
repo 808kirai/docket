@@ -65,9 +65,8 @@ test("Brian's advocate replies late, admitting the full deposit, and the officer
 
 // The missed second instalment (plan.md, the demo script). It starts from the case the test above left in IHADR. The
 // officer saves a settlement of two instalments (typed by the test: fixed synthetic amounts, never worked out here),
-// confirms the first payment, and moves the demo clock past the second due date plus the grace days. The reopen is
-// made by the timer job (the same route the hourly job calls), so the test calls it with CRON_SECRET, as that job does.
-// Only the timer job reopens a case, so the clock alone changes nothing until it runs.
+// confirms the first payment, and moves the demo clock past the second due date plus the grace days. A counted skip in
+// DEMO_MODE runs the timer job once (lib/timers/after-skip), so the last skip reopens the case; no separate run is made.
 
 const DAY_MS = 86_400_000;
 const NAIROBI_OFFSET_MS = 3 * 3_600_000;
@@ -89,9 +88,9 @@ function addDays(isoDate: string, days: number): string {
   return new Date(Date.parse(`${isoDate}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 }
 
-test("Brian misses the second instalment at demo day T+42 and his case reopens", async ({ page, request }) => {
+test("Brian misses the second instalment at demo day T+42 and his case reopens", async ({ page }) => {
   test.setTimeout(420_000);
-  const env = requireEnv("E2E_OFFICER_EMAIL", "E2E_OFFICER_PASSWORD", "NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "CRON_SECRET");
+  const env = requireEnv("E2E_OFFICER_EMAIL", "E2E_OFFICER_PASSWORD", "NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY");
   const casePath = requireFixture("brianCasePath", "DASHBOARD_DATA=1 make seed");
 
   // The demo day: today in Nairobi plus the offset the demo clock holds in the database.
@@ -136,12 +135,7 @@ test("Brian misses the second instalment at demo day T+42 and his case reopens",
     await expect(page.getByText(en("officer.clock.done"), { exact: true })).toBeVisible();
   }
 
-  // 4. The timer job runs (the route the hourly job calls). It reopens a settlement with an unpaid instalment past its
-  // missed instant. Every other demo case in settlement tracking is looked at by the same run, as it would be hourly.
-  const run = await request.post("/api/cron/timers", { headers: { authorization: `Bearer ${env.CRON_SECRET}` } });
-  expect(run.status()).toBe(200);
-
-  // 5. The officer sees the case reopened, with the missed notice.
+  // 4. The officer sees the case reopened, with the missed notice. The last skip ran the timer job, so the reopen is in.
   await page.goto(casePath, { waitUntil: "domcontentloaded" });
   await expect(page.getByText(`${en("officer.case.status")}: ${en("officer.status.reopened")}`, { exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("alert").filter({ hasText: en("instalment.missed.notice") })).toBeVisible();
