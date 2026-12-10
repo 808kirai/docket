@@ -21,6 +21,8 @@ import { skipClock } from "@/app/(en)/staff/clock-actions";
 import { confirmPayment } from "@/app/(en)/staff/cases/[id]/confirm-payment";
 import { loadEffectiveNow, loadSettlementRows, settleStatusOf, trackerFor } from "@/lib/ihadr/tracker";
 import { OfficerSettlementTracker } from "@/components/officer-settlement-tracker";
+import { OfficerSettlementSetup } from "@/components/officer-settlement-setup";
+import { saveSettlement } from "@/app/(en)/staff/cases/[id]/settlement-actions";
 import { saveReview } from "@/app/(en)/staff/cases/[id]/review-actions";
 import { latestStatementReview } from "@/lib/officer/evidence";
 import { reviewStatusOf } from "@/lib/officer/statement-review";
@@ -34,7 +36,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function CaseRoute({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; error?: string; ai?: string; review?: string; saved?: string; settle?: string; row?: string; upload?: string; clock?: string; draft?: string; issued?: string; vq?: string; vadm?: string; verified?: string }> }) {
+export default async function CaseRoute({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; error?: string; ai?: string; review?: string; saved?: string; settle?: string; settlement?: string; row?: string; upload?: string; clock?: string; draft?: string; issued?: string; vq?: string; vadm?: string; verified?: string }> }) {
   const { id } = await params;
   const query = await searchParams;
   const staff = await requireStaff("sw", `/sw/staff/cases/${id}`, OFFICER_ROLES);
@@ -78,7 +80,10 @@ export default async function CaseRoute({ params, searchParams }: { params: Prom
   } catch {
     settlementRows = null;
   }
-  const settlement = <OfficerSettlementTracker lang="sw" caseId={id} tracker={trackerFor(settlementRows, view.status, settlementNow)} status={settleStatusOf(query.settle)} action={confirmPayment} />;
+  // The slot shows the settlement form while the case is in IHADR (the agreement is not yet saved), and the tracker after.
+  const settlement = view.status === "ihadr"
+    ? <OfficerSettlementSetup lang="sw" caseId={id} result={query.settlement ?? null} action={saveSettlement} />
+    : <OfficerSettlementTracker lang="sw" caseId={id} tracker={trackerFor(settlementRows, view.status, settlementNow)} status={settleStatusOf(query.settle)} action={confirmPayment} />;
   const clock = { show: isDemoMode(), back: `/sw/staff/cases/${id}`, status: clockStatusOf(query.clock), action: skipClock };
   const upload = { stored, error: uploadErrorOf(query), action: uploadStatement };
   const review = { data: statement, status: reviewStatusOf(query), action: saveReview };
