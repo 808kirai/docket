@@ -19,8 +19,13 @@ jobs:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           TIMERS_URL: ${{ vars.TIMERS_URL }}
         run: |
-          if [ -z "$TIMERS_URL" ] || [ -z "$CRON_SECRET" ]; then
-            echo "TIMERS_URL (repository variable) or CRON_SECRET (repository secret) is not set." >&2
+          if [ -z "$TIMERS_URL" ]; then
+            # Not deployed yet: skip quietly so the hourly schedule does not fail (and email) every hour.
+            echo "::notice::TIMERS_URL is not set yet; the timer call is skipped."
+            exit 0
+          fi
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::CRON_SECRET (repository secret) is not set." >&2
             exit 1
           fi
           curl --fail --silent --show-error --output /dev/null \

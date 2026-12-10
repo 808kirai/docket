@@ -35,9 +35,8 @@ Secret means the value is confidential: it goes only in a secret field, never in
 | `LLM_PROVIDER` | Vercel | no | `gemini` for the online demo. |
 | `GEMINI_API_KEY` | Vercel | **yes** | Created in Google AI Studio. Paste it only into Vercel. |
 | `GEMINI_MODEL` | Vercel | no | The Gemini model name, pinned by you. No model name is written in code. |
-| `MANDATE_CORPUS_DIR` | Vercel | no | Folder holding the deployed legal-text corpus. Without it the suggestion panel says the corpus is not set up. |
+| `MANDATE_CORPUS_DIR` | Vercel | no | Leave unset. The legal-text corpus is bundled in `web/lib/mandate/corpus` and found by default. Set it only to point at another folder. |
 | `DEMO_MODE` | Vercel | no | `true` on the demo deployment: the demo clock is on. |
-| `DEMO_CLOCK_OFFSET_DAYS` | Vercel | no | Optional demo-clock offset (see `.env.example`). Leave unset unless the demo needs it. |
 | `DEMO_USER_PASSWORD` | Local only (`make seed`) | **yes** | The seeded logins' password. Not set on Vercel, and not shown on any page. |
 | `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | none | no | Local only. Ollama cannot be reached from Vercel, so the online demo does not use it. |
 | `BACKUP_LLM_API_KEY`, `BACKUP_LLM_BASE_URL`, `BACKUP_LLM_MODEL` | Vercel, only if you use the backup provider | **yes** (key) | Not needed for the Gemini demo. |
@@ -56,14 +55,15 @@ Secret means the value is confidential: it goes only in a secret field, never in
 2. **Vercel env.** Import this repository, set the root directory to `web`. Add every Vercel name above. Set
    `DOCSVC_URL` to the Render URL and `DOCSVC_SHARED_SECRET` to the same value as on Render.
 3. **Deploy on Vercel.** Let the build finish, then open the site.
-4. **Database.** `make migrate` and `make seed` were already run against the hosted project, so nothing is needed here
-   unless you reset the demo. Seeding writes the demo logins; keep `DEMO_USER_PASSWORD` out of any page.
+4. **Database.** Run `make migrate` first; it applies every migration up to the latest. Run `make seed` if the demo was
+   reset. Seeding writes the demo logins; keep `DEMO_USER_PASSWORD` out of any page.
 5. **Africa's Talking.** In the sandbox, set the USSD and SMS callback URLs to
    `https://<your-site>/api/ussd/<AT_CALLBACK_SECRET>` and `https://<your-site>/api/sms/<AT_CALLBACK_SECRET>`.
 6. **GitHub.** In the repository: Settings → Secrets and variables → Actions. Add the secret `CRON_SECRET` (same value as
    Vercel) and the variable `TIMERS_URL`. Then Actions → Timers → Run workflow, to test it once.
 7. **Smoke test.** Open the public home page. Save a test complaint (it gets a file reference). Sign in as staff and open a
    case; the suggestion panel should say that suggestions are unavailable if the provider is not set, not show an error.
+   With the provider set, ask for a suggestion on Brian's case: it should show a suggestion.
 
 ## Public-demo risks
 
