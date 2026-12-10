@@ -41,8 +41,12 @@ test("Brian's advocate replies late, admitting the full deposit, and the officer
 
   // 1. The officer moves the demo clock past Brian's last day (DEMO_MODE=true, as in clock.spec.ts).
   await signIn(page, env.E2E_OFFICER_EMAIL, env.E2E_OFFICER_PASSWORD);
-  await page.goto(casePath);
-  await expect(page.getByLabel(en("officer.clock.days"), { exact: true })).toBeVisible({ timeout: 15_000 });
+  await page.goto(casePath, { waitUntil: "domcontentloaded", timeout: 90_000 });
+  // The case page is the first request for the page on a fresh server, so wait for its heading with room, then for the
+  // clock, which sits below the other sections.
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("ACC/2026/000001", { timeout: 60_000 });
+  await expect(page.getByRole("heading", { name: en("officer.clock.title"), exact: true })).toBeAttached({ timeout: 60_000 });
+  await expect(page.getByLabel(en("officer.clock.days"), { exact: true })).toBeVisible({ timeout: 30_000 });
   await skipClock(page, DEMO_SKIP_DAYS);
 
   // 2. The advocate replies late, admitting every payment in full.
