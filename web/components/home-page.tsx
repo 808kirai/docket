@@ -30,7 +30,7 @@ export function HomePage({ lang }: { lang: Lang }) {
     <div lang={lang} className="flex flex-1 flex-col">
       <SiteHeader lang={lang} />
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-6 pt-16 pb-24 md:pt-24">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-6 pt-16 pb-24 md:pt-24">
         <h1
           className="enter max-w-[20ch] text-4xl leading-[1.08] font-light tracking-[-0.02em] text-balance md:text-[3.25rem]"
           style={enter(0, 12, 600)}

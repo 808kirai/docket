@@ -13,7 +13,7 @@ export function SiteHeader({ lang }: { lang: Lang }) {
   return (
     <>
       <header className="relative bg-slate text-on-slate">
-        <div className="mx-auto flex h-14 w-full max-w-5xl items-center px-6 pr-48 lg:pr-6">
+        <div className="mx-auto flex h-14 w-full max-w-6xl items-center px-6 pr-48 lg:pr-6">
           <Link href={HOME_FOR[lang]} className="truncate font-medium hover:underline focus-visible:outline-cyan">
             {t(lang, "app.shortName")}
           </Link>
@@ -49,7 +49,7 @@ export function SiteHeader({ lang }: { lang: Lang }) {
         </nav>
       </header>
       <div className="border-b border-border bg-muted">
-        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-6 py-2 text-sm">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-6 py-2 text-sm">
           <p role="note" className="text-muted-foreground">{t(lang, "banner.syntheticData")}</p>
           <Link href={STAFF_SIGN_IN_FOR[lang]} className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-cyan">
             {t(lang, "nav.staffSignIn")}

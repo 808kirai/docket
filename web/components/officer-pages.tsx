@@ -44,7 +44,7 @@ export type ClockSlot = {
 
 export function QueuePage({ lang, rows, clock, staffRole = null }: { lang: Lang; rows: QueueRow[]; clock?: ClockSlot; staffRole?: string | null }) {
   return (
-    <main lang={lang} className="mx-auto w-full max-w-3xl flex-1 px-6 pt-12 pb-24">
+    <main lang={lang} className="mx-auto w-full max-w-6xl flex-1 px-6 pt-12 pb-24">
       <div className="mb-8"><StaffNav lang={lang} role={staffRole} /></div>
       <h1 className="text-3xl leading-[1.12] font-light tracking-[-0.02em]">{k(lang, "officer.queue.title")}</h1>
       {rows.length === 0 ? (
@@ -90,7 +90,7 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
   // Who the complaint is against: the stored flags, or the same screening worked out again from the type (lib/screening).
   const screening = view.screening ? screeningView(view.screening.respondentType as RespondentType, view.screening.flags) : null;
   return (
-    <main lang={lang} className="mx-auto w-full max-w-3xl flex-1 space-y-12 px-6 pt-12 pb-24">
+    <main lang={lang} className="mx-auto w-full max-w-6xl flex-1 space-y-12 px-6 pt-12 pb-24">
       <CaseTopRow lang={lang} staffRole={staffRole} />
       <h1 className="text-3xl leading-[1.12] font-light tracking-[-0.02em]">{k(lang, "officer.case.title", { ref: view.reference })}</h1>
       <p>{k(lang, "officer.case.status")}: {k(lang, statusKey(view.status))}</p>
