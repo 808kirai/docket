@@ -8,9 +8,10 @@ import type { BacklogRow } from "@/lib/dashboard/backlog";
 export function DashboardPage({ lang, rows, csvHref }: { lang: Lang; rows: BacklogRow[]; csvHref: string }) {
   const label = (key: string) => t(lang, key as MessageKey);
   return (
-    <main lang={lang} className="mx-auto w-full max-w-3xl flex-1 space-y-8 px-6 pt-12 pb-24">
+    <main lang={lang} className="mx-auto w-full max-w-6xl flex-1 space-y-8 px-6 pt-12 pb-24">
       <h1 className="text-3xl font-light tracking-[-0.02em]">{label("dashboard.title")}</h1>
       <p className="text-muted-foreground">{label("dashboard.lead")}</p>
+      <div className="overflow-x-auto">
       <table className="w-full border-collapse text-left text-sm">
         <caption className="sr-only">{label("dashboard.title")}</caption>
         <thead>
@@ -30,6 +31,7 @@ export function DashboardPage({ lang, rows, csvHref }: { lang: Lang; rows: Backl
           ))}
         </tbody>
       </table>
+      </div>
       <a href={csvHref} className="inline-block">
         <Button type="button">{label("dashboard.export")}</Button>
       </a>
@@ -40,7 +42,7 @@ export function DashboardPage({ lang, rows, csvHref }: { lang: Lang; rows: Backl
 /** Shown to an officer who is signed in but may not see the dashboard. Not the officers' message. */
 export function DashboardForbidden({ lang }: { lang: Lang }) {
   return (
-    <main lang={lang} className="mx-auto w-full max-w-3xl flex-1 px-6 pt-12 pb-24">
+    <main lang={lang} className="mx-auto w-full max-w-6xl flex-1 px-6 pt-12 pb-24">
       <p role="alert">{t(lang, "dashboard.forbidden")}</p>
     </main>
   );

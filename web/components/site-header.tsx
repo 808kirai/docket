@@ -11,7 +11,7 @@ export function SiteHeader({ lang }: { lang: Lang }) {
   return (
     <>
       <header className="relative bg-slate text-on-slate">
-        <div className="mx-auto flex h-14 w-full max-w-5xl items-center px-6 pr-48 lg:pr-6">
+        <div className="mx-auto flex h-14 w-full max-w-6xl items-center px-6 pr-48 lg:pr-6">
           <span className="truncate font-medium">{t(lang, "app.shortName")}</span>
         </div>
         <nav
@@ -45,7 +45,7 @@ export function SiteHeader({ lang }: { lang: Lang }) {
         </nav>
       </header>
       <div role="note" className="border-b border-border bg-muted">
-        <p className="mx-auto w-full max-w-5xl px-6 py-2 text-sm text-muted-foreground">
+        <p className="mx-auto w-full max-w-6xl px-6 py-2 text-sm text-muted-foreground">
           {t(lang, "banner.syntheticData")}
         </p>
       </div>

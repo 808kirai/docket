@@ -101,7 +101,7 @@ export function RespondPage({ lang, token, data, done, error }: Props) {
   return (
     <div lang={lang} className="flex flex-1 flex-col">
       <SiteHeader lang={lang} />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-6 pt-12 pb-24">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-6 pt-12 pb-24">
         <h1 className="text-4xl leading-[1.08] font-light tracking-[-0.02em]">{message("respond.title")}</h1>
         {data?.state === "open" && !done && !error ? (
           <>

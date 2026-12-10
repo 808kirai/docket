@@ -146,7 +146,7 @@ export function IntakeForm({ lang }: { lang: Lang }) {
   return (
     <div lang={lang} className="flex flex-1 flex-col">
       <SiteHeader lang={lang} />
-      <main className="mx-auto w-full max-w-3xl flex-1 space-y-12 px-6 pt-12 pb-24">
+      <main className="mx-auto w-full max-w-6xl flex-1 space-y-12 px-6 pt-12 pb-24">
         <header className="space-y-3">
           <h1 className="text-3xl leading-tight font-light tracking-[-0.02em] text-balance">
             {t(lang, "intake.title")}

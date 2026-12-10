@@ -43,7 +43,7 @@ export type ClockSlot = {
 
 export function QueuePage({ lang, rows, clock }: { lang: Lang; rows: QueueRow[]; clock?: ClockSlot }) {
   return (
-    <main lang={lang} className="mx-auto w-full max-w-3xl flex-1 px-6 pt-12 pb-24">
+    <main lang={lang} className="mx-auto w-full max-w-6xl flex-1 px-6 pt-12 pb-24">
       <h1 className="text-3xl leading-[1.12] font-light tracking-[-0.02em]">{k(lang, "officer.queue.title")}</h1>
       {rows.length === 0 ? (
         <p className="mt-8">{k(lang, "officer.queue.empty")}</p>
@@ -87,7 +87,7 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
   // Who the complaint is against: the stored flags, or the same screening worked out again from the type (lib/screening).
   const screening = view.screening ? screeningView(view.screening.respondentType as RespondentType, view.screening.flags) : null;
   return (
-    <main lang={lang} className="mx-auto w-full max-w-3xl flex-1 space-y-12 px-6 pt-12 pb-24">
+    <main lang={lang} className="mx-auto w-full max-w-6xl flex-1 space-y-12 px-6 pt-12 pb-24">
       <h1 className="text-3xl leading-[1.12] font-light tracking-[-0.02em]">{k(lang, "officer.case.title", { ref: view.reference })}</h1>
       <p>{k(lang, "officer.case.status")}: {k(lang, statusKey(view.status))}</p>
       {done || drafted || issued ? <p role="status">{k(lang, drafted ? "officer.draft.created" : issued ? "officer.draft.issued" : "officer.case.recorded")}</p> : null}
