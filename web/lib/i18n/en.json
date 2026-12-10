@@ -584,5 +584,8 @@
   "officer.settlement.error.incomplete_settlement": "A settlement was saved for this case without its instalments. Ask a senior officer to check it.",
   "officer.settlement.error.move_failed": "The settlement is saved, but the case could not be moved yet. Try again.",
   "officer.settlement.error.save_failed": "The settlement could not be saved just now. Try again.",
-  "officer.settlement.error.settlement_exists": "A different settlement is already saved for this case, so this form was not saved. Check the saved settlement with a senior officer."
+  "officer.settlement.error.settlement_exists": "A different settlement is already saved for this case, so this form was not saved. Check the saved settlement with a senior officer.",
+  "nav.staffSignIn": "Staff sign-in",
+  "home.action.complaint": "Make a complaint",
+  "home.action.track": "Check your case"
 }

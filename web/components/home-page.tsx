@@ -1,6 +1,13 @@
 import type { CSSProperties } from "react";
-import { SiteHeader } from "@/components/site-header";
-import { t, type Lang, type MessageKey } from "@/lib/i18n";
+import Link from "next/link";
+import { SiteHeader } from "./site-header";
+import { t, type Lang, type MessageKey } from "../lib/i18n";
+
+// The two things a visitor came for: to make a complaint, and to check one. Paths per language.
+export const HOME_ACTIONS: Record<Lang, { complaint: string; track: string }> = {
+  en: { complaint: "/intake", track: "/track" },
+  sw: { complaint: "/sw/intake", track: "/sw/track" },
+};
 
 const STEPS = [1, 2, 3, 4, 5] as const;
 
@@ -36,6 +43,20 @@ export function HomePage({ lang }: { lang: Lang }) {
         >
           {t(lang, "home.lead")}
         </p>
+        <div className="enter mt-8 flex flex-wrap gap-3" style={enter(120, 6)}>
+          <Link
+            href={HOME_ACTIONS[lang].complaint}
+            className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors duration-150 ease-out hover:bg-primary/90 focus-visible:outline-cyan"
+          >
+            {t(lang, "home.action.complaint")}
+          </Link>
+          <Link
+            href={HOME_ACTIONS[lang].track}
+            className="rounded-full border border-border px-5 py-2.5 text-sm font-medium transition-colors duration-150 ease-out hover:bg-muted focus-visible:outline-cyan"
+          >
+            {t(lang, "home.action.track")}
+          </Link>
+        </div>
 
         <section
           aria-labelledby="steps-title"

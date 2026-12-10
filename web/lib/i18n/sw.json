@@ -584,5 +584,8 @@
   "officer.settlement.error.incomplete_settlement": "Makubaliano yalihifadhiwa kwa kesi hii bila awamu zake. Muulize afisa mkuu akague.",
   "officer.settlement.error.move_failed": "Makubaliano yamehifadhiwa, lakini kesi haikuweza kuhamishwa bado. Jaribu tena.",
   "officer.settlement.error.save_failed": "Makubaliano hayakuweza kuhifadhiwa sasa hivi. Jaribu tena.",
-  "officer.settlement.error.settlement_exists": "Makubaliano mengine tayari yamehifadhiwa kwa kesi hii, kwa hiyo fomu hii haikuhifadhiwa. Kagua makubaliano yaliyohifadhiwa pamoja na afisa mkuu."
+  "officer.settlement.error.settlement_exists": "Makubaliano mengine tayari yamehifadhiwa kwa kesi hii, kwa hiyo fomu hii haikuhifadhiwa. Kagua makubaliano yaliyohifadhiwa pamoja na afisa mkuu.",
+  "nav.staffSignIn": "Kuingia kwa wafanyakazi",
+  "home.action.complaint": "Toa malalamiko",
+  "home.action.track": "Angalia kesi yako"
 }
