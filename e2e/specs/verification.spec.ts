@@ -24,6 +24,12 @@ test("the officer looks the advocate up and records that none of the candidates 
 
   // Choose "none of these" and confirm: the record is written and the page says so.
   await page.getByLabel(en("officer.verify.choose_none"), { exact: true }).check();
-  await page.getByRole("button", { name: en("officer.verify.confirm_button"), exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: en("officer.verify.recorded") })).toBeVisible();
+  // The confirm is a server action that redirects to the case page with ?verified=1 (or ?error=verify on a refusal).
+  // Wait for that redirect first, so a slow page and a refusal each fail with their own message.
+  await Promise.all([
+    page.waitForURL((url) => url.searchParams.has("verified") || url.searchParams.has("error"), { timeout: 60_000 }),
+    page.getByRole("button", { name: en("officer.verify.confirm_button"), exact: true }).click(),
+  ]);
+  expect(new URL(page.url()).searchParams.get("error"), "the confirm was refused, not recorded").toBeNull();
+  await expect(page.getByRole("status").filter({ hasText: en("officer.verify.recorded") })).toBeVisible({ timeout: 30_000 });
 });
