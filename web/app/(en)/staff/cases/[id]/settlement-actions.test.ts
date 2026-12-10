@@ -145,3 +145,26 @@ describe('saveSettlement', () => {
     expect(state.save).not.toHaveBeenCalled();
   });
 });
+
+describe('the redirect addresses the case, in the language the form was sent in', () => {
+  it('a saved outcome goes back to the exact case page, in English', async () => {
+    state.save.mockImplementation(async () => ({ ok: true }));
+    expect(await redirectOf(saveSettlement(form(goodRows)))).toBe(`/staff/cases/${CASE}?settlement=saved`);
+  });
+
+  it('a saved outcome goes back to the exact case page, in Kiswahili', async () => {
+    state.save.mockImplementation(async () => ({ ok: true }));
+    const fields = new FormData();
+    fields.set('lang', 'sw');
+    fields.set('caseId', CASE);
+    fields.append('terms', 'Paid in instalments.');
+    fields.append('amount', '15,000');
+    fields.append('lastDay', '2026-12-14');
+    expect(await redirectOf(saveSettlement(fields))).toBe(`/sw/staff/cases/${CASE}?settlement=saved`);
+  });
+
+  it('an error code goes back to the exact case page with that code', async () => {
+    state.save.mockImplementation(async () => ({ ok: false, code: 'settlement_exists' }));
+    expect(await redirectOf(saveSettlement(form(goodRows)))).toBe(`/staff/cases/${CASE}?settlement=settlement_exists`);
+  });
+});
