@@ -8,6 +8,9 @@ import { officerRest, OFFICER_ROLES } from '../../../lib/officer/server';
 import { requireStaff } from '../../../lib/staff/require';
 import { isDemoMode, skipDemoClock } from '../../../lib/timers';
 import { TimerError } from '../../../lib/timers/types';
+import { runTimerJob } from '../../../lib/timers/job';
+import { serviceTimerDb } from '../../../lib/timers/service-db';
+import { timersAfterSkip } from '../../../lib/timers/after-skip';
 import type { Lang } from '../../../lib/i18n';
 
 function field(formData: FormData, name: string): string {
@@ -31,7 +34,7 @@ export async function skipClock(formData: FormData): Promise<void> {
   const demoMode = isDemoMode();
   // Number('') and Number('1.5') are not accepted: skipDemoClock refuses anything that is not a whole day count.
   const days = Number(field(formData, 'days'));
-  let status: 'done' | 'off' | 'days' | 'error' = 'done';
+  let status: 'done' | 'off' | 'days' | 'error' | 'timers_failed' = 'done';
   try {
     const rest = await officerRest();
     await skipDemoClock({
@@ -47,6 +50,11 @@ export async function skipClock(formData: FormData): Promise<void> {
     if (error instanceof TimerError && error.code === 'demo_mode_off') status = 'off';
     else if (error instanceof TimerError && error.code === 'demo_clock_days') status = 'days';
     else status = 'error';
+  }
+  // In demo mode, a skip that counted also runs the timer job once, so its effects show now. The move still counts.
+  if (status === 'done') {
+    const failed = await timersAfterSkip({ demoMode, skipped: true, run: () => runTimerJob(serviceTimerDb(process.env)) });
+    if (failed) status = failed;
   }
   redirect(`${back}?clock=${status}`);
 }

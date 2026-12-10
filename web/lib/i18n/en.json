@@ -489,6 +489,7 @@
   "officer.clock.off": "The demo clock is not on in this copy.",
   "officer.clock.days_invalid": "Choose a whole number of days from 1 to 365.",
   "officer.clock.error": "The clock could not be moved just now. Try again.",
+  "officer.clock.timers_failed": "The clock moved, but the timers did not run. Try again later.",
   "officer.verify.title": "Advocate verification",
   "officer.verify.recorded": "The result was recorded as confirmed by an officer.",
   "officer.verify.no_advocate": "This case has no advocate linked yet.",
