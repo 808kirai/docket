@@ -18,6 +18,9 @@ import { t } from "@/lib/i18n";
 import { isDemoMode } from "@/lib/timers/demo-clock";
 import { clockStatusOf } from "@/lib/officer/clock";
 import { skipClock } from "@/app/(en)/staff/clock-actions";
+import { confirmPayment } from "./confirm-payment";
+import { loadEffectiveNow, loadSettlementRows, settleStatusOf, trackerFor } from "@/lib/ihadr/tracker";
+import { OfficerSettlementTracker } from "@/components/officer-settlement-tracker";
 import { saveReview } from "./review-actions";
 import { latestStatementReview } from "@/lib/officer/evidence";
 import { reviewStatusOf } from "@/lib/officer/statement-review";
@@ -31,7 +34,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function CaseRoute({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; error?: string; ai?: string; review?: string; saved?: string; row?: string; upload?: string; clock?: string; draft?: string; issued?: string; vq?: string; vadm?: string; verified?: string }> }) {
+export default async function CaseRoute({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; error?: string; ai?: string; review?: string; saved?: string; settle?: string; row?: string; upload?: string; clock?: string; draft?: string; issued?: string; vq?: string; vadm?: string; verified?: string }> }) {
   const { id } = await params;
   const query = await searchParams;
   const staff = await requireStaff("en", `/staff/cases/${id}`, OFFICER_ROLES);
@@ -66,6 +69,18 @@ export default async function CaseRoute({ params, searchParams }: { params: Prom
   } catch {
     statement = null;
   }
+  // The missed check uses the same clock as the database's reopen: the real time plus the demo offset, when it is on.
+  const realNow = new Date();
+  let settlementRows = null;
+  let settlementNow = realNow.toISOString();
+  try {
+    const rest = await officerRest();
+    settlementRows = await loadSettlementRows(rest, id);
+    settlementNow = await loadEffectiveNow(rest, realNow);
+  } catch {
+    settlementRows = null;
+  }
+  const settlement = <OfficerSettlementTracker lang="en" caseId={id} tracker={trackerFor(settlementRows, view.status, settlementNow)} status={settleStatusOf(query.settle)} action={confirmPayment} />;
   const clock = { show: isDemoMode(), back: `/staff/cases/${id}`, status: clockStatusOf(query.clock), action: skipClock };
   const upload = { stored, error: uploadErrorOf(query), action: uploadStatement };
   const review = { data: statement, status: reviewStatusOf(query), action: saveReview };
@@ -75,5 +90,5 @@ export default async function CaseRoute({ params, searchParams }: { params: Prom
   } catch {
     money = null;
   }
-    return <CasePage lang="en" view={view} done={query.done === "1"} error={query.error === "verify" ? null : query.error ?? null} routeAction={decideRoute} reviewAction={decideReview} approveAction={decideApproval} draftAction={decideDraft} issueAction={decideIssue} drafted={query.draft === "1"} capped={query.draft === "capped"} issued={query.issued === "1"} evidence={<>{evidence ? <EvidencePanel lang="en" view={evidence} /> : null}{verification ? <VerificationPanel lang="en" path={`/staff/cases/${id}`} target={verification} lookup={lookup} query={query.vq ? { name: query.vq, admissionNo: query.vadm ?? "" } : null} action={decideVerification} verified={query.verified === "1"} error={query.error === "verify"} /> : null}</>} clock={clock} suggestAction={requestSuggestion} aiState={query.ai === "1" ? "asked" : query.ai === "0" ? "failed" : query.ai === "corpus" ? "corpus" : null} upload={upload} review={review} money={money} />;
+    return <CasePage lang="en" view={view} done={query.done === "1"} error={query.error === "verify" ? null : query.error ?? null} routeAction={decideRoute} reviewAction={decideReview} approveAction={decideApproval} draftAction={decideDraft} issueAction={decideIssue} drafted={query.draft === "1"} capped={query.draft === "capped"} issued={query.issued === "1"} evidence={<>{evidence ? <EvidencePanel lang="en" view={evidence} /> : null}{verification ? <VerificationPanel lang="en" path={`/staff/cases/${id}`} target={verification} lookup={lookup} query={query.vq ? { name: query.vq, admissionNo: query.vadm ?? "" } : null} action={decideVerification} verified={query.verified === "1"} error={query.error === "verify"} /> : null}</>} clock={clock} suggestAction={requestSuggestion} aiState={query.ai === "1" ? "asked" : query.ai === "0" ? "failed" : query.ai === "corpus" ? "corpus" : null} upload={upload} review={review} settlement={settlement} money={money} />;
 }
