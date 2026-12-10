@@ -17,3 +17,16 @@ describe('the settlement panel is passed to CasePage by both case pages', () => 
     expect(page).toMatch(/review=\{review\} settlement=\{settlement\}/);
   });
 });
+
+describe('the missed check uses the demo-aware clock on both pages', () => {
+  it.each([
+    ['en', '../app/(en)/staff/cases/[id]/page.tsx'],
+    ['sw', '../app/(sw)/sw/staff/cases/[id]/page.tsx'],
+  ])('%s: the settlement uses loadEffectiveNow, and never the bare real clock', (_lang, path) => {
+    const page = read(path);
+    expect(page).toContain('settlementNow = await loadEffectiveNow(rest, realNow);');
+    expect(page).toContain('tracker={trackerFor(settlementRows, view.status, settlementNow)}');
+    expect(page).not.toMatch(/trackerFor\([^)]*new Date\(\)/);
+    expect(page).not.toContain('loadDemoClock');
+  });
+});

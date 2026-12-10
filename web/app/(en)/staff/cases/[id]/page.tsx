@@ -19,8 +19,7 @@ import { isDemoMode } from "@/lib/timers/demo-clock";
 import { clockStatusOf } from "@/lib/officer/clock";
 import { skipClock } from "@/app/(en)/staff/clock-actions";
 import { confirmPayment } from "./confirm-payment";
-import { loadDemoClock, loadSettlementRows, settleStatusOf, trackerFor } from "@/lib/ihadr/tracker";
-import { effectiveNow } from "@/lib/clock";
+import { loadEffectiveNow, loadSettlementRows, settleStatusOf, trackerFor } from "@/lib/ihadr/tracker";
 import { OfficerSettlementTracker } from "@/components/officer-settlement-tracker";
 import { saveReview } from "./review-actions";
 import { latestStatementReview } from "@/lib/officer/evidence";
@@ -71,16 +70,17 @@ export default async function CaseRoute({ params, searchParams }: { params: Prom
     statement = null;
   }
   // The missed check uses the same clock as the database's reopen: the real time plus the demo offset, when it is on.
+  const realNow = new Date();
   let settlementRows = null;
-  let demoClock = { enabled: false, offsetDays: 0 };
+  let settlementNow = realNow.toISOString();
   try {
     const rest = await officerRest();
     settlementRows = await loadSettlementRows(rest, id);
-    demoClock = await loadDemoClock(rest);
+    settlementNow = await loadEffectiveNow(rest, realNow);
   } catch {
     settlementRows = null;
   }
-  const settlement = <OfficerSettlementTracker lang="en" caseId={id} tracker={trackerFor(settlementRows, view.status, effectiveNow(new Date(), demoClock).toISOString())} status={settleStatusOf(query.settle)} action={confirmPayment} />;
+  const settlement = <OfficerSettlementTracker lang="en" caseId={id} tracker={trackerFor(settlementRows, view.status, settlementNow)} status={settleStatusOf(query.settle)} action={confirmPayment} />;
   const clock = { show: isDemoMode(), back: `/staff/cases/${id}`, status: clockStatusOf(query.clock), action: skipClock };
   const upload = { stored, error: uploadErrorOf(query), action: uploadStatement };
   const review = { data: statement, status: reviewStatusOf(query), action: saveReview };
