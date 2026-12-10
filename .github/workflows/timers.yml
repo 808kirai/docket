@@ -1,0 +1,34 @@
+# The hourly timer job: POSTs to the web app's timer route with the cron secret. GitHub may delay a scheduled run by a few
+# minutes. Run it by hand from the Actions tab (workflow_dispatch). The response body is never printed.
+name: Timers
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  timers:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call the timer route
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          TIMERS_URL: ${{ vars.TIMERS_URL }}
+        run: |
+          if [ -z "$TIMERS_URL" ]; then
+            # Not deployed yet: skip quietly so the hourly schedule does not fail (and email) every hour.
+            echo "::notice::TIMERS_URL is not set yet; the timer call is skipped."
+            exit 0
+          fi
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::CRON_SECRET (repository secret) is not set." >&2
+            exit 1
+          fi
+          curl --fail --silent --show-error --output /dev/null \
+            --request POST \
+            --header "Authorization: Bearer ${CRON_SECRET}" \
+            "${TIMERS_URL%/}/api/cron/timers"
