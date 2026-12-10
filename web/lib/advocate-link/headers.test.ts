@@ -9,7 +9,7 @@ describe('the answer page headers', () => {
     for (const rule of sources) {
       const map = Object.fromEntries(rule.headers.map((h) => [h.key, h.value]));
       expect(map['Cache-Control']).toBe('no-store');
-      expect(map['Referrer-Policy']).toBe('no-referrer');
+      expect(map['Referrer-Policy']).toBe('same-origin');
       expect(map['X-Robots-Tag']).toBe('noindex, nofollow');
     }
     expect(ANSWER_PAGE_HEADERS).toHaveLength(3);

@@ -7,7 +7,7 @@ import { TrackerForm } from "./tracker-form";
 export const metadata: Metadata = {
   title: t("en", "track.title"),
   robots: { index: false, follow: false },
-  referrer: "no-referrer",
+  referrer: "same-origin",
 };
 
 export default function TrackPage() {
