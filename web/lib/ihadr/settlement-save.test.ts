@@ -61,16 +61,35 @@ describe('saveSettlementAndMove', () => {
     expect(calls[3]!.args).toEqual({ p_case_id: CASE_ID, p_to: 'settlement_tracking', p_reason: null, p_route: null, p_rules_version: null });
   });
 
-  it('a settlement already saved with its instalments is not written again; only the move is retried', async () => {
-    const { rest, calls } = fakeRest({ existing: [{ id: SETTLEMENT_ID }], instalmentsExisting: [{ id: 'x' }] });
+  it('a settlement already saved for this same agreement is not written again; only the move is retried', async () => {
+    const { rest, calls } = fakeRest({ existing: [{ id: SETTLEMENT_ID, terms: 'Paid in instalments.', total_cents: 3_000_000 }], instalmentsExisting: [{ id: 'x' }] });
     expect(await saveSettlementAndMove(rest, { caseId: CASE_ID, plan, now: NOW })).toEqual({ ok: true });
     expect(calls.map((c) => c.op)).toEqual(['select:settlements', 'select:instalments', 'rpc:transition_case']);
   });
 
-  it('a settlement saved without its instalments is refused, and the case does not move', async () => {
-    const { rest, calls } = fakeRest({ existing: [{ id: SETTLEMENT_ID }], instalmentsExisting: [] });
-    expect(await saveSettlementAndMove(rest, { caseId: CASE_ID, plan, now: NOW })).toEqual({ ok: false, code: 'incomplete_settlement' });
+  it('a settlement saved without its instalments gets them once, then the case moves (no second settlement)', async () => {
+    const { rest, calls } = fakeRest({ existing: [{ id: SETTLEMENT_ID, terms: 'Paid in instalments.', total_cents: 3_000_000 }], instalmentsExisting: [] });
+    expect(await saveSettlementAndMove(rest, { caseId: CASE_ID, plan, now: NOW })).toEqual({ ok: true });
+    expect(calls.map((c) => c.op)).toEqual(['select:settlements', 'select:instalments', 'insertMany:instalments', 'rpc:transition_case']);
+    expect(calls.filter((c) => c.op === 'insertReturning:settlements')).toEqual([]);
+    expect((calls[2]!.args as { settlement_id: string }[]).every((row) => row.settlement_id === SETTLEMENT_ID)).toBe(true);
+  });
+
+  it('an orphan settlement whose instalments are refused again leaves the case in ihadr, with a code', async () => {
+    const { rest, calls } = fakeRest({ existing: [{ id: SETTLEMENT_ID, terms: 'Paid in instalments.', total_cents: 3_000_000 }], instalmentsExisting: [], insertFails: true });
+    expect(await saveSettlementAndMove(rest, { caseId: CASE_ID, plan, now: NOW })).toEqual({ ok: false, code: 'save_failed' });
     expect(calls.some((c) => c.op === 'rpc:transition_case')).toBe(false);
+  });
+
+  it('a settlement with instalments but different terms or total is refused, and nothing is written or moved', async () => {
+    for (const existing of [
+      { id: SETTLEMENT_ID, terms: 'Paid in instalments.', total_cents: 4_500_000 },
+      { id: SETTLEMENT_ID, terms: 'Different terms.', total_cents: 3_000_000 },
+    ]) {
+      const { rest, calls } = fakeRest({ existing: [existing], instalmentsExisting: [{ id: 'x' }] });
+      expect(await saveSettlementAndMove(rest, { caseId: CASE_ID, plan, now: NOW })).toEqual({ ok: false, code: 'settlement_exists' });
+      expect(calls.map((c) => c.op)).toEqual(['select:settlements', 'select:instalments']);
+    }
   });
 
   it('when the instalments are refused, the case does not move', async () => {

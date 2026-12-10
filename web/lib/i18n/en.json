@@ -582,5 +582,6 @@
   "officer.payment.error.already_confirmed": "This instalment is already confirmed.",
   "officer.payment.error.bad_request": "The payment could not be read. Reload the page and try again.",
   "officer.payment.error.forbidden": "Only officers can confirm a payment.",
-  "officer.payment.error.db_failed": "The payment was not confirmed because of a fault on our side. Try again later."
+  "officer.payment.error.db_failed": "The payment was not confirmed because of a fault on our side. Try again later.",
+  "officer.settlement.error.settlement_exists": "A different settlement is already saved for this case, so this form was not saved. Check the saved settlement with a senior officer."
 }

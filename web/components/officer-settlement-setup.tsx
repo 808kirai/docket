@@ -13,6 +13,7 @@ const ERRORS: Record<string, MessageKey> = {
   bad_date: "officer.settlement.error.bad_date",
   not_ihadr: "officer.settlement.error.not_ihadr",
   incomplete_settlement: "officer.settlement.error.incomplete_settlement",
+  settlement_exists: "officer.settlement.error.settlement_exists",
   move_failed: "officer.settlement.error.move_failed",
   save_failed: "officer.settlement.error.save_failed",
 };

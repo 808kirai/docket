@@ -582,5 +582,6 @@
   "officer.payment.error.already_confirmed": "Awamu hii tayari imethibitishwa.",
   "officer.payment.error.bad_request": "Malipo hayakuweza kusomwa. Pakia ukurasa upya ujaribu tena.",
   "officer.payment.error.forbidden": "Afisa pekee ndiye anayeweza kuthibitisha malipo.",
-  "officer.payment.error.db_failed": "Malipo hayakuthibitishwa kwa sababu ya hitilafu upande wetu. Jaribu tena baadaye."
+  "officer.payment.error.db_failed": "Malipo hayakuthibitishwa kwa sababu ya hitilafu upande wetu. Jaribu tena baadaye.",
+  "officer.settlement.error.settlement_exists": "Makubaliano mengine tayari yamehifadhiwa kwa kesi hii, kwa hiyo fomu hii haikuhifadhiwa. Kagua makubaliano yaliyohifadhiwa pamoja na afisa mkuu."
 }
