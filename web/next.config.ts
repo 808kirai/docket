@@ -20,6 +20,12 @@ const nextConfig: NextConfig = {
       bodySizeLimit: `${Math.ceil((APP_SETTINGS.statementMaxBytes + APP_SETTINGS.statementRequestMarginBytes) / (1024 * 1024))}mb`,
     },
   },
+  // The legal-text corpus used by the suggestion panel is read from a file path, which the build cannot see on its own.
+  // It is listed here so the deployed case pages carry it (lib/mandate/corpus-default.ts).
+  outputFileTracingIncludes: {
+    "/staff/cases/[id]": ["./lib/mandate/corpus/**/*"],
+    "/sw/staff/cases/[id]": ["./lib/mandate/corpus/**/*"],
+  },
   turbopack: {
     rules: {
       "*.css": {

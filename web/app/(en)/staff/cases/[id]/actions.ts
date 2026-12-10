@@ -16,6 +16,7 @@ import { officerRest, OFFICER_ROLES } from '../../../../../lib/officer/server';
 import { requireStaff } from '../../../../../lib/staff/require';
 import { createRest } from '../../../../../lib/advocate-link/rest';
 import { readCorpusFiles } from '../../../../../lib/mandate/corpus-files';
+import { DEFAULT_CORPUS_DIR } from '../../../../../lib/mandate/corpus-default';
 import { suggestForCase } from '../../../../../lib/mandate/case-suggest';
 import type { CaseStatus } from '../../../../../lib/rules/types';
 import { RULES_VERSION, STATUTE_TEXT_VERSION } from '../../../../../lib/rules/constants';
@@ -188,14 +189,28 @@ export async function requestSuggestion(formData: FormData): Promise<void> {
   const path = `${base(lang)}/cases/${caseId}`;
   const staff = await requireStaff(lang, path, OFFICER_ROLES);
   if (staff.status !== 'ok') redirect(`${path}?error=1`);
-  // The corpus is read from MANDATE_CORPUS_DIR: a folder that holds the deployed corpus. Unset or unreadable is
-  // reported as its own state (ai=corpus), so the officer knows it is the set-up, not the model.
-  const dir = process.env.MANDATE_CORPUS_DIR ?? '';
+  // The corpus is read from MANDATE_CORPUS_DIR when it is set, and from the copy in the deployed bundle when it is not
+  // set at all (lib/mandate/corpus-default.ts). A value that is set but empty is "not set", as before. A corpus that
+  // cannot be read goes back with ai=corpus; the officer sees only the neutral line, and the cause is logged by name.
+  const configured = process.env.MANDATE_CORPUS_DIR;
+  const dir = configured === undefined ? DEFAULT_CORPUS_DIR : configured;
   let corpus: ReturnType<typeof readCorpusFiles> | null = null;
+  let cause = 'not set';
   if (dir !== '') {
-    try { corpus = readCorpusFiles(dir, { production: true }); } catch { corpus = null; }
+    try {
+      corpus = readCorpusFiles(dir, { production: true });
+    } catch (error) {
+      // The errno code (ENOENT, EACCES) says more than the name, which is nearly always Error. Only a code-shaped
+      // value is logged: no path, no message.
+      const code = (error as { code?: unknown } | null)?.code;
+      cause = typeof code === 'string' && /^[A-Z][A-Z0-9_]{1,30}$/.test(code) ? code : error instanceof Error ? error.name : 'unreadable';
+      corpus = null;
+    }
   }
-  if (corpus === null) redirect(`${path}?ai=corpus`);
+  if (corpus === null) {
+    console.error(`mandate: corpus unavailable (${cause}); the suggestion was not made`);
+    redirect(`${path}?ai=corpus`);
+  }
   let asked = false;
   try {
     const officer = await officerRest();
