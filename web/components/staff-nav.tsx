@@ -20,3 +20,17 @@ export function StaffNav({ lang, role }: { lang: Lang; role: string | null }) {
     </nav>
   );
 }
+
+const CASE_QUEUE_FOR: Record<Lang, string> = { en: "/staff/queue", sw: "/sw/staff/queue" };
+
+/** The top row of a case page: Back to the queue (in the page language), and the staff links for the role. */
+export function CaseTopRow({ lang, staffRole }: { lang: Lang; staffRole: string | null }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm">
+      <Link href={CASE_QUEUE_FOR[lang]} className="underline-offset-4 hover:underline focus-visible:outline-cyan">
+        {t(lang, "officer.case.backToQueue")}
+      </Link>
+      <StaffNav lang={lang} role={staffRole} />
+    </div>
+  );
+}

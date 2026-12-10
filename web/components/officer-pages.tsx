@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { StaffNav } from "@/components/staff-nav";
+import { CaseTopRow, StaffNav } from "@/components/staff-nav";
 import { t, type Lang, type MessageKey } from "@/lib/i18n";
 import type { QueueRow } from "@/lib/officer/queue";
 import type { CaseView } from "@/lib/officer/data";
@@ -91,10 +91,7 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
   const screening = view.screening ? screeningView(view.screening.respondentType as RespondentType, view.screening.flags) : null;
   return (
     <main lang={lang} className="mx-auto w-full max-w-3xl flex-1 space-y-12 px-6 pt-12 pb-24">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm">
-        <Link href={lang === "sw" ? "/sw/staff/queue" : "/staff/queue"} className="underline-offset-4 hover:underline focus-visible:outline-cyan">{k(lang, "officer.case.backToQueue")}</Link>
-        <StaffNav lang={lang} role={staffRole} />
-      </div>
+      <CaseTopRow lang={lang} staffRole={staffRole} />
       <h1 className="text-3xl leading-[1.12] font-light tracking-[-0.02em]">{k(lang, "officer.case.title", { ref: view.reference })}</h1>
       <p>{k(lang, "officer.case.status")}: {k(lang, statusKey(view.status))}</p>
       {done || drafted || issued ? <p role="status">{k(lang, drafted ? "officer.draft.created" : issued ? "officer.draft.issued" : "officer.case.recorded")}</p> : null}

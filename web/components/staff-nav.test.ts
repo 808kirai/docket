@@ -7,7 +7,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { t, type Lang } from '../lib/i18n';
-import { StaffNav } from './staff-nav';
+import { CaseTopRow, StaffNav } from './staff-nav';
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
 const nav = (lang: Lang, role: string | null) => renderToStaticMarkup(createElement(StaffNav, { lang, role }));
@@ -54,6 +54,24 @@ describe('the staff home and the officer pages', () => {
   });
 });
 
+describe.each(['en', 'sw'] as const)('the case page top row in %s', (lang: Lang) => {
+  const queue = lang === 'sw' ? '/sw/staff/queue' : '/staff/queue';
+  const row = (role: string | null) => renderToStaticMarkup(createElement(CaseTopRow, { lang, staffRole: role }));
+
+  it('Back to the queue goes to the queue in the same language', () => {
+    const html = row('officer');
+    expect(html).toMatch(new RegExp('<a[^>]*href="' + queue + '"[^>]*>' + t(lang, 'officer.case.backToQueue') + '</a>'));
+  });
+
+  it('shows the staff links for the role, after Back to the queue', () => {
+    const officer = row('officer');
+    expect(officer).toContain('href="' + queue + '"');
+    expect(officer).not.toContain('dashboard');
+    const senior = row('senior_officer');
+    expect(senior).toContain(`href="${lang === 'sw' ? '/sw/staff/dashboard' : '/staff/dashboard'}"`);
+  });
+});
+
 describe('the routes pass the role the page checked', () => {
   it.each([
     ['app/(en)/staff/queue/page.tsx', 'staffRole={staff.role}'],
@@ -70,8 +88,8 @@ describe('the routes pass the role the page checked', () => {
     expect(read('./dashboard-page.tsx')).toContain('<StaffNav');
   });
 
-  it('the case page has Back to the queue, and the officer page uses the nav', () => {
-    expect(read('./officer-pages.tsx')).toContain('officer.case.backToQueue');
+  it('the case page renders the top row, and the queue page renders the nav', () => {
+    expect(read('./officer-pages.tsx')).toContain('<CaseTopRow lang={lang} staffRole={staffRole} />');
     expect(read('./officer-pages.tsx')).toContain('<StaffNav');
   });
 });
