@@ -38,6 +38,27 @@ describe('.github/workflows/timers.yml', () => {
     expect(runBlock).toMatch(/curl --fail --silent --show-error --output \/dev\/null/);
   });
 
+  it('runs once an hour, on the minute the workflow file names', () => {
+    expect(text).toMatch(/cron: "\d+ \* \* \* \*"/);
+  });
+
+  it('posts to the timer route, which exists and exports POST', () => {
+    expect(runBlock).toMatch(/"\$\{TIMERS_URL%\/\}\/api\/cron\/timers"\s*$/m);
+    expect(read('../../app/api/cron/timers/route.ts')).toMatch(/export (async )?function POST|export const POST/);
+  });
+
+  it('uses POST, the only method the route accepts', () => {
+    expect(runBlock).toMatch(/--request POST/);
+    expect(runBlock).not.toMatch(/--request GET/);
+  });
+
+  it('sends the secret only as the bearer header, never in the URL', () => {
+    expect(runBlock).toMatch(/--header "Authorization: Bearer \$\{CRON_SECRET\}"/);
+    const lines = runBlock.split(/\r?\n/);
+    const urlLine = lines.find((l) => l.includes('/api/cron/timers')) ?? '';
+    expect(urlLine).not.toMatch(/CRON_SECRET|key=|\?/);
+  });
+
   it('skips with exit 0 when the URL is not set, and fails when the URL is set but the secret is not', () => {
     expect(runBlock).toMatch(/TIMERS_URL" \]; then[\s\S]*?exit 0/);
     expect(runBlock).toMatch(/CRON_SECRET" \]; then[\s\S]*?exit 1/);
