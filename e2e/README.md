@@ -93,11 +93,18 @@ without a database and have been run locally. Anything marked skip or fixme belo
   That folder is gitignored. Nothing is deleted.
 - **Home and complainant intake** need no database and run anywhere.
 - **Officer** signs in, sees the queue, and runs the two-officer approval on the drafted order from setup.
-- **Advocate** opens the reply link from setup and checks the page is there. It does not submit a reply.
+- **Advocate** opens the reply link from setup and checks the page is there. The second test sends a reply on that case
+  (admits every payment in full) and checks the reply is received. It writes to the demo: run `DASHBOARD_DATA=1 make seed`
+  afterwards.
+- **Complainant** files a complaint through the intake with every required answer and checks the file reference. It writes
+  one case to the demo (needs `INTAKE_ID_KEY` in `web/.env.local`): run `DASHBOARD_DATA=1 make seed` afterwards.
+- **Brian** (`specs/brian.spec.ts`) moves the demo clock 15 days past his last day (`DEMO_MODE=true`), has his advocate
+  reply late admitting the full deposit, and records the IHADR route. It changes the demo: run `DASHBOARD_DATA=1 make seed`
+  afterwards.
 - **Skipped, not failed** when `DEMO_USER_PASSWORD` or the fixtures are missing: the test says what is missing.
-- **Marked `fixme`**, with the reason beside each: the complainant save (needs every required answer and `INTAKE_ID_KEY`
-  in `web/.env.local`, and the full set of answers is not written yet), the advocate reply submit (not checked against the
-  seeded payments), and Brian's flows (multi-step, not written yet).
+- **Marked `fixme`**, with the reason beside it: the missed second instalment at T+42. The web app has no screen that
+  records a settlement or an instalment payment, and no page shows the missed-instalment notice, so the flow cannot be
+  driven from the UI yet. The reopen is tested in `db/tests/ihadr.test.ts`.
 
 ## Secrets in the reports
 

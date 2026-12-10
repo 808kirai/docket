@@ -20,7 +20,7 @@ test("the demo reply link and drafted order are ready", async () => {
   }
 
   const rest = createRest({ url: url as string, serviceKey: serviceKey as string });
-  const [awaiting] = await rest.select("cases", "select=id,advocate_id&status=eq.awaiting_advocate&advocate_id=not.is.null&limit=1");
+  const [awaiting] = await rest.select("cases", "select=id,advocate_id&status=eq.awaiting_advocate&advocate_id=not.is.null&file_ref=neq.ACC/2026/000001&limit=1");
   if (!awaiting) throw new Error(`No case is awaiting an advocate's reply in the demo database. Run ${SEED_HINT} first.`);
   const { token } = await issueLink(rest, { secret: secret as string }, {
     caseId: String(awaiting.id),
@@ -38,7 +38,19 @@ test("the demo reply link and drafted order are ready", async () => {
     throw new Error(`No open case with an assigned officer in the demo database to draft on. Run ${SEED_HINT} first.`);
   }
 
+  // The generic reply link never picks Brian's case (ACC/2026/000001), which the Brian flow replies to.
+  // Brian's case (ACC/2026/000001, seeded at T-10 and awaiting the advocate). Its reply link and staff page are
+  // made here, so the Brian flow never picks another case.
+  const [brian] = await rest.select("cases", "select=id,advocate_id&file_ref=eq.ACC/2026/000001&status=eq.awaiting_advocate&limit=1");
+  if (!brian) throw new Error(`Brian's case is not awaiting an advocate in the demo database. Run ${SEED_HINT} first.`);
+  const brianLink = await issueLink(rest, { secret: secret as string }, {
+    caseId: String(brian.id),
+    advocateId: String(brian.advocate_id),
+  });
+
   const fixtures: Fixtures = {
+    brianRespondPath: `/respond/${encodeURIComponent(brianLink.token)}`,
+    brianCasePath: `/staff/cases/${String(brian.id)}`,
     respondPath: `/respond/${encodeURIComponent(token)}`,
     draftCasePath: `/staff/cases/${String(drafted.id)}`,
     verifyCasePath: `/staff/cases/${String(awaiting.id)}`,
