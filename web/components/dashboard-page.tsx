@@ -1,14 +1,16 @@
 // The Commission's case counts by status (0010 dashboard_backlog). The page prints the rows as the view gives
 // them: no totals and no ratios are computed here. The CSV is the same rows, logged on each download.
+import { StaffNav } from "@/components/staff-nav";
 import { Button } from "@/components/ui/button";
 import { t, type Lang, type MessageKey } from "@/lib/i18n";
 import { statusKey } from "@/lib/officer/labels";
 import type { BacklogRow } from "@/lib/dashboard/backlog";
 
-export function DashboardPage({ lang, rows, csvHref }: { lang: Lang; rows: BacklogRow[]; csvHref: string }) {
+export function DashboardPage({ lang, rows, csvHref, staffRole = null }: { lang: Lang; rows: BacklogRow[]; csvHref: string; staffRole?: string | null }) {
   const label = (key: string) => t(lang, key as MessageKey);
   return (
     <main lang={lang} className="mx-auto w-full max-w-3xl flex-1 space-y-8 px-6 pt-12 pb-24">
+      <StaffNav lang={lang} role={staffRole} />
       <h1 className="text-3xl font-light tracking-[-0.02em]">{label("dashboard.title")}</h1>
       <p className="text-muted-foreground">{label("dashboard.lead")}</p>
       <table className="w-full border-collapse text-left text-sm">

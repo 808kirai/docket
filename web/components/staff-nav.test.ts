@@ -60,8 +60,14 @@ describe('the routes pass the role the page checked', () => {
     ['app/(sw)/sw/staff/queue/page.tsx', 'staffRole={staff.role}'],
     ['app/(en)/staff/cases/[id]/page.tsx', 'staffRole={staff.role}'],
     ['app/(sw)/sw/staff/cases/[id]/page.tsx', 'staffRole={staff.role}'],
+    ['app/(en)/staff/dashboard/page.tsx', 'staffRole={staff.role}'],
+    ['app/(sw)/sw/staff/dashboard/page.tsx', 'staffRole={staff.role}'],
   ])('%s', (path, expected) => {
     expect(read(`../${path}`)).toContain(expected);
+  });
+
+  it('the dashboard shows the nav', () => {
+    expect(read('./dashboard-page.tsx')).toContain('<StaffNav');
   });
 
   it('the case page has Back to the queue, and the officer page uses the nav', () => {
