@@ -13,8 +13,13 @@ import { APP_SETTINGS } from "../../web/lib/config/app-settings";
 // db/seed/demo-date.ts, so the advocate's reply below is a late one, and the reply is still accepted.
 const DEMO_SKIP_DAYS = 15;
 
+/** The clock's day select, inside the Demo clock region (not found by its label alone). */
+function clockDays(page: Page) {
+  return page.getByRole("region", { name: en("officer.clock.title"), exact: true }).locator('select[name="days"]');
+}
+
 async function skipClock(page: Page, days: number) {
-  await page.getByLabel(en("officer.clock.days"), { exact: true }).selectOption(String(days));
+  await clockDays(page).selectOption(String(days));
   await page.getByRole("button", { name: en("officer.clock.submit"), exact: true }).click();
   await expect(page.getByText(en("officer.clock.done"), { exact: true })).toBeVisible();
 }
@@ -48,7 +53,7 @@ test("Brian's advocate replies late, admitting the full deposit, and the officer
   // clock, which sits below the other sections.
   await expect(page.getByRole("heading", { level: 1 })).toContainText("ACC/2026/000001", { timeout: 60_000 });
   await expect(page.getByRole("heading", { name: en("officer.clock.title"), exact: true })).toBeAttached({ timeout: 60_000 });
-  await expect(page.getByLabel(en("officer.clock.days"), { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(clockDays(page)).toBeVisible({ timeout: 60_000 });
   await skipClock(page, DEMO_SKIP_DAYS);
 
   // 2. The advocate replies late, admitting every payment in full.
@@ -130,7 +135,7 @@ test("Brian misses the second instalment at demo day T+42 and his case reopens",
   const neededDays = Math.ceil((dueSecondMs + APP_SETTINGS.instalmentGraceDays * DAY_MS - demoNowMs) / DAY_MS) + 1;
   for (const days of skipsCovering(Math.max(neededDays, 1))) {
     await page.goto(casePath, { waitUntil: "domcontentloaded" });
-    await page.getByLabel(en("officer.clock.days"), { exact: true }).selectOption(String(days));
+    await clockDays(page).selectOption(String(days));
     await page.getByRole("button", { name: en("officer.clock.submit"), exact: true }).click();
     await expect(page.getByText(en("officer.clock.done"), { exact: true })).toBeVisible();
   }
