@@ -66,7 +66,7 @@ Ten slides, about ten minutes, with the live demo in the middle. Each slide has 
 
 ## 7. AI with a human in the loop
 
-- The model suggests a route and cites the text it relied on. It shows a suggestion, flags what needs a look, and marks a balance inconsistent when it does not add up.
+- The model suggests a route and cites the text it relied on. The system flags what needs a look. The statement parser marks a balance inconsistent: a code check, not the model.
 - The model never decides: it does not compute amounts, set deadlines, change a case's status, reject a complaint, or decide an advocate's verification.
 - An officer accepts, edits or overrides each suggestion, with a reason, and every suggestion is stored whether or not it is accepted.
 
@@ -76,11 +76,11 @@ Ten slides, about ten minutes, with the live demo in the middle. Each slide has 
 
 ## 8. Privacy: the model sees redacted text only
 
-- Personal details (ID numbers, phone numbers, names) are redacted before any model call. The model never receives the original text.
+- Personal details (ID numbers, phone numbers, names) are masked by rules before any model call, and the model receives only that masked text. The masking misses some details: recall is 95.5% on the dev set.
 - Access is limited by role, and uploaded statements sit in private storage behind signed links.
 - All data in the prototype is synthetic. A banner says so on every page.
 
-**Speaker note:** Redaction is the first step of every model call, and it is tested against labelled examples (see slide 9). Say what is not yet done: a hosted privacy review is still to come.
+**Speaker note:** Masking is the first step of every model call, and it is tested against labelled examples (see slide 9). Say plainly that some personal details still get through the masking, and that closing that gap is the next step. Say what is not yet done too: a hosted privacy review is still to come.
 
 ---
 
