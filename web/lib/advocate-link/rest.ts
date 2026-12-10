@@ -11,6 +11,19 @@ export class DuplicateRowError extends Error {
   }
 }
 
+/**
+ * A refusal the database raised with a short code as its message (a trigger, for example "payment_not_confirmed_by_
+ * officer"). Only a message made of lower-case words and underscores is passed on; any other text is not.
+ */
+export class DatabaseRefusal extends Error {
+  constructor(readonly code: string) {
+    super(code);
+    this.name = 'DatabaseRefusal';
+  }
+}
+
+const REFUSAL_CODE = /^[a-z_]{3,60}$/;
+
 export interface RestOptions {
   url: string; // NEXT_PUBLIC_SUPABASE_URL
   serviceKey: string; // SUPABASE_SERVICE_ROLE_KEY
@@ -25,6 +38,8 @@ export interface Rest {
   /** Optional: rows sent in one request. PostgREST inserts all of them or none. */
   insertMany?(table: string, rows: Record<string, unknown>[]): Promise<void>;
   rpc(name: string, body: Record<string, unknown>): Promise<unknown>;
+  /** Optional: changes the rows a filter selects, and returns them as saved. Refusals come back as DatabaseRefusal. */
+  update?(table: string, query: string, row: Record<string, unknown>): Promise<Record<string, unknown>[]>;
 }
 
 export function createRest({ url, serviceKey, fetch: fetchFn = fetch }: RestOptions): Rest {
@@ -51,7 +66,7 @@ export function createRestAs({ url, anonKey, accessToken, fetch: fetchFn = fetch
 function makeClient(url: string, headers: Record<string, string>, fetchFn: typeof fetch): Rest {
   const base = `${url.replace(/\/+$/, '')}/rest/v1/`;
 
-  async function call(path: string, init: { method: 'GET' | 'POST'; body?: unknown; prefer?: string }): Promise<unknown> {
+  async function call(path: string, init: { method: 'GET' | 'POST' | 'PATCH'; body?: unknown; prefer?: string }): Promise<unknown> {
     let response: Response;
     try {
       response = await fetchFn(base + path, {
@@ -67,6 +82,7 @@ function makeClient(url: string, headers: Record<string, string>, fetchFn: typeo
       // 23505 is a unique violation: the row is already there. Raised without the database's own text.
       if (body?.code === '23505') throw new DuplicateRowError();
       const message = typeof body?.message === 'string' ? body.message : '';
+      if (init.method === 'PATCH' && REFUSAL_CODE.test(message)) throw new DatabaseRefusal(message);
       throw new LinkError(isDbLinkCode(message) ? (message as (typeof DB_LINK_CODES)[number]) : 'db_failed');
     }
     return response.json().catch(() => null);
@@ -91,6 +107,10 @@ function makeClient(url: string, headers: Record<string, string>, fetchFn: typeo
     },
     async rpc(name, body) {
       return call(`rpc/${name}`, { method: 'POST', body });
+    },
+    async update(table, query, row) {
+      const saved = await call(`${table}?${query}`, { method: 'PATCH', body: row, prefer: 'return=representation' });
+      return Array.isArray(saved) ? (saved as Record<string, unknown>[]) : [];
     },
   };
 }

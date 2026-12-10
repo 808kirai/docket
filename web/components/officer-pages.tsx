@@ -67,13 +67,15 @@ export function QueuePage({ lang, rows, clock }: { lang: Lang; rows: QueueRow[];
 
 type Action = (formData: FormData) => Promise<void>;
 
-export function CasePage({ lang, view, done, error, routeAction, reviewAction, approveAction, draftAction, issueAction, drafted, issued, capped, evidence, clock, suggestAction, aiState, upload, review, money }: {
+export function CasePage({ lang, view, done, error, routeAction, reviewAction, approveAction, draftAction, issueAction, drafted, issued, capped, evidence, clock, suggestAction, aiState, upload, review, money, settlement }: {
   lang: Lang; view: CaseView; done: boolean; error: string | null; routeAction: Action; reviewAction: Action; approveAction: Action;
   draftAction: Action; issueAction: Action; drafted: boolean; issued: boolean;
   /** A compensation draft was reduced by the cap (R05): the officer is told, with the R17 note. */
   capped: boolean;
   /** Panels from their own components (evidence, verification), placed between the drafts and the audit. */
   evidence?: ReactNode;
+  /** The settlement panel (instalments and confirmations), placed after the evidence panel. */
+  settlement?: ReactNode;
   clock?: ClockSlot;
   suggestAction?: Action; aiState?: "asked" | "failed" | "corpus" | null;
   upload?: { stored: StoredStatement | null; error: UploadCode | null; action: Action };
@@ -231,6 +233,7 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
       {disputed ? <p className="text-sm">{k(lang, "officer.case.dispute_options")} {DISPUTED_ROUTING_OPTIONS.join(" / ")}</p> : null}
 
       {evidence}
+      {settlement}
 
       <section>
         <h2 className="text-xl font-light">{k(lang, "officer.case.audit")}</h2>
