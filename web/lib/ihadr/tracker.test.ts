@@ -1,6 +1,7 @@
 // The settlement tracker's view: amounts through formatKsh, dates in Africa/Nairobi, paid or not, who confirmed, and
 // the missed notice only on a reopened case with an unpaid instalment past its missed instant.
 import { describe, expect, it } from 'vitest';
+import { effectiveNow } from '../clock';
 import { settleStatusOf, trackerFor, trackerView, type InstalmentRow } from './tracker';
 
 const OFFICER = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
@@ -65,5 +66,26 @@ describe('the settle code a confirm is sent back with', () => {
     expect(settleStatusOf('paid_instalment_is_final')).toEqual({ kind: 'error', code: 'paid_instalment_is_final' });
     expect(settleStatusOf('DROP TABLE')).toBeNull();
     expect(settleStatusOf(undefined)).toBeNull();
+  });
+});
+
+describe('the missed check uses the same clock as the database reopen', () => {
+  // Due 30 days after the real now: not missed by the real clock. A 42-day demo skip moves the clock past it.
+  const real = new Date('2026-12-10T06:00:00Z');
+  const due = new Date(real.getTime() + 30 * 86_400_000).toISOString();
+  const instalment: InstalmentRow = { id: 'i9', amount_cents: 1000, due_at: due, paid_at: null, confirmed_by: null };
+  const loaded = { rows: [instalment], names: new Map<string, string>() };
+
+  it('the real clock says not missed, the demo clock after a 42-day skip says missed', () => {
+    const clock = { enabled: true, offsetDays: 42 };
+    const realView = trackerFor(loaded, 'reopened', real.toISOString());
+    const demoView = trackerFor(loaded, 'reopened', effectiveNow(real, clock).toISOString());
+    expect(realView?.missed).toBe(false);
+    expect(demoView?.missed).toBe(true);
+  });
+
+  it('with the demo clock off, a stored offset does not count', () => {
+    const clock = { enabled: false, offsetDays: 42 };
+    expect(trackerFor(loaded, 'reopened', effectiveNow(real, clock).toISOString())?.missed).toBe(false);
   });
 });

@@ -22,6 +22,8 @@ export function OfficerSettlementTracker({ lang, caseId, tracker, status, action
   status: SettleStatus | null;
   action: (formData: FormData) => Promise<void>;
 }) {
+  // Nothing is shown for a case that is not in settlement or reopened: no title, no line, no empty panel.
+  if (tracker === null) return null;
   let message: string | null = null;
   if (status?.kind === "confirmed") message = t(lang, "officer.payment.confirmed");
   else if (status?.kind === "error") message = t(lang, ERROR_KEY[status.code] ?? "officer.payment.error.db_failed");

@@ -19,7 +19,8 @@ import { isDemoMode } from "@/lib/timers/demo-clock";
 import { clockStatusOf } from "@/lib/officer/clock";
 import { skipClock } from "@/app/(en)/staff/clock-actions";
 import { confirmPayment } from "@/app/(en)/staff/cases/[id]/confirm-payment";
-import { loadSettlementRows, settleStatusOf, trackerFor } from "@/lib/ihadr/tracker";
+import { loadDemoClock, loadSettlementRows, settleStatusOf, trackerFor } from "@/lib/ihadr/tracker";
+import { effectiveNow } from "@/lib/clock";
 import { OfficerSettlementTracker } from "@/components/officer-settlement-tracker";
 import { saveReview } from "@/app/(en)/staff/cases/[id]/review-actions";
 import { latestStatementReview } from "@/lib/officer/evidence";
@@ -67,13 +68,17 @@ export default async function CaseRoute({ params, searchParams }: { params: Prom
   } catch {
     statement = null;
   }
+  // The missed check uses the same clock as the database's reopen: the real time plus the demo offset, when it is on.
   let settlementRows = null;
+  let demoClock = { enabled: false, offsetDays: 0 };
   try {
-    settlementRows = await loadSettlementRows(await officerRest(), id);
+    const rest = await officerRest();
+    settlementRows = await loadSettlementRows(rest, id);
+    demoClock = await loadDemoClock(rest);
   } catch {
     settlementRows = null;
   }
-  const settlement = <OfficerSettlementTracker lang="sw" caseId={id} tracker={trackerFor(settlementRows, view.status, new Date().toISOString())} status={settleStatusOf(query.settle)} action={confirmPayment} />;
+  const settlement = <OfficerSettlementTracker lang="sw" caseId={id} tracker={trackerFor(settlementRows, view.status, effectiveNow(new Date(), demoClock).toISOString())} status={settleStatusOf(query.settle)} action={confirmPayment} />;
   const clock = { show: isDemoMode(), back: `/sw/staff/cases/${id}`, status: clockStatusOf(query.clock), action: skipClock };
   const upload = { stored, error: uploadErrorOf(query), action: uploadStatement };
   const review = { data: statement, status: reviewStatusOf(query), action: saveReview };

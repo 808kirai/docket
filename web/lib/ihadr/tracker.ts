@@ -2,11 +2,18 @@
 // them. The reads are the officer's own (the read policies apply). Amounts come from integer cents through formatKsh;
 // dates are shown in Africa/Nairobi. A missed instalment is the database's rule (0012), repeated here only to say so.
 import type { Rest } from '../advocate-link/rest';
+import type { DemoClock } from '../clock';
 import { APP_SETTINGS } from '../config/app-settings';
 import { formatNairobiDate } from '../format/nairobi';
 import { formatKsh } from '../money/display';
 import { selectAll } from '../officer/upload-state';
 import { isMissed } from './instalments';
+
+/** The demo clock as the database holds it (timer_state, readable by staff). Off when there is no row. */
+export async function loadDemoClock(rest: Rest): Promise<DemoClock> {
+  const [row] = await rest.select('timer_state', 'select=demo_clock_enabled,demo_offset_days&limit=1');
+  return { enabled: row?.demo_clock_enabled === true, offsetDays: Number(row?.demo_offset_days ?? 0) };
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 

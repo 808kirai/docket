@@ -51,8 +51,8 @@ describe('the instalments', () => {
     expect(html).toContain('2026-12-10');
   });
 
-  it('with no settlement, the empty line is shown', () => {
-    const html = render(null);
+  it('a tracker with no instalments shows the empty line', () => {
+    const html = render({ lines: [], missed: false });
     expect(html).toContain(escaped(en['officer.payment.empty']));
     expect(html).not.toContain('<table');
   });
@@ -86,5 +86,11 @@ describe('a confirm refusal or result is one short line', () => {
 
   it('the Kiswahili page shows the Kiswahili words', () => {
     expect(render(view, null, 'sw')).toContain(escaped(sw['officer.payment.title']));
+  });
+});
+
+describe('no tracker, no section', () => {
+  it('a case that is not in settlement or reopened renders nothing at all', () => {
+    expect(render(null)).toBe('');
   });
 });
