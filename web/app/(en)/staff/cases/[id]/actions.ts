@@ -200,7 +200,10 @@ export async function requestSuggestion(formData: FormData): Promise<void> {
     try {
       corpus = readCorpusFiles(dir, { production: true });
     } catch (error) {
-      cause = error instanceof Error ? error.name : 'unreadable';
+      // The errno code (ENOENT, EACCES) says more than the name, which is nearly always Error. Only a code-shaped
+      // value is logged: no path, no message.
+      const code = (error as { code?: unknown } | null)?.code;
+      cause = typeof code === 'string' && /^[A-Z][A-Z0-9_]{1,30}$/.test(code) ? code : error instanceof Error ? error.name : 'unreadable';
       corpus = null;
     }
   }
