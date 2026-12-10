@@ -13,7 +13,7 @@ const plan = (() => {
   return p;
 })();
 
-function fakeRest(opts: { existing?: Record<string, unknown>[]; instalmentsExisting?: Record<string, unknown>[]; moveStatus?: unknown; moveThrows?: boolean; insertFails?: boolean } = {}) {
+function fakeRest(opts: { existing?: Record<string, unknown>[]; instalmentsExisting?: Record<string, unknown>[]; moveStatus?: unknown; moveThrows?: boolean; insertFails?: boolean; instalmentsFail?: boolean } = {}) {
   const calls: { op: string; args: unknown }[] = [];
   const rest: Rest = {
     async select(table) {
@@ -33,7 +33,7 @@ function fakeRest(opts: { existing?: Record<string, unknown>[]; instalmentsExist
     },
     async insertMany(table, rows) {
       calls.push({ op: `insertMany:${table}`, args: rows });
-      if (opts.insertFails) throw new Error('refused');
+      if (opts.insertFails || opts.instalmentsFail) throw new Error('refused');
     },
     async rpc(name, body) {
       calls.push({ op: `rpc:${name}`, args: body });
@@ -90,6 +90,13 @@ describe('saveSettlementAndMove', () => {
       expect(await saveSettlementAndMove(rest, { caseId: CASE_ID, plan, now: NOW })).toEqual({ ok: false, code: 'settlement_exists' });
       expect(calls.map((c) => c.op)).toEqual(['select:settlements', 'select:instalments']);
     }
+  });
+
+  it('the first save: the settlement row is written, its instalments are refused, so the result is save_failed and the case does not move', async () => {
+    const { rest, calls } = fakeRest({ instalmentsFail: true });
+    expect(await saveSettlementAndMove(rest, { caseId: CASE_ID, plan, now: NOW })).toEqual({ ok: false, code: 'save_failed' });
+    expect(calls.map((c) => c.op)).toEqual(['select:settlements', 'insertReturning:settlements', 'insertMany:instalments']);
+    expect(calls.some((c) => c.op === 'rpc:transition_case')).toBe(false);
   });
 
   it('when the instalments are refused, the case does not move', async () => {
