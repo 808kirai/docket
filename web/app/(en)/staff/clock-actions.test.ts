@@ -21,6 +21,11 @@ vi.mock('../../../lib/officer/server', () => ({
   officerRest: vi.fn(async () => rest),
 }));
 
+// The timer job that runs after a counted skip (lib/timers/after-skip.ts) is mocked here: these tests are about the
+// clock move, and the job has its own tests (clock-timers.test.ts). No expected value in this file changed.
+vi.mock('../../../lib/timers/job', () => ({ runTimerJob: vi.fn(async () => ({ moved: 0, attempts: 1, counts: {} })) }));
+vi.mock('../../../lib/timers/service-db', () => ({ serviceTimerDb: vi.fn(() => ({})) }));
+
 import { skipClock } from './clock-actions';
 
 function form(fields: Record<string, string>): FormData {

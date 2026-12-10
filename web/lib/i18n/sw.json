@@ -489,6 +489,7 @@
   "officer.clock.off": "Saa ya onyesho haijawashwa kwenye nakala hii.",
   "officer.clock.days_invalid": "Chagua idadi kamili ya siku kutoka 1 hadi 365.",
   "officer.clock.error": "Saa haikuweza kusogezwa sasa hivi. Jaribu tena.",
+  "officer.clock.timers_failed": "Saa imesogezwa, lakini vipima muda havikuendeshwa. Jaribu tena baadaye.",
   "officer.verify.title": "Uthibitisho wa wakili",
   "officer.verify.recorded": "Matokeo yamehifadhiwa kama yaliyothibitishwa na afisa.",
   "officer.verify.no_advocate": "Kesi hii bado haina wakili aliyeunganishwa.",
