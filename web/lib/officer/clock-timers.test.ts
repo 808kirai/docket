@@ -16,3 +16,10 @@ describe('the timers_failed clock status', () => {
     expect(clockStatusOf('timers_done_wrongly')).toBeNull();
   });
 });
+
+describe('the timers_failed status reads its own line', () => {
+  it('clockMessageKey points at officer.clock.timers_failed, not the generic error line', () => {
+    expect(clockMessageKey('timers_failed')).toBe('officer.clock.timers_failed');
+    expect(en['officer.clock.timers_failed']).not.toBe(en['officer.clock.error']);
+  });
+});
