@@ -99,12 +99,11 @@ without a database and have been run locally. Anything marked skip or fixme belo
 - **Complainant** files a complaint through the intake with every required answer and checks the file reference. It writes
   one case to the demo (needs `INTAKE_ID_KEY` in `web/.env.local`): run `DASHBOARD_DATA=1 make seed` afterwards.
 - **Brian** (`specs/brian.spec.ts`) moves the demo clock 15 days past his last day (`DEMO_MODE=true`), has his advocate
-  reply late admitting the full deposit, and records the IHADR route. It changes the demo: run `DASHBOARD_DATA=1 make seed`
-  afterwards.
+  reply late admitting the full deposit, and records the IHADR route. The second test saves a two-instalment settlement
+  (typed in the test), confirms the first payment, moves the clock past the second due date plus the grace days (the last skip runs
+  the timer job once, as in DEMO_MODE), and checks the case is reopened with the missed notice. It
+  changes the demo and moves its clock: run `DASHBOARD_DATA=1 make seed` afterwards.
 - **Skipped, not failed** when `DEMO_USER_PASSWORD` or the fixtures are missing: the test says what is missing.
-- **Marked `fixme`**, with the reason beside it: the missed second instalment at T+42. The web app has no screen that
-  records a settlement or an instalment payment, and no page shows the missed-instalment notice, so the flow cannot be
-  driven from the UI yet. The reopen is tested in `db/tests/ihadr.test.ts`.
 
 ## Secrets in the reports
 
