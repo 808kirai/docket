@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { StaffNav } from "@/components/staff-nav";
 import { t, type Lang, type MessageKey } from "@/lib/i18n";
 import type { QueueRow } from "@/lib/officer/queue";
 import type { CaseView } from "@/lib/officer/data";
@@ -41,9 +42,10 @@ export type ClockSlot = {
   action: (formData: FormData) => Promise<void>;
 };
 
-export function QueuePage({ lang, rows, clock }: { lang: Lang; rows: QueueRow[]; clock?: ClockSlot }) {
+export function QueuePage({ lang, rows, clock, staffRole = null }: { lang: Lang; rows: QueueRow[]; clock?: ClockSlot; staffRole?: string | null }) {
   return (
     <main lang={lang} className="mx-auto w-full max-w-3xl flex-1 px-6 pt-12 pb-24">
+      <div className="mb-8"><StaffNav lang={lang} role={staffRole} /></div>
       <h1 className="text-3xl leading-[1.12] font-light tracking-[-0.02em]">{k(lang, "officer.queue.title")}</h1>
       {rows.length === 0 ? (
         <p className="mt-8">{k(lang, "officer.queue.empty")}</p>
@@ -67,7 +69,7 @@ export function QueuePage({ lang, rows, clock }: { lang: Lang; rows: QueueRow[];
 
 type Action = (formData: FormData) => Promise<void>;
 
-export function CasePage({ lang, view, done, error, routeAction, reviewAction, approveAction, draftAction, issueAction, drafted, issued, capped, evidence, clock, suggestAction, aiState, upload, review, money, settlement }: {
+export function CasePage({ lang, staffRole = null, view, done, error, routeAction, reviewAction, approveAction, draftAction, issueAction, drafted, issued, capped, evidence, clock, suggestAction, aiState, upload, review, money, settlement }: {
   lang: Lang; view: CaseView; done: boolean; error: string | null; routeAction: Action; reviewAction: Action; approveAction: Action;
   draftAction: Action; issueAction: Action; drafted: boolean; issued: boolean;
   /** A compensation draft was reduced by the cap (R05): the officer is told, with the R17 note. */
@@ -77,6 +79,7 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
   /** The settlement panel (instalments and confirmations), placed after the evidence panel. */
   settlement?: ReactNode;
   clock?: ClockSlot;
+  staffRole?: string | null;
   suggestAction?: Action; aiState?: "asked" | "failed" | "corpus" | null;
   upload?: { stored: StoredStatement | null; error: UploadCode | null; action: Action };
   review?: { data: StatementReview | null; status: ReviewStatus | null; action: Action };
@@ -88,6 +91,10 @@ export function CasePage({ lang, view, done, error, routeAction, reviewAction, a
   const screening = view.screening ? screeningView(view.screening.respondentType as RespondentType, view.screening.flags) : null;
   return (
     <main lang={lang} className="mx-auto w-full max-w-3xl flex-1 space-y-12 px-6 pt-12 pb-24">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm">
+        <Link href={lang === "sw" ? "/sw/staff/queue" : "/staff/queue"} className="underline-offset-4 hover:underline focus-visible:outline-cyan">{k(lang, "officer.case.backToQueue")}</Link>
+        <StaffNav lang={lang} role={staffRole} />
+      </div>
       <h1 className="text-3xl leading-[1.12] font-light tracking-[-0.02em]">{k(lang, "officer.case.title", { ref: view.reference })}</h1>
       <p>{k(lang, "officer.case.status")}: {k(lang, statusKey(view.status))}</p>
       {done || drafted || issued ? <p role="status">{k(lang, drafted ? "officer.draft.created" : issued ? "officer.draft.issued" : "officer.case.recorded")}</p> : null}

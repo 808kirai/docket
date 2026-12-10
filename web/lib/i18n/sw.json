@@ -587,5 +587,9 @@
   "officer.settlement.error.settlement_exists": "Makubaliano mengine tayari yamehifadhiwa kwa kesi hii, kwa hiyo fomu hii haikuhifadhiwa. Kagua makubaliano yaliyohifadhiwa pamoja na afisa mkuu.",
   "nav.staffSignIn": "Kuingia kwa wafanyakazi",
   "home.action.complaint": "Toa malalamiko",
-  "home.action.track": "Angalia kesi yako"
+  "home.action.track": "Angalia kesi yako",
+  "staff.nav.label": "Kurasa za wafanyakazi",
+  "staff.nav.queue": "Foleni ya kesi",
+  "staff.nav.dashboard": "Dashibodi",
+  "officer.case.backToQueue": "Rudi kwenye foleni"
 }
