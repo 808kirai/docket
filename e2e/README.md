@@ -83,8 +83,9 @@ So after each `make e2e`, run step 2 above again before the next run (the PowerS
 
 ## Status
 
-**The persona flows have never been run against the hosted database.** The home and complainant intake pages run
-without a database and have been run locally. Anything marked skip or fixme below has not been run at all.
+**The persona flows are run by hand against the hosted demo database, not in CI.** Hand runs have found bugs, and the
+fixes are in the PRs that made them (for example #120 and #138). No full pass is recorded. The home and complainant
+intake pages run without a database and have been run locally. Anything marked skip or fixme below has not been run at all.
 
 ## What runs
 
