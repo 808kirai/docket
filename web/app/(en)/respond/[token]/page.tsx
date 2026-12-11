@@ -13,7 +13,7 @@ export const instant = false;
 export const metadata: Metadata = {
   title: t("en", "respond.title"),
   robots: { index: false, follow: false },
-  referrer: "no-referrer",
+  referrer: "same-origin",
 };
 
 export default async function RespondPageRoute({

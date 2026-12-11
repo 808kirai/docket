@@ -11,7 +11,7 @@ describe('the tracker page headers', () => {
       expect(rule, source).toBeDefined();
       const map = Object.fromEntries(rule!.headers.map((h) => [h.key, h.value]));
       expect(map['Cache-Control'], source).toBe('no-store');
-      expect(map['Referrer-Policy'], source).toBe('no-referrer');
+      expect(map['Referrer-Policy'], source).toBe('same-origin');
       expect(map['X-Robots-Tag'], source).toBe('noindex, nofollow');
     }
   });
