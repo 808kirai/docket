@@ -5,7 +5,7 @@ import { SiteHeader } from "../../../components/site-header";
 export default function EnStaffLayout({ children }: { children: ReactNode }) {
   return (
     <div lang="en" className="flex flex-1 flex-col">
-      <SiteHeader lang="en" />
+      <SiteHeader lang="en" staff />
       {children}
     </div>
   );
