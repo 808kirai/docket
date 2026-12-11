@@ -12,3 +12,14 @@ export function en(key: string): string {
   if (!value) throw new Error(`No English string for ${key} in web/lib/i18n/en.json`);
   return value;
 }
+
+// The Kiswahili strings, read from web/lib/i18n/sw.json. Use this on any path that runs under /sw.
+const kiswahili: Record<string, string> = JSON.parse(
+  readFileSync(path.resolve(__dirname, "..", "..", "web", "lib", "i18n", "sw.json"), "utf8"),
+);
+
+export function sw(key: string): string {
+  const value = kiswahili[key];
+  if (!value) throw new Error(`No Kiswahili string for ${key} in web/lib/i18n/sw.json`);
+  return value;
+}

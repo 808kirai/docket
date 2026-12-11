@@ -1,4 +1,3 @@
-import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { signIn, signOut } from "@/app/(en)/staff/actions";
 import type { StaffRole } from "@/lib/staff/guard";
@@ -18,7 +17,6 @@ const ROLE_KEYS: Record<StaffRole, MessageKey> = {
 function Frame({ lang, title, role = null, children }: { lang: Lang; title: string; role?: string | null; children: React.ReactNode }) {
   return (
     <div lang={lang} className="flex flex-1 flex-col">
-      <SiteHeader lang={lang} />
       <main className="mx-auto w-full max-w-md flex-1 px-6 pt-12 pb-24">
         {role ? <div className="mb-8"><StaffNav lang={lang} role={role} /></div> : null}
         <h1 className="text-3xl leading-[1.12] font-light tracking-[-0.02em]">{title}</h1>
