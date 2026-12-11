@@ -5,7 +5,7 @@ import { APP_SETTINGS } from "./lib/config/app-settings";
 // indexed, or handed to another site as a referrer (see lib/advocate-link/headers.ts).
 export const ANSWER_PAGE_HEADERS = [
   { key: "Cache-Control", value: "no-store" },
-  { key: "Referrer-Policy", value: "no-referrer" },
+  { key: "Referrer-Policy", value: "same-origin" },
   { key: "X-Robots-Tag", value: "noindex, nofollow" },
 ];
 
