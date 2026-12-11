@@ -105,7 +105,7 @@ The referrer policy is `same-origin`. It was `no-referrer` before [#140](https:/
 
 - Redaction recall is 95.5%, below the 99% target (section 2).
 - The mandate suite that calls the model has no result in [eval/REPORT.md](../eval/REPORT.md). It needs the model key.
-- The persona flows against the hosted database are unconfirmed. [e2e/README.md](../e2e/README.md) (Status) says they have not been run against it. A later report says the end-to-end run has. This line stays open until the README and this sheet agree.
+- The persona flows are run by hand against the hosted demo database, not in CI. Hand runs have led to fixes, but no full pass is recorded ([e2e/README.md](../e2e/README.md), Status).
 - The SMS and USSD providers (Africa's Talking sandbox) have not been run against the system.
 - The prototype uses synthetic data only. Nothing here has been tested on real case data.
 
