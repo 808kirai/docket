@@ -1,5 +1,6 @@
 // Rebuilds the whole demo database from scratch. Dates come from the rules engine, and status history
 // goes through the same checks as the app, so the seed can't hold a case the app couldn't produce.
+import { BRIAN_FORM } from '../../web/lib/mandate/seeded-complaint';
 import { DEFAULT_ADVOCATE_RESPONSE_DAYS, RULES_VERSION } from '../../web/lib/rules/constants';
 import { deadlineExpiresAt } from '../../web/lib/rules/index';
 import type { Db } from '../lib/db';
@@ -77,6 +78,10 @@ async function addBrian(db: Db, demoDate: string): Promise<SeedResult['brian']> 
     `update public.cases set category = 'withheld_funds', advocate_id = $2, assigned_officer_id = $3,
        respondent_linked_to_firm = true, events_date = $4, civil_suit_filed = false where id = $1`,
     [caseId, advocate.id, officer, addDays(demoDate, -90)]);
+
+  // What Brian wrote on the help form. The officer's suggestion request reads its complaint from here.
+  await db.query('insert into public.help_forms (case_id, created_by, form) values ($1, $2, $3::jsonb)',
+    [caseId, officer, JSON.stringify(BRIAN_FORM)]);
 
   // No transaction row: Brian gave the amount himself, so this is a manual entry.
   const source = 'manual:complainant';

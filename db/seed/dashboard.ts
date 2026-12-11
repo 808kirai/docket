@@ -7,6 +7,7 @@
 //
 // The expected numbers are worked out here from the spec below, in plain TypeScript, never by
 // asking the database. tests/dashboard.test.ts checks the dashboard views against them.
+import { DASHBOARD_FORM } from '../../web/lib/mandate/seeded-complaint';
 import { seededSuggestionOutput } from '../../web/lib/mandate/seeded-suggestion';
 import { RULES_VERSION } from '../../web/lib/rules/constants';
 import type { CaseStatus, Route } from '../../web/lib/rules/types';
@@ -433,6 +434,8 @@ export async function addDashboardData(db: Db, demoDate: string): Promise<{ case
     await db.query(
       `update public.cases set category = 'withheld_funds', advocate_id = $2, assigned_officer_id = $3, civil_suit_filed = false
        where id = $1`, [caseId, advocate?.id ?? null, who]);
+    await db.query('insert into public.help_forms (case_id, created_by, form) values ($1, $2, $3::jsonb)',
+      [caseId, verifier, JSON.stringify(DASHBOARD_FORM)]);
 
     for (const event of events.slice(1)) {
       const step = event.step!;
