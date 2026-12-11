@@ -1,0 +1,113 @@
+# Compliance and safeguards: facts
+
+Written for: the team's legal reviewer and the people who will sign off the prototype.
+
+This sheet lists what the system does, with a pointer to the code or test that proves each point. It states facts only. It names no law, section, duty or conclusion. Those belong in [docs/legal-rules.md](legal-rules.md) and in the section at the end, which is left for the legal reviewer.
+
+The system is a prototype. It runs on synthetic data only.
+
+## 1. Data
+
+| Fact | Proof |
+| --- | --- |
+| All test and demo data is invented. The name generator says so in its header and never writes a real person, phone or ID number. | [eval/generators/names.py](../eval/generators/names.py) (header); [eval/generators/README.md](../eval/generators/README.md) |
+| Hand-written test cases use invented names only. | [CLAUDE.md](../CLAUDE.md), "Data and secrets" (the rule; no test enforces it) |
+| The site carries a "Synthetic data only" banner. | [web/components/site-header.tsx](../web/components/site-header.tsx) (the `banner.syntheticData` note) |
+
+## 2. Redaction before any model call
+
+| Fact | Proof |
+| --- | --- |
+| Names, ID numbers, phone numbers, PINs and account numbers are replaced with tokens such as `[PERSON_1]` before text goes to a model. The model's answer is restored afterwards. | [web/lib/redact.ts](../web/lib/redact.ts) (header comment and `redact`); [web/lib/llm.ts](../web/lib/llm.ts) runs redaction before the call |
+| A test checks that no name, ID, phone, PIN, account or e-mail from the documents reaches the prompt. | [web/lib/mandate/case-suggest.test.ts](../web/lib/mandate/case-suggest.test.ts) (test "never contains a name, ID, phone, PIN, account or e-mail from the documents") |
+| Every model call goes through the redaction and `llm.ts` layer. No other code imports a model SDK. | [web/lib/llm-guard.test.ts](../web/lib/llm-guard.test.ts) |
+| The same person keeps the same token across documents. | [web/lib/mandate/case-suggest.test.ts](../web/lib/mandate/case-suggest.test.ts) (test "gives several documents one numbering") |
+
+### Measured redaction performance
+
+From [eval/REPORT.md](../eval/REPORT.md), run `redaction-20261209T091612Z` at commit `ac1d74276c5b`. Rules and code only, no model. Dev set, n = 100 items, reviewed, 3 repeats. Each rate has a 95% Wilson interval.
+
+| Metric | Measured | n | 95% interval | Target | Status |
+| --- | --- | --- | --- | --- | --- |
+| Recall | 95.5% | 198 | 91.6% to 97.6% | 99.0% | **Missed** |
+| Precision | 99.5% | 194 | 97.1% to 99.9% | 90.0% | Met |
+
+Recall is below the 99% target. The lower end of the interval is also below it. Redaction is not yet good enough to rely on alone, and the gap is recorded here rather than hidden.
+
+## 3. AI only suggests
+
+| Fact | Proof |
+| --- | --- |
+| The AI never sets a case status, computes an amount, sets a deadline, rejects a complaint or decides advocate verification. Officers and code do those. | [CLAUDE.md](../CLAUDE.md), "Architecture rules"; [db/migrations/0004_transition_case.sql](../db/migrations/0004_transition_case.sql) (the only way to change status) |
+| The complaint route suggestion is stored as a suggestion and never applied. A judge or magistrate case gets the rule route without asking the model. | [web/lib/mandate/case-suggest.test.ts](../web/lib/mandate/case-suggest.test.ts) (test "stored as a rule suggestion") |
+| Model output must match a schema before it is used. | [web/lib/mandate/seeded-suggestion.ts](../web/lib/mandate/seeded-suggestion.ts) (validated with `RouteSuggestionSchema`) |
+| Text from uploaded documents is wrapped in random delimiters and treated as data. A document cannot close its own block. | [web/lib/mandate/case-suggest.test.ts](../web/lib/mandate/case-suggest.test.ts) (tests "puts each document between delimiters" and "a document cannot close its own block") |
+
+## 4. Four eyes on orders
+
+| Fact | Proof |
+| --- | --- |
+| A draft order needs two different officers to approve it. The first sets `approved_by_1`, a second, different officer sets `approved_by_2` and the draft becomes approved. | [db/migrations/0013_approve_draft.sql](../db/migrations/0013_approve_draft.sql) (raises `already_approved_by_you` on a repeat) |
+| The approver is always the signed-in officer. No approver id is passed in. | [db/migrations/0013_approve_draft.sql](../db/migrations/0013_approve_draft.sql); [db/tests/access.test.ts](../db/tests/access.test.ts) (test "an officer signs as themselves, never as someone else") |
+| A test checks that two different officers are needed before a draft is approved. | [db/tests/access.test.ts](../db/tests/access.test.ts) (test "needs two different officers before a draft is approved") |
+
+## 5. Payment confirmation is for officers only
+
+| Fact | Proof |
+| --- | --- |
+| A payment on an instalment is confirmed by an officer. The database trigger refuses any other confirmation. | [db/migrations/0012_ihadr.sql](../db/migrations/0012_ihadr.sql) (trigger `confirm_payment`) |
+| Tests run the confirmation as officer, senior officer, complainant, stranger and server key. A paid instalment is final. | [db/tests/settlement-confirm.test.ts](../db/tests/settlement-confirm.test.ts) |
+
+## 6. Access by role (row-level security)
+
+| Fact | Proof |
+| --- | --- |
+| Row-level security is switched on for every table in the public schema. A grant says which columns a role may touch. Both must allow an action. | [db/migrations/0006_access.sql](../db/migrations/0006_access.sql) (lines 1 to 20) |
+| A complainant cannot read another complainant's case, by id or by reference. | [db/tests/access.test.ts](../db/tests/access.test.ts) (test "a complainant cannot read another complainant's case") |
+| An advocate never sees the complainant's name, phone or ID number. | [db/tests/access.test.ts](../db/tests/access.test.ts) (test "an advocate never sees the complainant's name, phone or ID number") |
+| Officers cannot see the audit log. Admins see accounts, holidays and the audit log, and no case files. | [db/tests/access.test.ts](../db/tests/access.test.ts) (tests "officers see every case file but not the audit log" and "an admin sees accounts, holidays and the audit log") |
+| Nobody can change their own role. | [db/tests/access.test.ts](../db/tests/access.test.ts) (test "nobody can change their own role") |
+| The PIN hash and the encrypted ID number are closed to everyone who is signed in. | [db/tests/access.test.ts](../db/tests/access.test.ts) (test "the PIN hash and the encrypted ID number are closed to everyone signed in") |
+
+## 7. Secrets
+
+| Fact | Proof |
+| --- | --- |
+| Secrets are read from environment variables only. None are written in code or tests. | [CLAUDE.md](../CLAUDE.md), "Data and secrets"; [web/lib/config/env-example.test.ts](../web/lib/config/env-example.test.ts) |
+| The variables the app needs are listed with what each one is for. | [docs/deploy.md](deploy.md) (table of environment variables) |
+
+## 8. Audit log
+
+| Fact | Proof |
+| --- | --- |
+| Changes to a case are logged with who changed what, with the values before and after. The log names the officer behind a status move. | [db/migrations/0003_audit.sql](../db/migrations/0003_audit.sql); [db/tests/audit.test.ts](../db/tests/audit.test.ts) (tests "records who changed what" and "names the officer behind a status move") |
+| The audit log keeps the override reason and the officer, which the four-eyes rule needs. | [db/tests/audit.test.ts](../db/tests/audit.test.ts) (test "keeps the override reason and the officer") |
+| The audit log and case events are append-only: update, delete and truncate are refused by triggers. | [db/migrations/0003_audit.sql](../db/migrations/0003_audit.sql) (triggers `append_only` and `append_only_truncate`) |
+
+## 9. ID numbers are encrypted
+
+| Fact | Proof |
+| --- | --- |
+| The ID number is encrypted with AES-256-GCM, with a random IV for each write. The key comes from the `INTAKE_ID_KEY` environment variable and must be 32 bytes, base64. | [web/lib/intake/id-cipher.ts](../web/lib/intake/id-cipher.ts) |
+| A test checks that the plain number never appears in the stored output, and that text reads back exactly. | [web/lib/intake/id-cipher.test.ts](../web/lib/intake/id-cipher.test.ts) |
+| Saving an ID number with no key set is refused with a 503. | [web/app/api/intake/save/route.test.ts](../web/app/api/intake/save/route.test.ts) (test "answers not_configured (503) when the ID key is empty and an ID was given") |
+
+## 10. Pages that carry a token: no caching, no indexing, no referrer
+
+| Fact | Proof |
+| --- | --- |
+| The advocate's answer page and the tracker pages send `Cache-Control: no-store`, `Referrer-Policy: no-referrer` and `X-Robots-Tag: noindex, nofollow`. | [web/next.config.ts](../web/next.config.ts) (`ANSWER_PAGE_HEADERS`); [web/lib/track/headers.test.ts](../web/lib/track/headers.test.ts); [web/lib/advocate-link/headers.test.ts](../web/lib/advocate-link/headers.test.ts) |
+| The whole demo asks every crawler to stay out. | [web/app/robots.ts](../web/app/robots.ts) |
+
+The referrer policy is `no-referrer`, not `same-origin`. This sheet describes what the code does.
+
+## 11. Known gaps
+
+- Redaction recall is 95.5%, below the 99% target (section 2).
+- The mandate suite that calls the model has no result in [eval/REPORT.md](../eval/REPORT.md). It needs the model key.
+- Nothing has yet been run against the hosted database or the SMS and USSD providers.
+- The prototype uses synthetic data only. Nothing here has been tested on real case data.
+
+## Legal mapping
+
+Legal mapping: to be completed by the team's legal reviewer.
