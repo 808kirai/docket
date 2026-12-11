@@ -27,6 +27,7 @@ afterEach(() => {
 describe('the language switch keeps the page', () => {
   it.each([
     ['en', '/staff/cases/a1b2', 'clock=done', 'sw', '/sw/staff/cases/a1b2'],
+    ['en', '/staff/cases/a1b2', 'vq=Jane&clock=done', 'sw', '/sw/staff/cases/a1b2?vq=Jane'],
     ['sw', '/sw/staff/cases/a1b2', '', 'en', '/staff/cases/a1b2'],
     ['en', '/respond/tok3n', 'done=1', 'sw', '/sw/respond/tok3n'],
     ['sw', '/sw/staff/queue', '', 'en', '/staff/queue'],
