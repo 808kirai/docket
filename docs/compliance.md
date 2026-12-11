@@ -92,14 +92,14 @@ Recall is below the 99% target. The lower end of the interval is also below it. 
 | A test checks that the plain number never appears in the stored output, and that text reads back exactly. | [web/lib/intake/id-cipher.test.ts](../web/lib/intake/id-cipher.test.ts) |
 | Saving an ID number with no key set is refused with a 503. | [web/app/api/intake/save/route.test.ts](../web/app/api/intake/save/route.test.ts) (test "answers not_configured (503) when the ID key is empty and an ID was given") |
 
-## 10. Pages that carry a token: no caching, no indexing, no referrer
+## 10. Pages that carry a token: no caching, no indexing, same-origin referrer
 
 | Fact | Proof |
 | --- | --- |
-| The advocate's answer page and the tracker pages send `Cache-Control: no-store`, `Referrer-Policy: no-referrer` and `X-Robots-Tag: noindex, nofollow`. | [web/next.config.ts](../web/next.config.ts) (`ANSWER_PAGE_HEADERS`); [web/lib/track/headers.test.ts](../web/lib/track/headers.test.ts); [web/lib/advocate-link/headers.test.ts](../web/lib/advocate-link/headers.test.ts) |
+| The advocate's answer page and the tracker pages send `Cache-Control: no-store`, `Referrer-Policy: same-origin` and `X-Robots-Tag: noindex, nofollow`. The answer and tracker pages also set `referrer: "same-origin"` in their page metadata. | [web/next.config.ts](../web/next.config.ts) (`ANSWER_PAGE_HEADERS`); [web/lib/track/headers.test.ts](../web/lib/track/headers.test.ts); [web/lib/advocate-link/headers.test.ts](../web/lib/advocate-link/headers.test.ts); [web/app/(en)/respond/[token]/page.tsx](../web/app/(en)/respond/[token]/page.tsx); [web/app/(en)/track/page.tsx](../web/app/(en)/track/page.tsx) |
 | The whole demo asks every crawler to stay out. | [web/app/robots.ts](../web/app/robots.ts) |
 
-The referrer policy is `no-referrer`, not `same-origin`. This sheet describes what the code does.
+The referrer policy is `same-origin`. It was `no-referrer` before [#140](https://github.com/808kirai/docket/pull/140) (merged as fef862e). With `no-referrer`, the browser sent `Origin: null`, and the server rejected it. This sheet describes what `main` does.
 
 ## 11. Known gaps
 
