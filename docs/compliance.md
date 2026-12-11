@@ -12,16 +12,16 @@ The system is a prototype. It runs on synthetic data only.
 | --- | --- |
 | All test and demo data is invented. The name generator says so in its header and never writes a real person, phone or ID number. | [eval/generators/names.py](../eval/generators/names.py) (header); [eval/generators/README.md](../eval/generators/README.md) |
 | Hand-written test cases use invented names only. | [CLAUDE.md](../CLAUDE.md), "Data and secrets" (the rule; no test enforces it) |
-| The site carries a "Synthetic data only" banner. | [web/components/site-header.tsx](../web/components/site-header.tsx) (the `banner.syntheticData` note) |
+| The "Synthetic data only" banner is on the home, intake, tracker (both languages), advocate answer, and staff sign-in and staff home pages. The officer queue, case and dashboard pages do not show it. | [web/components/site-header.tsx](../web/components/site-header.tsx) (the `banner.syntheticData` note); [web/components/home-page.tsx](../web/components/home-page.tsx); [web/components/intake-form.tsx](../web/components/intake-form.tsx); [web/components/respond-page.tsx](../web/components/respond-page.tsx); [web/components/staff-pages.tsx](../web/components/staff-pages.tsx) (the `Frame` used by sign-in and staff home); [web/app/(en)/track/page.tsx](../web/app/(en)/track/page.tsx) |
 
 ## 2. Redaction before any model call
 
 | Fact | Proof |
 | --- | --- |
 | Names, ID numbers, phone numbers, PINs and account numbers are replaced with tokens such as `[PERSON_1]` before text goes to a model. The model's answer is restored afterwards. | [web/lib/redact.ts](../web/lib/redact.ts) (header comment and `redact`); [web/lib/llm.ts](../web/lib/llm.ts) runs redaction before the call |
-| A test checks that no name, ID, phone, PIN, account or e-mail from the documents reaches the prompt. | [web/lib/mandate/case-suggest.test.ts](../web/lib/mandate/case-suggest.test.ts) (test "never contains a name, ID, phone, PIN, account or e-mail from the documents") |
+| A test checks that no name, ID, phone, PIN, account or e-mail from the documents reaches the prompt. | [web/lib/llm.test.ts](../web/lib/llm.test.ts) (test "never contains a name, ID, phone, PIN, account or e-mail from the documents") |
 | Every model call goes through the redaction and `llm.ts` layer. No other code imports a model SDK. | [web/lib/llm-guard.test.ts](../web/lib/llm-guard.test.ts) |
-| The same person keeps the same token across documents. | [web/lib/mandate/case-suggest.test.ts](../web/lib/mandate/case-suggest.test.ts) (test "gives several documents one numbering") |
+| The same person keeps the same token across documents. | [web/lib/llm.test.ts](../web/lib/llm.test.ts) (test "gives several documents one numbering, so [PERSON_1] is the same person in all of them") |
 
 ### Measured redaction performance
 
@@ -40,15 +40,15 @@ Recall is below the 99% target. The lower end of the interval is also below it. 
 | --- | --- |
 | The AI never sets a case status, computes an amount, sets a deadline, rejects a complaint or decides advocate verification. Officers and code do those. | [CLAUDE.md](../CLAUDE.md), "Architecture rules"; [db/migrations/0004_transition_case.sql](../db/migrations/0004_transition_case.sql) (the only way to change status) |
 | The complaint route suggestion is stored as a suggestion and never applied. A judge or magistrate case gets the rule route without asking the model. | [web/lib/mandate/case-suggest.test.ts](../web/lib/mandate/case-suggest.test.ts) (test "stored as a rule suggestion") |
-| Model output must match a schema before it is used. | [web/lib/mandate/seeded-suggestion.ts](../web/lib/mandate/seeded-suggestion.ts) (validated with `RouteSuggestionSchema`) |
-| Text from uploaded documents is wrapped in random delimiters and treated as data. A document cannot close its own block. | [web/lib/mandate/case-suggest.test.ts](../web/lib/mandate/case-suggest.test.ts) (tests "puts each document between delimiters" and "a document cannot close its own block") |
+| Model output must match a schema before it is used. Anything else is refused. | [web/lib/mandate/schema.ts](../web/lib/mandate/schema.ts) (`RouteSuggestionSchema`); [web/lib/mandate/suggest.ts](../web/lib/mandate/suggest.ts) (uses the schema); [web/lib/llm.ts](../web/lib/llm.ts) (the validate step); [web/lib/llm.test.ts](../web/lib/llm.test.ts) (test "puts the real values back, and checks the schema on them") |
+| Text from uploaded documents is wrapped in random delimiters and treated as data. A document cannot close its own block. | [web/lib/llm.test.ts](../web/lib/llm.test.ts) (tests "puts each document between delimiters carrying a random id, and says it is data" and "a document cannot close its own block or open a new one") |
 
 ## 4. Four eyes on orders
 
 | Fact | Proof |
 | --- | --- |
-| A draft order needs two different officers to approve it. The first sets `approved_by_1`, a second, different officer sets `approved_by_2` and the draft becomes approved. | [db/migrations/0013_approve_draft.sql](../db/migrations/0013_approve_draft.sql) (raises `already_approved_by_you` on a repeat) |
-| The approver is always the signed-in officer. No approver id is passed in. | [db/migrations/0013_approve_draft.sql](../db/migrations/0013_approve_draft.sql); [db/tests/access.test.ts](../db/tests/access.test.ts) (test "an officer signs as themselves, never as someone else") |
+| A draft order needs two different officers to approve it. The first sets `approved_by_1`, a second, different officer sets `approved_by_2` and the draft becomes approved. | [db/migrations/0014_drafts_orders.sql](../db/migrations/0014_drafts_orders.sql) (`approve_draft`; raises `already_approved_by_you` on a repeat). This is the current function. The version in 0013 is superseded. |
+| The approver is always the signed-in officer. No approver id is passed in. | [db/migrations/0014_drafts_orders.sql](../db/migrations/0014_drafts_orders.sql); [db/tests/access.test.ts](../db/tests/access.test.ts) (test "an officer signs as themselves, never as someone else") |
 | A test checks that two different officers are needed before a draft is approved. | [db/tests/access.test.ts](../db/tests/access.test.ts) (test "needs two different officers before a draft is approved") |
 
 ## 5. Payment confirmation is for officers only
@@ -62,7 +62,7 @@ Recall is below the 99% target. The lower end of the interval is also below it. 
 
 | Fact | Proof |
 | --- | --- |
-| Row-level security is switched on for every table in the public schema. A grant says which columns a role may touch. Both must allow an action. | [db/migrations/0006_access.sql](../db/migrations/0006_access.sql) (lines 1 to 20) |
+| Row-level security is switched on for every table in the public schema. A grant says which columns a role may touch. Both must allow an action. | [db/tests/schema.test.ts](../db/tests/schema.test.ts) (test "turns row-level security on for every table"); [db/migrations/0006_access.sql](../db/migrations/0006_access.sql) (lines 1 to 20) |
 | A complainant cannot read another complainant's case, by id or by reference. | [db/tests/access.test.ts](../db/tests/access.test.ts) (test "a complainant cannot read another complainant's case") |
 | An advocate never sees the complainant's name, phone or ID number. | [db/tests/access.test.ts](../db/tests/access.test.ts) (test "an advocate never sees the complainant's name, phone or ID number") |
 | Officers cannot see the audit log. Admins see accounts, holidays and the audit log, and no case files. | [db/tests/access.test.ts](../db/tests/access.test.ts) (tests "officers see every case file but not the audit log" and "an admin sees accounts, holidays and the audit log") |
@@ -73,7 +73,7 @@ Recall is below the 99% target. The lower end of the interval is also below it. 
 
 | Fact | Proof |
 | --- | --- |
-| Secrets are read from environment variables only. None are written in code or tests. | [CLAUDE.md](../CLAUDE.md), "Data and secrets"; [web/lib/config/env-example.test.ts](../web/lib/config/env-example.test.ts) |
+| Secrets are read from environment variables only. A CI job scans the whole git history for secrets (gitleaks, over `git` with full history). | [.github/workflows/ci.yml](../.github/workflows/ci.yml) (the gitleaks step and `fetch-depth: 0`); [CLAUDE.md](../CLAUDE.md), "Data and secrets". [web/lib/config/env-example.test.ts](../web/lib/config/env-example.test.ts) checks that the example env file lists the variables and holds no secret values. |
 | The variables the app needs are listed with what each one is for. | [docs/deploy.md](deploy.md) (table of environment variables) |
 
 ## 8. Audit log
@@ -96,16 +96,17 @@ Recall is below the 99% target. The lower end of the interval is also below it. 
 
 | Fact | Proof |
 | --- | --- |
-| The advocate's answer page and the tracker pages send `Cache-Control: no-store`, `Referrer-Policy: same-origin` and `X-Robots-Tag: noindex, nofollow`. The answer and tracker pages also set `referrer: "same-origin"` in their page metadata. | [web/next.config.ts](../web/next.config.ts) (`ANSWER_PAGE_HEADERS`); [web/lib/track/headers.test.ts](../web/lib/track/headers.test.ts); [web/lib/advocate-link/headers.test.ts](../web/lib/advocate-link/headers.test.ts); [web/app/(en)/respond/[token]/page.tsx](../web/app/(en)/respond/[token]/page.tsx); [web/app/(en)/track/page.tsx](../web/app/(en)/track/page.tsx) |
+| The advocate's answer page and the tracker pages send `Cache-Control: no-store`, `Referrer-Policy: same-origin` and `X-Robots-Tag: noindex, nofollow`. The answer and tracker pages also set `referrer: "same-origin"` in their page metadata. | [web/next.config.ts](../web/next.config.ts) (`ANSWER_PAGE_HEADERS`); [web/lib/referrer-policy.test.ts](../web/lib/referrer-policy.test.ts) (test "the answer and tracker headers do not send no-referrer, and keep the token off other sites"); [web/lib/track/headers.test.ts](../web/lib/track/headers.test.ts); [web/lib/advocate-link/headers.test.ts](../web/lib/advocate-link/headers.test.ts); [web/app/(en)/respond/[token]/page.tsx](../web/app/(en)/respond/[token]/page.tsx); [web/app/(en)/track/page.tsx](../web/app/(en)/track/page.tsx) |
 | The whole demo asks every crawler to stay out. | [web/app/robots.ts](../web/app/robots.ts) |
 
-The referrer policy is `same-origin`. It was `no-referrer` before [#140](https://github.com/808kirai/docket/pull/140) (merged as fef862e). With `no-referrer`, the browser sent `Origin: null`, and the server rejected it. This sheet describes what `main` does.
+The referrer policy is `same-origin`. It was `no-referrer` before [#140](https://github.com/808kirai/docket/pull/140) (merged as fef862e). With `no-referrer`, Chrome sent `Origin: null` on the form POST, and Next rejected it ("Invalid Server Actions request"). The test named above records this reason. This sheet describes what `main` does.
 
 ## 11. Known gaps
 
 - Redaction recall is 95.5%, below the 99% target (section 2).
 - The mandate suite that calls the model has no result in [eval/REPORT.md](../eval/REPORT.md). It needs the model key.
-- Nothing has yet been run against the hosted database or the SMS and USSD providers.
+- The persona flows against the hosted database are unconfirmed. [e2e/README.md](../e2e/README.md) (Status) says they have not been run against it. A later report says the end-to-end run has. This line stays open until the README and this sheet agree.
+- The SMS and USSD providers (Africa's Talking sandbox) have not been run against the system.
 - The prototype uses synthetic data only. Nothing here has been tested on real case data.
 
 ## Legal mapping
