@@ -18,6 +18,7 @@ import { createRest } from '../../../../../lib/advocate-link/rest';
 import { readCorpusFiles } from '../../../../../lib/mandate/corpus-files';
 import { DEFAULT_CORPUS_DIR } from '../../../../../lib/mandate/corpus-default';
 import { suggestForCase } from '../../../../../lib/mandate/case-suggest';
+import { failureCause } from '../../../../../lib/failure-cause';
 import type { CaseStatus } from '../../../../../lib/rules/types';
 import { RULES_VERSION, STATUTE_TEXT_VERSION } from '../../../../../lib/rules/constants';
 
@@ -188,7 +189,12 @@ export async function requestSuggestion(formData: FormData): Promise<void> {
   const caseId = field(formData, 'caseId');
   const path = `${base(lang)}/cases/${caseId}`;
   const staff = await requireStaff(lang, path, OFFICER_ROLES);
-  if (staff.status !== 'ok') redirect(`${path}?error=1`);
+  // Every way this can fail writes one line starting "suggestion action failed:", with codes only: never the prompt,
+  // the answer, the case id or a key.
+  if (staff.status !== 'ok') {
+    console.error(`suggestion action failed: staff ${staff.status}`);
+    redirect(`${path}?error=1`);
+  }
   // The corpus is read from MANDATE_CORPUS_DIR when it is set, and from the copy in the deployed bundle when it is not
   // set at all (lib/mandate/corpus-default.ts). A value that is set but empty is "not set", as before. A corpus that
   // cannot be read goes back with ai=corpus; the officer sees only the neutral line, and the cause is logged by name.
@@ -208,17 +214,31 @@ export async function requestSuggestion(formData: FormData): Promise<void> {
     }
   }
   if (corpus === null) {
-    console.error(`mandate: corpus unavailable (${cause}); the suggestion was not made`);
+    console.error(`suggestion action failed: corpus unavailable (${cause})`);
     redirect(`${path}?ai=corpus`);
   }
   let asked = false;
+  let stage = 'setup';
+  let skipped = 'unknown';
   try {
     const officer = await officerRest();
     // The service key is used for the one write (the suggestion); the officer's own session reads the case.
     const service = createRest({ url: process.env.NEXT_PUBLIC_SUPABASE_URL ?? '', serviceKey: process.env.SUPABASE_SERVICE_ROLE_KEY ?? '' });
-    const result = await suggestForCase({ caseId, officer, service, corpus });
+    const result = await suggestForCase({
+      caseId,
+      officer,
+      service,
+      corpus,
+      onStage: (next) => { stage = next; },
+      onSkip: (reason) => { skipped = reason; },
+    });
     asked = result !== null && result.status !== 'needs_human';
-  } catch {
+    if (result === null) console.error(`suggestion action failed: nothing to suggest (${skipped})`);
+    else if (result.status === 'needs_human') {
+      console.error(`suggestion action failed: needs_human ${result.why}${result.detail ? ` (${result.detail})` : ''}`);
+    }
+  } catch (error) {
+    console.error(`suggestion action failed: at ${stage}: ${failureCause(error)}`);
     asked = false;
   }
   redirect(asked ? `${path}?ai=1` : `${path}?ai=0`);

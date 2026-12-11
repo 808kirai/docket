@@ -12,6 +12,8 @@ import { runTimerJob } from '../../../lib/timers/job';
 import { serviceTimerDb } from '../../../lib/timers/service-db';
 import { timersAfterSkip } from '../../../lib/timers/after-skip';
 import type { Lang } from '../../../lib/i18n';
+import { DatabaseRefusal } from '../../../lib/advocate-link/rest';
+import { failureCause } from '../../../lib/failure-cause';
 
 function field(formData: FormData, name: string): string {
   const value = formData.get(name);
@@ -29,7 +31,10 @@ export async function skipClock(formData: FormData): Promise<void> {
   const lang: Lang = field(formData, 'lang') === 'sw' ? 'sw' : 'en';
   const back = backPath(lang, field(formData, 'back'));
   const staff = await requireStaff(lang, back, OFFICER_ROLES);
-  if (staff.status !== 'ok') redirect(`${back}?clock=error`);
+  if (staff.status !== 'ok') {
+    console.error(`clock action failed: staff ${staff.status}`);
+    redirect(`${back}?clock=error`);
+  }
 
   const demoMode = isDemoMode();
   // Number('') and Number('1.5') are not accepted: skipDemoClock refuses anything that is not a whole day count.
@@ -47,13 +52,25 @@ export async function skipClock(formData: FormData): Promise<void> {
       },
     });
   } catch (error) {
-    if (error instanceof TimerError && error.code === 'demo_mode_off') status = 'off';
-    else if (error instanceof TimerError && error.code === 'demo_clock_days') status = 'days';
+    // The database's clock is off ('demo_clock_disabled') reads the same as DEMO_MODE being off on the page.
+    const code = error instanceof TimerError || error instanceof DatabaseRefusal ? error.code : null;
+    if (code === 'demo_mode_off' || code === 'demo_clock_disabled') status = 'off';
+    else if (code === 'demo_clock_days') status = 'days';
     else status = 'error';
+    // One line for every move that was not made, with the kind and code only: no id, value or database text.
+    console.error(`clock action failed: ${failureCause(error)}`);
   }
   // In demo mode, a skip that counted also runs the timer job once, so its effects show now. The move still counts.
   if (status === 'done') {
-    const failed = await timersAfterSkip({ demoMode, skipped: true, run: () => runTimerJob(serviceTimerDb(process.env)) });
+    const run = async () => {
+      try {
+        return await runTimerJob(serviceTimerDb(process.env));
+      } catch (error) {
+        console.error(`clock action failed: moved, but the timer job did not run: ${failureCause(error)}`);
+        throw error;
+      }
+    };
+    const failed = await timersAfterSkip({ demoMode, skipped: true, run });
     if (failed) status = failed;
   }
   redirect(`${back}?clock=${status}`);

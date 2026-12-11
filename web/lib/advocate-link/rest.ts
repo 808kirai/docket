@@ -23,6 +23,11 @@ export class DatabaseRefusal extends Error {
 }
 
 const REFUSAL_CODE = /^[a-z_]{3,60}$/;
+const DB_ERROR_CODE = /^(PGRST\d{3}|[0-9A-Z]{5})$/;
+
+// The refusals skip_demo_clock raises (db/migrations/0009_timers.sql). A remote call passes these on as codes, so the
+// demo clock can say why a move was not made. Nothing else from a remote call's refusal text is passed on.
+const DEMO_CLOCK_REFUSALS = ['actor_not_allowed', 'demo_clock_disabled'] as const;
 
 export interface RestOptions {
   url: string; // NEXT_PUBLIC_SUPABASE_URL
@@ -75,7 +80,7 @@ function makeClient(url: string, headers: Record<string, string>, fetchFn: typeo
         ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
       });
     } catch {
-      throw new LinkError('db_failed');
+      throw new LinkError('db_failed', 'network');
     }
     if (!response.ok) {
       const body = (await response.json().catch(() => null)) as { code?: unknown; message?: unknown } | null;
@@ -83,7 +88,10 @@ function makeClient(url: string, headers: Record<string, string>, fetchFn: typeo
       if (body?.code === '23505') throw new DuplicateRowError();
       const message = typeof body?.message === 'string' ? body.message : '';
       if (init.method === 'PATCH' && REFUSAL_CODE.test(message)) throw new DatabaseRefusal(message);
-      throw new LinkError(isDbLinkCode(message) ? (message as (typeof DB_LINK_CODES)[number]) : 'db_failed');
+      if ((DEMO_CLOCK_REFUSALS as readonly string[]).includes(message)) throw new DatabaseRefusal(message);
+      // For the log: the status, and the database's error code when it is code-shaped ("42501", "PGRST202").
+      const dbCode = typeof body?.code === 'string' && DB_ERROR_CODE.test(body.code) ? `, db ${body.code}` : '';
+      throw new LinkError(isDbLinkCode(message) ? (message as (typeof DB_LINK_CODES)[number]) : 'db_failed', `http ${response.status}${dbCode}`);
     }
     return response.json().catch(() => null);
   }

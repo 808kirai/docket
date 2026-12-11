@@ -68,7 +68,8 @@ export type NeedsHumanWhy = "invalid_output" | "provider_error" | "not_configure
 
 export type LlmResult<T> =
   | { ok: true; data: T; record: LlmRecord }
-  | { ok: false; reason: "needs_human"; why: NeedsHumanWhy; record: LlmRecord };
+  /** detail: the provider's error code and HTTP status, for the server's log only. Never a prompt, an answer or a key. */
+  | { ok: false; reason: "needs_human"; why: NeedsHumanWhy; detail?: string; record: LlmRecord };
 
 export interface LlmDeps {
   /** A provider to use instead of the one LLM_PROVIDER names. For tests. */
@@ -205,6 +206,7 @@ export async function callLlm<S extends z.ZodType>(
   );
 
   let why: NeedsHumanWhy = "invalid_output";
+  let detail: string | undefined;
   const attempts = 1 + APP_SETTINGS.llmMaxRetries;
   for (let attempt = 1; attempt <= attempts; attempt++) {
     let raw: string;
@@ -221,6 +223,7 @@ export async function callLlm<S extends z.ZodType>(
         return { ok: false, reason: "needs_human", why: "not_configured", record: record({ attempts: attempt }) };
       }
       why = "provider_error";
+      detail = e.status ? `${e.code} ${e.status}` : e.code;
       continue;
     }
     const data = accept(raw, call.schema, map);
@@ -230,6 +233,7 @@ export async function callLlm<S extends z.ZodType>(
       return { ok: true, data, record: record({ redactedOutput: clean, attempts: attempt }) };
     }
     why = "invalid_output";
+    detail = undefined;
   }
-  return { ok: false, reason: "needs_human", why, record: record({ attempts }) };
+  return { ok: false, reason: "needs_human", why, ...(detail ? { detail } : {}), record: record({ attempts }) };
 }

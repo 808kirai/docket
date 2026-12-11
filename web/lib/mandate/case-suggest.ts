@@ -33,20 +33,32 @@ export interface CaseSuggestInput {
   service: Rest;
   corpus: readonly Chunk[];
   options?: SuggestOptions;
+  /** For the server's log: the step now running, so a thrown error can be placed. */
+  onStage?: (stage: 'read' | 'model' | 'store') => void;
+  /** For the server's log: why nothing is suggested (the result is null). A code, never a value. */
+  onSkip?: (reason: SkipReason) => void;
 }
+
+export type SkipReason = 'bad_case_id' | 'case_not_readable' | 'no_respondent_type' | 'no_complaint_text';
 
 /** Null when the case cannot be read or has no complaint text. Otherwise the result, which is stored. */
 export async function suggestForCase(input: CaseSuggestInput): Promise<MandateResult | null> {
-  if (!UUID.test(input.caseId)) return null;
+  const skip = (reason: SkipReason): null => {
+    input.onSkip?.(reason);
+    return null;
+  };
+  if (!UUID.test(input.caseId)) return skip('bad_case_id');
+  input.onStage?.('read');
   const [caseRow] = await input.officer.select('cases', `select=respondent_type&id=eq.${input.caseId}&limit=1`);
-  if (!caseRow) return null;
+  if (!caseRow) return skip('case_not_readable');
   // A case with no known type (an older case may have none) is not guessed at: no suggestion.
   const type = caseRow.respondent_type;
-  if (typeof type !== 'string' || !RESPONDENT_TYPES.includes(type as RespondentType)) return null;
+  if (typeof type !== 'string' || !RESPONDENT_TYPES.includes(type as RespondentType)) return skip('no_respondent_type');
   const [helpForm] = await input.officer.select('help_forms', `select=form&case_id=eq.${input.caseId}&limit=1`);
   const form = (helpForm?.form ?? {}) as HelpForm;
   const complaint = complaintText(form);
-  if (complaint === '') return null;
+  if (complaint === '') return skip('no_complaint_text');
+  input.onStage?.('model');
 
   const respondent: RespondentInput = {
     type: type as RespondentType,
@@ -68,6 +80,7 @@ export async function suggestForCase(input: CaseSuggestInput): Promise<MandateRe
     },
     input.options,
   );
+  input.onStage?.('store');
   await storeSuggestion(input.service, input.caseId, result);
   return result;
 }
