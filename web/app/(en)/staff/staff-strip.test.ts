@@ -27,10 +27,10 @@ function pagesUnder(dir: string): string[] {
 
 describe('staff pages show the synthetic-data strip in both languages', () => {
   it.each(STAFF_ROOTS)('the $lang staff layout renders the strip and its language', ({ lang, layout }) => {
-    const html = renderToStaticMarkup(createElement(layout, null, createElement('p', null, 'page')));
+    const html = renderToStaticMarkup(createElement(layout, null, createElement('p', null, 'STAFF-PAGE-CHILD')));
     expect(html).toContain(`lang="${lang}"`);
     expect(html).toContain(t(lang, 'banner.syntheticData'));
-    expect(html).toContain('page');
+    expect(html).toContain('STAFF-PAGE-CHILD');
   });
 
   it.each(STAFF_ROOTS)('every $lang staff page sits under a staff layout', ({ dir }) => {
