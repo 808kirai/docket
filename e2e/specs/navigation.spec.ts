@@ -3,7 +3,7 @@
 // signs in with the officer login from web/.env.local (skipped, with the reason, when it is not set).
 import { expect, test } from "@playwright/test";
 import { requireEnv } from "./env";
-import { en } from "../support/strings";
+import { en, sw } from "../support/strings";
 
 test("English: home, complaint form, tracker, staff sign-in, sign in, queue, a case, and back to the queue", async ({ page }) => {
   const env = requireEnv("E2E_OFFICER_EMAIL", "E2E_OFFICER_PASSWORD");
@@ -59,5 +59,5 @@ test("Kiswahili: home, complaint form, tracker, staff sign-in, and home again, a
 
   await page.locator('a[href="/sw/staff/sign-in"]').first().click();
   await expect(page).toHaveURL(/\/sw\/staff\/sign-in/);
-  await expect(page.getByLabel(en("staff.email"))).toBeVisible();
+  await expect(page.getByLabel(sw("staff.email"))).toBeVisible();
 });
