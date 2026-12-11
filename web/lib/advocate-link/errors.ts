@@ -16,11 +16,14 @@ export type LinkCode = DbLinkCode | LocalCode;
 
 export class LinkError extends Error {
   readonly code: LinkCode;
+  /** For the server's log only: the HTTP status and the database's own error code (never its text). */
+  readonly detail?: string;
 
-  constructor(code: LinkCode) {
+  constructor(code: LinkCode, detail?: string) {
     super(code);
     this.name = 'LinkError';
     this.code = code;
+    if (detail) this.detail = detail;
   }
 }
 

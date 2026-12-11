@@ -33,7 +33,7 @@ export type MandateResult =
   | { status: 'both_options'; route: null; flags: string[]; reliesOn: 'officer' }
   | { status: 'suggested'; route: Route; flags: string[]; reliesOn: 'model'; suggestion: RouteSuggestion; chunkIds: string[]; llm: LlmRecord }
   | { status: 'discarded'; reason: Discard; flags: string[]; chunkIds: string[]; llm: LlmRecord }
-  | { status: 'needs_human'; why: 'invalid_output' | 'provider_error' | 'not_configured' };
+  | { status: 'needs_human'; why: 'invalid_output' | 'provider_error' | 'not_configured'; detail?: string };
 
 export interface SuggestInput extends HardInput {
   scope: string;
@@ -76,7 +76,7 @@ export async function suggestMandate(input: SuggestInput, options: SuggestOption
     parties: input.parties,
   }, options.llm ?? {});
 
-  if (!answer.ok) return { status: 'needs_human', why: answer.why };
+  if (!answer.ok) return { status: 'needs_human', why: answer.why, ...(answer.detail ? { detail: answer.detail } : {}) };
 
   const suggestion = answer.data;
   const llm = answer.record;
