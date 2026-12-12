@@ -41,6 +41,13 @@ export interface CaseSuggestInput {
 
 export type SkipReason = 'bad_case_id' | 'case_not_readable' | 'no_respondent_type' | 'no_complaint_text';
 
+/** True when the case's help form holds complaint text: what a suggestion is made from. Reads only. */
+export async function hasComplaintText(rest: Rest, caseId: string): Promise<boolean> {
+  if (!UUID.test(caseId)) return false;
+  const [helpForm] = await rest.select('help_forms', `select=form&case_id=eq.${caseId}&limit=1`);
+  return complaintText((helpForm?.form ?? {}) as HelpForm) !== '';
+}
+
 /** Null when the case cannot be read or has no complaint text. Otherwise the result, which is stored. */
 export async function suggestForCase(input: CaseSuggestInput): Promise<MandateResult | null> {
   const skip = (reason: SkipReason): null => {
