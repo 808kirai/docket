@@ -93,3 +93,15 @@ describe('the routes pass the role the page checked', () => {
     expect(read('./officer-pages.tsx')).toContain('<StaffNav');
   });
 });
+
+describe.each(['en', 'sw'] as const)('the sign-out in the staff nav in %s', (lang: Lang) => {
+  it.each(['officer', 'senior_officer', 'commissioner', 'admin'])('a %s can sign out from the nav', (role) => {
+    const html = nav(lang, role);
+    expect(html).toContain(t(lang, 'staff.signOut'));
+    expect(html).toContain(`<input type="hidden" name="lang" value="${lang}"`);
+  });
+
+  it('a role that is not a staff login role gets no sign-out from the nav', () => {
+    expect(nav(lang, 'complainant')).not.toContain(t(lang, 'staff.signOut'));
+  });
+});
