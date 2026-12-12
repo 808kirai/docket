@@ -8,12 +8,16 @@ import { dbState } from '../lib/reset';
 import { PEOPLE } from '../seed/data';
 import { assertDemoDate, DEFAULT_DEMO_DATE } from '../seed/demo-date';
 import { rebuildDemo } from '../seed/rebuild';
+import { nairobiToday, pastDemoDateWarning } from '../seed/past-date';
 import { ensureBucket } from '../../web/lib/storage/statements';
 
 await runScript(async () => {
   loadEnv();
   const demoDate = process.argv[2] ?? DEFAULT_DEMO_DATE;
   assertDemoDate(demoDate);
+  // A past day is not refused (CI seeds with the default): the operator is told what will not show.
+  const pastWarning = pastDemoDateWarning(demoDate, nairobiToday(new Date()));
+  if (pastWarning) console.warn(pastWarning);
   if (process.env.DEMO_MODE !== 'true') throw new PlainError('make seed wipes the database, so it only runs with DEMO_MODE=true.');
   const env = requireEnv('NEXT_PUBLIC_SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'DEMO_USER_PASSWORD', 'SUPABASE_DB_USER');
   const project = projectOfUser(env.SUPABASE_DB_USER);
