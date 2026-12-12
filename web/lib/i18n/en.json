@@ -411,6 +411,7 @@
   "officer.ai.failed": "No suggestion could be stored. Try again later, or decide without one.",
   "officer.case.suggestion_unreadable": "This suggestion could not be read, so it cannot be accepted or overridden. It stays on the record.",
   "officer.ai.corpus": "No suggestion could be stored. Try again later, or decide without one.",
+  "officer.ai.no_text": "There is no complaint text on this case to suggest from.",
   "intake.field.app_respondent_type": "Who is this complaint against?",
   "intake.option.advocate": "An advocate",
   "intake.option.firm": "A law firm",

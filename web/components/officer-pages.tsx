@@ -5,6 +5,7 @@ import { CaseTopRow, StaffNav } from "@/components/staff-nav";
 import { t, type Lang, type MessageKey } from "@/lib/i18n";
 import type { QueueRow } from "@/lib/officer/queue";
 import type { CaseView } from "@/lib/officer/data";
+import type { AiState } from "@/lib/officer/ai-state";
 import { auditLines } from "@/lib/officer/audit";
 import { servedAfterDays, DISPUTED_ROUTING_OPTIONS } from "@/lib/officer/nudges";
 import { ROUTES } from "@/lib/rules/constants";
@@ -80,7 +81,7 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
   settlement?: ReactNode;
   clock?: ClockSlot;
   staffRole?: string | null;
-  suggestAction?: Action; aiState?: "asked" | "failed" | "corpus" | null;
+  suggestAction?: Action; aiState?: AiState | null;
   upload?: { stored: StoredStatement | null; error: UploadCode | null; action: Action };
   review?: { data: StatementReview | null; status: ReviewStatus | null; action: Action };
   money?: LedgerSummary | null;
@@ -111,6 +112,7 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
             {aiState === "asked" ? <p role="status" className="text-sm">{k(lang, "officer.ai.asked")}</p> : null}
             {aiState === "failed" ? <p role="alert" className="text-sm">{k(lang, "officer.ai.failed")}</p> : null}
             {aiState === "corpus" ? <p role="alert" className="text-sm">{k(lang, "officer.ai.corpus")}</p> : null}
+            {aiState === "no_text" ? <p role="alert" className="text-sm">{k(lang, "officer.ai.no_text")}</p> : null}
           </form>
         ) : null}
         {visibleSuggestions(view.suggestions).map((s) => {
