@@ -81,6 +81,42 @@ Run these from the repository root (`C:\dev\docket`) in Windows PowerShell. Each
 
 So after each `make e2e`, run step 2 above again before the next run (the PowerShell commands), or step 4 to reset.
 
+## Run against the live site
+
+Use this to run the persona flows against the deployed site instead of a local server. No web server starts: the
+tests use the site at `E2E_BASE_URL`. Run these in Windows PowerShell from the repository root.
+
+1. Point the tests at the site (use your Vercel address, with no trailing slash):
+
+   ```
+   $env:E2E_BASE_URL = "https://<your-site>.vercel.app"
+   ```
+
+2. Reseed the demo before the run, because the run writes to the hosted demo database:
+
+   ```
+   $env:DASHBOARD_DATA = "1"
+   make seed
+   ```
+
+3. Run the tests:
+
+   ```
+   make e2e
+   ```
+
+4. Reseed again after the run, so the next person starts from a clean demo:
+
+   ```
+   $env:DASHBOARD_DATA = "1"
+   make seed
+   ```
+
+The setup step runs in this checkout, not on the site. It reads the web app's secrets from the local `web/.env.local`,
+and it issues the advocate reply link with `MAGIC_LINK_SECRET`. The value in `web/.env.local` must match the one set in
+Vercel for the site, or the reply link the setup makes will not open on the site. Check `MAGIC_LINK_SECRET` first if the
+advocate reply test fails against the live site. Never paste these values into a page, a log or a PR.
+
 ## Status
 
 **The persona flows are run by hand against the hosted demo database, not in CI.** Hand runs have found bugs, and the
