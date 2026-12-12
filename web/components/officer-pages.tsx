@@ -9,7 +9,8 @@ import type { AiState } from "@/lib/officer/ai-state";
 import { auditLines } from "@/lib/officer/audit";
 import { servedAfterDays, DISPUTED_ROUTING_OPTIONS } from "@/lib/officer/nudges";
 import { ROUTES } from "@/lib/rules/constants";
-import { readableRoute, visibleSuggestions } from "@/lib/officer/suggestions";
+import { canChooseRoute, latestVisible, readableRoute, suggestionDetail } from "@/lib/officer/suggestions";
+import { SuggestionDetailView } from "@/components/suggestion-detail";
 import type { RespondentType } from "@/lib/rules/types";
 import { screeningView } from "@/lib/screening/view";
 import { DRAFT_KINDS, ORDER_KINDS, type DraftKind } from "@/lib/drafts/templates";
@@ -87,6 +88,10 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
   money?: LedgerSummary | null;
 }) {
   const lines = auditLines(view.audit);
+  // Only the newest suggestion is offered for review; older ones stay on the record.
+  const newest = latestVisible(view.suggestions);
+  const newestRoute = newest ? readableRoute(newest.output, ROUTES) : null;
+  const newestDetail = newest ? suggestionDetail(newest.output) : null;
   const disputed = view.suggestions.some((s) => JSON.stringify(s.output).includes("R20_FORGERY_OR_FRAUD"));
   // Who the complaint is against: the stored flags, or the same screening worked out again from the type (lib/screening).
   const screening = view.screening ? screeningView(view.screening.respondentType as RespondentType, view.screening.flags) : null;
@@ -102,39 +107,39 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
       <section>
         <h2 className="text-xl font-light">{k(lang, "officer.case.suggestions")}</h2>
         <p className="mt-2 text-sm">{k(lang, "officer.case.suggestion_note")}</p>
-        {suggestAction ? (
+        {suggestAction && !canChooseRoute(view.status) ? <p className="mt-4 text-sm">{k(lang, "officer.ai.not_offered")}</p> : null}
+        {suggestAction && canChooseRoute(view.status) ? (
           <form action={suggestAction} className="mt-4 space-y-2">
             <input type="hidden" name="lang" value={lang} />
             <input type="hidden" name="caseId" value={view.id} />
             <p className="text-sm">{k(lang, "officer.ai.lead")}</p>
             <Button type="submit">{k(lang, "officer.ai.request")}</Button>
-            <UnreadableLine lang={lang} unreadable={view.unreadable} section="suggestions" />
             {aiState === "asked" ? <p role="status" className="text-sm">{k(lang, "officer.ai.asked")}</p> : null}
             {aiState === "failed" ? <p role="alert" className="text-sm">{k(lang, "officer.ai.failed")}</p> : null}
             {aiState === "corpus" ? <p role="alert" className="text-sm">{k(lang, "officer.ai.corpus")}</p> : null}
             {aiState === "no_text" ? <p role="alert" className="text-sm">{k(lang, "officer.ai.no_text")}</p> : null}
           </form>
         ) : null}
-        {visibleSuggestions(view.suggestions).map((s) => {
-          const route = readableRoute(s.output, ROUTES);
-          // A stored answer the panel cannot read is said so, and gets no accept or override: there is nothing to decide.
-          if (route === null) {
-            return <p key={s.id} role="alert" className="mt-4 border-t pt-4 text-sm">{k(lang, "officer.case.suggestion_unreadable")}</p>;
-          }
-          return (
-            <form key={s.id} action={reviewAction} className="mt-4 space-y-2 border-t pt-4">
+        <UnreadableLine lang={lang} unreadable={view.unreadable} section="suggestions" />
+        {newest ? (
+          newestRoute === null ? (
+            // A stored answer the panel cannot read is said so, and gets no accept or override: there is nothing to decide.
+            <p role="alert" className="mt-4 border-t pt-4 text-sm">{k(lang, "officer.case.suggestion_unreadable")}</p>
+          ) : (
+            <form action={reviewAction} className="mt-4 space-y-2 border-t pt-4">
               <input type="hidden" name="lang" value={lang} />
               <input type="hidden" name="caseId" value={view.id} />
-              <input type="hidden" name="suggestionId" value={s.id} />
-              <p className="text-sm">{k(lang, routeKey(route))}</p>
+              <input type="hidden" name="suggestionId" value={newest.id} />
+              <p className="text-sm">{k(lang, routeKey(newestRoute))}</p>
+              {newestDetail ? <SuggestionDetailView lang={lang} detail={newestDetail} /> : null}
               <textarea name="reason" aria-label={k(lang, "officer.case.reason")} className="w-full border p-2" rows={2} />
               <div className="flex gap-2">
                 <Button type="submit" name="action" value="accept">{k(lang, "officer.case.accept")}</Button>
                 <Button type="submit" name="action" value="override">{k(lang, "officer.case.override")}</Button>
               </div>
             </form>
-          );
-        })}
+          )
+        ) : null}
       </section>
 
       {screening ? (
