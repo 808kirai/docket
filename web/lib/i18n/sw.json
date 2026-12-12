@@ -592,5 +592,8 @@
   "staff.nav.label": "Kurasa za wafanyakazi",
   "staff.nav.queue": "Foleni ya kesi",
   "staff.nav.dashboard": "Dashibodi",
-  "officer.case.backToQueue": "Rudi kwenye foleni"
+  "officer.case.backToQueue": "Rudi kwenye foleni",
+  "notFound.title": "Ukurasa huu haukupatikana",
+  "notFound.lead": "Kiungo hiki kinaweza kuwa cha zamani, au ukurasa umehamishwa.",
+  "notFound.backHome": "Rudi kwenye ukurasa wa mwanzo"
 }
