@@ -4,6 +4,8 @@ A prototype case management system for Kenya's Advocates Complaints Commission (
 
 **Synthetic data only.** Every name, number, statement and file in this repository, and in the demo, is made up. This is a hackathon prototype. It is not an official ACC service and it is not legal advice.
 
+- Live demo (made-up data): https://docket-puce-three.vercel.app. Open it a few minutes before a demo: the document service runs on Render's free plan, which sleeps when it is quiet, and the first request after that is slow. Demo logins are given privately. They are not in this repository.
+- Demo script, step by step: [docs/demo-script.md](docs/demo-script.md)
 - Build plan: [docs/plan.md](docs/plan.md)
 - The legal rules the code follows: [docs/legal-rules.md](docs/legal-rules.md)
 - Rules for the code (for anyone, or any tool, changing it): [CLAUDE.md](CLAUDE.md)
@@ -15,8 +17,8 @@ A complainant describes what happened, in English or Kiswahili, and the system h
 The Commission then works the complaint:
 
 1. **Intake.** The complaint is received and given a file reference (see R01 in [docs/legal-rules.md](docs/legal-rules.md)). The system refuses nothing itself.
-2. **Evidence.** *Coming (open pull request #85).* Statements (M-Pesa or bank PDFs, with a password if they have one) are checked and stored. The rows are listed for an officer to review.
-3. **The money trail.** *Coming (open pull requests #85 and #88).* An officer ticks the rows that belong to the case and picks the direction of each payment. Claimed amounts and money that moved are shown side by side, and every figure links back to the statement row it came from.
+2. **Evidence.** Statements (M-Pesa or bank PDFs, with a password if they have one) are checked and stored. The rows are listed for an officer to review.
+3. **The money trail.** An officer ticks the rows that belong to the case and picks the direction of each payment. Claimed amounts and money that moved are shown side by side, and every figure links back to the statement row it came from.
 4. **The advocate answers.** The advocate gets a private link to the notice and answers each payment line: admit it, admit part of it, or dispute it, with a reason.
 5. **The officer decides.** An officer sets the route for the complaint. The system only suggests; the officer decides. Drafts of orders need two officers to approve them, in turn.
 6. **Afterwards.** Deadlines are tracked and reminders go out. Where the Commission agrees a settlement, instalments are tracked, and a missed instalment reopens the case for an officer.
@@ -78,17 +80,11 @@ make dev-docsvc    # http://localhost:8000/health
 
 ## Demo walk-through
 
-Run `make seed` first, then `DASHBOARD_DATA=1 make seed` if you want the made-up dashboard cases as well. The demo uses the seeded data:
+Run `make seed` first, then `DASHBOARD_DATA=1 make seed` if you want the made-up dashboard cases as well. The demo uses the seeded data: Brian's case, `ACC/2026/000001`, has its notice seeded, and the staff logins use `DEMO_USER_PASSWORD`.
 
-1. **Brian's case, `ACC/2026/000001`.** Its notice is seeded. Sign in as a staff member (the seeded logins use `DEMO_USER_PASSWORD`) and open the case to see its deadline and its reminders.
-2. **Mr Odhiambo's complaint against a magistrate.** *Coming (open pull request #82).* It is flagged out of scope under R14 in [docs/legal-rules.md](docs/legal-rules.md), and it still gets a file reference. The officer confirms the redirect.
-3. **The demo clock.** On the officer's queue and case pages, with `DEMO_MODE=true`, "Demo clock" moves the clock forward by 1, 3, 15 or 30 days. Every move is written to the audit log. Use it to show deadlines passing and reminders going out.
-4. **Upload.** *Coming (open pull request #85).* On a case, upload a synthetic M-Pesa or bank statement, with its password if it has one. The page shows the rows and a flag. The flag is `ok`, `inconsistent` or `unchecked`, and it comes from the parser's own balance checks.
-5. **Review and the money screen.** *Coming (review: open pull request #88; the money screen is not yet a pull request).* Tick the rows that belong to the case and pick a direction for each. Then open the money trail: the claim lines, the money that moved, and the source of each figure.
-6. **Drafts and four-eyes.** An officer drafts an order. A second officer approves it, and it cannot be approved twice by the same person.
-7. **Status by USSD or SMS.** The complainant checks their case with their file reference and PIN.
+The step-by-step demo, with the persona, the click path, what to say and the fallback for each step, is in [docs/demo-script.md](docs/demo-script.md). It covers the intake, the statement upload and money trail, the drafts with four-eyes, the settlement and the demo clock, the magistrate complaint, the staff links and the dashboard, the suggestion button, and the web tracker and USSD.
 
-The full demo script, with the dates for the demo clock, is in [docs/plan.md](docs/plan.md). Steps marked *Coming* are in open pull requests and are not on the main branch yet; the other steps are on main.
+The dates for the demo clock are in [docs/plan.md](docs/plan.md). The advocate's reply link is not yet sent from the officer screen, so it is not part of the live demo.
 
 ## Architecture
 
@@ -96,7 +92,7 @@ The web app (`web/`) is Next.js with TypeScript. It holds the screens and the le
 
 ## Known gaps
 
-Each open pull request has a description of what it adds, how to test it by hand, and what it does not yet do. Start there. In short: the browser tests (`make e2e`) have not been run against the hosted demo project; the upload, review and money trail (open pull requests #85 and #88) have been tested only against fake storage, parser and database responses; and the USSD and SMS channels are not run against Africa's Talking here.
+Each open pull request has a description of what it adds, how to test it by hand, and what it does not yet do. Start there. In short: the browser tests (`make e2e`) have not been run against the hosted demo project; the advocate's reply link is not yet sent from the officer screen; and the USSD and SMS channels are not run against Africa's Talking here.
 
 ## Licence
 
