@@ -92,7 +92,7 @@ The web app (`web/`) is Next.js with TypeScript. It holds the screens and the le
 
 ## Known gaps
 
-Each open pull request has a description of what it adds, how to test it by hand, and what it does not yet do. Start there. In short: the browser tests (`make e2e`) have not been run against the hosted demo project; the advocate's reply link is not yet sent from the officer screen; and the USSD and SMS channels are not run against Africa's Talking here.
+Each open pull request has a description of what it adds, how to test it by hand, and what it does not yet do. Start there. In short: the persona flows in the browser tests (`make e2e`) are run by hand against the hosted demo database, not in CI. Hand runs have found bugs, and the fixes are in their pull requests. No full pass is recorded (see [e2e/README.md](e2e/README.md)). The advocate's reply link is not yet sent from the officer screen; and the USSD and SMS channels are not run against Africa's Talking here.
 
 ## Licence
 
