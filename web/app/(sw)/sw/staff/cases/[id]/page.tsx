@@ -28,6 +28,8 @@ import { saveReview } from "@/app/(en)/staff/cases/[id]/review-actions";
 import { latestStatementReview } from "@/lib/officer/evidence";
 import { reviewStatusOf } from "@/lib/officer/statement-review";
 import { loadMoneyTrail } from "@/lib/officer/money";
+import { makeReplyLink } from "@/app/(en)/staff/cases/[id]/reply-link-action";
+import { OfficerReplyLink } from "@/components/officer-reply-link";
 
 // Reads the staff session at request time: a blocking route, never prerendered.
 export const instant = false;
@@ -85,6 +87,8 @@ export default async function CaseRoute({ params, searchParams }: { params: Prom
   const settlement = view.status === "ihadr"
     ? <OfficerSettlementSetup lang="sw" caseId={id} result={query.settlement ?? null} action={saveSettlement} />
     : <OfficerSettlementTracker lang="sw" caseId={id} tracker={trackerFor(settlementRows, view.status, settlementNow)} status={settleStatusOf(query.settle)} action={confirmPayment} />;
+  // The reply link is offered only while the case waits for the advocate's answer (the action checks it again).
+  const replyLink = view.status === "awaiting_advocate" ? <OfficerReplyLink lang="sw" caseId={id} action={makeReplyLink} /> : null;
   const clock = { show: isDemoMode(), back: `/sw/staff/cases/${id}`, status: clockStatusOf(query.clock), action: skipClock };
   const upload = { stored, error: uploadErrorOf(query), action: uploadStatement };
   const review = { data: statement, status: reviewStatusOf(query), action: saveReview };
@@ -95,5 +99,5 @@ export default async function CaseRoute({ params, searchParams }: { params: Prom
     money = null;
   }
   const aiState = await aiStateOf(await officerRest(), id, query.ai);
-    return <CasePage lang="sw" staffRole={staff.role} view={view} done={query.done === "1"} error={query.error === "verify" ? null : query.error ?? null} routeAction={decideRoute} reviewAction={decideReview} approveAction={decideApproval} draftAction={decideDraft} issueAction={decideIssue} drafted={query.draft === "1"} capped={query.draft === "capped"} issued={query.issued === "1"} evidence={<>{evidence ? <EvidencePanel lang="sw" view={evidence} /> : null}{verification ? <VerificationPanel lang="sw" path={`/sw/staff/cases/${id}`} target={verification} lookup={lookup} query={query.vq ? { name: query.vq, admissionNo: query.vadm ?? "" } : null} action={decideVerification} verified={query.verified === "1"} error={query.error === "verify"} /> : null}</>} clock={clock} suggestAction={requestSuggestion} aiState={aiState} upload={upload} review={review} settlement={settlement} money={money} />;
+    return <CasePage lang="sw" staffRole={staff.role} view={view} done={query.done === "1"} error={query.error === "verify" ? null : query.error ?? null} routeAction={decideRoute} reviewAction={decideReview} approveAction={decideApproval} draftAction={decideDraft} issueAction={decideIssue} drafted={query.draft === "1"} capped={query.draft === "capped"} issued={query.issued === "1"} evidence={<>{evidence ? <EvidencePanel lang="sw" view={evidence} /> : null}{verification ? <VerificationPanel lang="sw" path={`/sw/staff/cases/${id}`} target={verification} lookup={lookup} query={query.vq ? { name: query.vq, admissionNo: query.vadm ?? "" } : null} action={decideVerification} verified={query.verified === "1"} error={query.error === "verify"} /> : null}</>} clock={clock} suggestAction={requestSuggestion} aiState={aiState} upload={upload} review={review} settlement={settlement} replyLink={replyLink} money={money} />;
 }

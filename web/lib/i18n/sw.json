@@ -592,5 +592,12 @@
   "staff.nav.label": "Kurasa za wafanyakazi",
   "staff.nav.queue": "Foleni ya kesi",
   "staff.nav.dashboard": "Dashibodi",
-  "officer.case.backToQueue": "Rudi kwenye foleni"
+  "officer.case.backToQueue": "Rudi kwenye foleni",
+  "officer.replyLink.title": "Kiungo cha jibu la wakili",
+  "officer.replyLink.lead": "Tengeneza kiungo cha faragha ili wakili ajibu kila mstari wa malipo. Nakili kiungo umtumie wakili mwenyewe. Kinatumika kwa jibu moja tu, kisha kinafungwa.",
+  "officer.replyLink.button": "Tengeneza kiungo cha jibu",
+  "officer.replyLink.url_label": "Kiungo cha jibu (kinaonyeshwa mara moja tu)",
+  "officer.replyLink.done": "Kiungo cha jibu kiko tayari. Kinaonyeshwa mara moja tu.",
+  "officer.replyLink.wrong_status": "Wakili anaweza kujibu tu wakati kesi inasubiri jibu lake.",
+  "officer.replyLink.failed": "Kiungo hakikuweza kutengenezwa sasa hivi. Jaribu tena."
 }

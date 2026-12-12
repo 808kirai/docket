@@ -592,5 +592,12 @@
   "staff.nav.label": "Staff pages",
   "staff.nav.queue": "Case queue",
   "staff.nav.dashboard": "Dashboard",
-  "officer.case.backToQueue": "Back to the queue"
+  "officer.case.backToQueue": "Back to the queue",
+  "officer.replyLink.title": "Advocate's reply link",
+  "officer.replyLink.lead": "Make a private link for the advocate to answer each money line. Copy it and send it to the advocate yourself. It works for one reply, then closes.",
+  "officer.replyLink.button": "Make the reply link",
+  "officer.replyLink.url_label": "Reply link (shown once)",
+  "officer.replyLink.done": "The reply link is ready. It is shown once.",
+  "officer.replyLink.wrong_status": "The advocate can reply only while the case is waiting for the advocate's answer.",
+  "officer.replyLink.failed": "The link could not be made just now. Try again."
 }
