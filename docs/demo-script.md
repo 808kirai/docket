@@ -4,16 +4,19 @@ Synthetic data only: every name, number and file here is made up.
 
 Live site: https://docket-puce-three.vercel.app
 
+Brian's steps follow the order of the end-to-end spec for his demo (`e2e/specs/brian.spec.ts`): the demo clock passes his answer period, the advocate replies late, the officer routes the case to IHADR, the settlement is saved, the first payment is confirmed, and the clock skips past the second instalment. Do not reorder those steps.
+
 Steps marked **Coming (no PR yet)** are not wired on main. Everything else is on main and runs on the live site. If a step's screen differs on the day, say what you see and move on.
 
 ## Before you start
 
 1. **Open the live site a few minutes early.** The document service runs on Render's free plan, which sleeps after a quiet spell. The first request after that is slow. Open the home page and wait for it to load before you start talking.
 2. **Demo logins are given privately.** They are not in this repository, and they are never shown on screen. Do not write them into any file.
-3. **Brian's file reference and PIN are given privately with the logins.** The seed prints them for the rehearsal database.
-4. **Do not rehearse wrong PINs on Brian's case.** Five wrong tries lock that case for 15 minutes. See step 12.
-5. Keep the recorded backup video open in a second window (see the fallbacks at the end).
-6. Find the links before the room does. From the home page: "Make a complaint" goes to `/intake`, "Check your case" goes to `/track`, and "Staff sign-in" is the button under the language switch at the top right, which goes to `/staff/sign-in`. In Kiswahili, the same pages are under `/sw/`.
+3. **Brian's file reference, PIN and reply link are given privately with the logins.** The seed prints the file reference and PIN for the rehearsal database.
+4. **Brian's case is used once, in order.** The clock skips and the reply change it. After the rehearsal, rebuild the demo data with `DASHBOARD_DATA=1 make seed` before the next run.
+5. **Do not rehearse wrong PINs on Brian's case.** Five wrong tries lock that case for 15 minutes. See step 13.
+6. Keep the recorded backup video open in a second window (see the fallbacks at the end).
+7. Find the links before the room does. From the home page: "Make a complaint" goes to `/intake`, "Check your case" goes to `/track`, and "Staff sign-in" is the button under the language switch at the top right, which goes to `/staff/sign-in`. In Kiswahili, the same pages are under `/sw/`.
 
 ## Words to use
 
@@ -57,44 +60,50 @@ Steps marked **Coming (no PR yet)** are not wired on main. Everything else is on
 - **Expect:** either "No break found in the balances." or "Flag: the balances are inconsistent somewhere in this statement...", then "Statement on file: N rows saved." After saving the rows, "N movements saved for this case." The money trail below shows the claim lines and the money that moved, and each figure links to its statement row.
 - **If it fails:** show the flag text from the rehearsal recording, and move on.
 
-### 5. The advocate's reply link (0:15) -- Coming (no PR yet)
-
-- **Persona:** the advocate, Mfano & Co. Advocates. This is an invented firm; check that no real advocate or firm has this name before the demo.
-- **Click path:** the reply page is live at `/respond/<token>` (Kiswahili: `/sw/respond/<token>`). The officer screen does not send the link yet: the code that issues it exists in `web/lib/advocate-link/link.ts`, but nothing calls it.
-- **Say:** "The advocate answers each payment line: admit it in full, admit part, or dispute it, with a reason."
-- **Expect:** the reply page shows the link states it gives, for example "This link does not exist. Check that you copied the whole link." Do not show a working reply until the officer screen sends links.
-- **If it fails:** show the unknown-link page, and say the reply step is the next piece.
-
-### 6. Drafts and four eyes (0:30)
-
-- **Persona:** Officer Achieng drafts, Senior Officer Kamau approves.
-- **Click path:** on Brian's case, the "Drafts" section. Achieng chooses a draft kind and saves it, then selects "Approve". Kamau signs in, opens the same case, and selects "Approve".
-- **Say:** "Achieng drafts. Kamau approves. The same officer cannot approve twice. An order is not issued until a second, different officer has approved it."
-- **Expect:** one approval after Achieng, then two after Kamau. The database refuses a second approval by the same officer.
-- **Check in rehearsal:** the seed gives Brian's case no drafts, and "Surrender order" needs admitted money, which the reply step does not supply yet. Use "Call for an answer". If that draft is refused on the day, use "Summary for the complainant".
-- **If it fails:** show the draft list, and say the approval rule in one sentence.
-
-### 7. Route to IHADR, and the settlement (0:45)
-
-- **Persona:** Officer Achieng sets the route. Senior Officer Kamau is not needed for this step.
-- **Click path:**
-  1. On Brian's case, the "Route decision" form. Choose "Section 53(5): IHADR", the reconciliation route (R04), give a reason, and submit.
-  2. The "Settlement" panel. Open "Settlement agreed". Write the terms of the agreement. For each instalment, enter the amount in whole shillings and the last day to pay. Select "Save the settlement and track it".
-  3. When an instalment is paid, select "Confirm payment received" for that instalment.
-- **Say:** "The officer chooses the route. The system only suggested it. The officer enters each agreed amount. The system works none out, and it does not change the status by itself."
-- **Expect:** "The settlement is saved and the case is being tracked." The status reads "In settlement (IHADR)", then "Settlement being tracked". Each instalment shows its last day to pay. After confirmation, that instalment shows as confirmed.
-- **Check in rehearsal:** the route is allowed only from a status that allows IHADR. If the route is refused on Brian's case, open a seeded settlement case instead: rebuild with `DASHBOARD_DATA=1 make seed`, which includes a case in settlement and a reopened case.
-- **If it fails:** show the settlement panel on the seeded case, and say the form saves the same way.
-
-### 8. The demo clock, and the reopened case (0:30)
+### 5. The clock passes Brian's answer period (0:20)
 
 - **Persona:** Officer Achieng.
-- **Click path:** the "Demo clock" panel on the case page. Enter the number of days that takes the next unpaid instalment past its last day to pay (the rehearsal sets this number), then select "Move the clock on".
-- **Say:** "Time is moved forward for the demo only. Every move is written to the audit log. The system does not decide what happens next. The officer does."
-- **Expect:** "The demo clock has moved forward." The unpaid instalment is missed, so the case reads "Reopened", with the notice "An instalment was not paid by its due date. The case is reopened for review. The officer decides the next step."
+- **Click path:** the "Demo clock" panel on Brian's case. Choose 15 days, then select "Move the clock on".
+- **Say:** "Time is moved forward for the demo only. Every move is written to the audit log. Brian's answer period has passed, so the advocate's reply will be a late one."
+- **Expect:** "The demo clock has moved forward."
 - **If it fails:** show the audit log lines for the earlier moves, and say what the skip would show.
 
-### 9. Mr Odhiambo: a complaint against a magistrate (0:30)
+### 6. The advocate replies late (0:30) -- prepared, not yet sent from the officer screen
+
+- **Persona:** the advocate, Mfano & Co. Advocates. This is an invented firm; check that no real advocate or firm has this name before the demo.
+- **Click path:** the advocate opens the reply link for Brian's complaint (the link is given privately, with the logins). The page is at `/respond/<token>` (Kiswahili: `/sw/respond/<token>`). The advocate admits each payment line in full and selects "Send my reply".
+- **Say:** "The advocate answers each payment line: admit it in full, admit part, or dispute it, with a reason. The last day has passed, so the reply is marked late, and it is still received."
+- **Expect:** "The last day has passed. Your reply will still be received and will be marked late." Then "Your reply has been received. The Commission will review it." Back on Brian's case, the status reads "Advocate responded".
+- **Coming (no PR yet):** the officer screen does not send reply links. The link is prepared by the team for the demo. Do not say the officer can send it.
+- **If it fails:** show the unknown-link page, and say the reply step is prepared for the demo, not yet sent from the officer screen.
+
+### 7. The officer routes the case to IHADR (0:20)
+
+- **Persona:** Officer Achieng.
+- **Click path:** on Brian's case, the "Route decision" form. Choose "Section 53(5): IHADR", give a reason, and submit.
+- **Say:** "The officer chooses the route. The system only suggested it, and the officer decides. Reconciliation, under R04, is the route for this."
+- **Expect:** the status reads "IHADR (settlement)".
+- **If it fails:** the route is allowed from the statuses the e2e spec uses. If it is refused, show the route form and say which status it needs.
+
+### 8. The settlement, and the first payment (0:40)
+
+- **Persona:** Officer Achieng.
+- **Click path:**
+  1. The "Settlement" panel. Open "Settlement agreed". Write the terms of the agreement. For each instalment, enter the amount in whole shillings and the last day to pay. Two instalments of KSh 15,000 each. Select "Save the settlement and track it".
+  2. Select "Confirm payment received" for the first instalment.
+- **Say:** "The officer enters each agreed amount. The system works none out, and it does not change the status by itself. Once a payment is confirmed, it cannot be changed."
+- **Expect:** "The settlement is saved and the case is being tracked." The status reads "Settlement being tracked". The first instalment shows as confirmed.
+- **If it fails:** show the settlement panel on a seeded settlement case (`DASHBOARD_DATA=1 make seed`), and say the form saves the same way.
+
+### 9. The second instalment is missed, and the case reopens (0:30)
+
+- **Persona:** Officer Achieng.
+- **Click path:** the "Demo clock" panel on Brian's case. Move the clock on in steps, until it is past the second instalment's last day to pay and the grace days (the rehearsal sets the number of days, and each step is one of 1, 3, 15 or 30).
+- **Say:** "The second instalment was not paid. The clock is moved for the demo only, and the system opens the case for review. The officer decides the next step."
+- **Expect:** the status reads "Reopened", with the notice "An instalment was not paid by its due date. The case is reopened for review. The officer decides the next step."
+- **If it fails:** show the audit log lines for the moves, and say what the skip would show.
+
+### 10. Mr Odhiambo: a complaint against a magistrate (0:30)
 
 - **Persona:** Mr Odhiambo, who speaks English and complains about a magistrate.
 - **Click path:** "Make a complaint" (`/intake`). In "Who is this complaint against?", choose "A magistrate". Save. Note the file reference and PIN. Then sign in as an officer and open the case.
@@ -102,7 +111,7 @@ Steps marked **Coming (no PR yet)** are not wired on main. Everything else is on
 - **Expect:** after saving, "Your complaint is saved", with the file reference and PIN. On the case, the panel "Respondent screening (a suggestion)" says the complaint is outside the Commission's remit and lists the two bodies. It also says the officer confirms.
 - **If it fails:** the screen for the saved complaint is in the recorded video. Say the save step went through in rehearsal.
 
-### 10. The staff links, and the senior officer's dashboard (0:20)
+### 11. The staff links, and the senior officer's dashboard (0:20)
 
 - **Persona:** Officer Achieng, then Senior Officer Kamau.
 - **Click path:** the staff bar shows "Case queue" for an officer. A senior officer also sees "Dashboard". On any case page, "Back to the queue" is at the top. Sign in as Kamau and select "Dashboard".
@@ -111,16 +120,16 @@ Steps marked **Coming (no PR yet)** are not wired on main. Everything else is on
 - **Overdue counts:** the `dashboard_overdue` view exists on main (#90), but no page reads it yet. Do not show an overdue section. If asked, say the view exists and is not shown yet.
 - **If it fails:** sign in as an officer, to show that "Dashboard" is not in the staff bar for that role.
 
-### 11. Ask for a suggestion (0:20)
+### 12. Ask for a suggestion (0:20)
 
 - **Persona:** Officer Achieng.
 - **Click path:** on a case page, the "Suggestions for the officer" section. Select "Ask for a suggestion".
+- **Precondition:** the case needs complaint text. Brian's case has none on main until #150 merges, so until then the button reports no suggestion for his case. Mr Odhiambo's case has complaint text from the live intake, but a magistrate is routed by the rules, and the model is not asked. To show a model suggestion on the day, use a case with complaint text against an advocate.
 - **Say:** "The assistant suggests a route, with the text it relied on. It is a suggestion only. The status does not change, and I decide with the route form."
 - **Expect:** "The suggestion is stored below." Then the suggestion, labelled "Suggestion", with "The Commission decides. This is a suggestion only."
 - **Other results:** "No suggestion could be stored. Try again later, or decide without one." means the assistant did not answer. "The model's suggestion could not be checked against the source text, so no suggestion is shown. The officer decides." means the check failed. Say which one you see, and decide without a suggestion.
-- **Check in rehearsal:** the live site needs the legal text folder set for the assistant (`MANDATE_CORPUS_DIR`). Without it, the button shows the first failure message above.
 
-### 12. Brian checks his case: the web tracker, then USSD (0:25)
+### 13. Brian checks his case: the web tracker, then USSD (0:25)
 
 - **Persona:** Brian, on a phone, with the file reference and PIN given privately.
 - **Click path, web:** "Check your case" (`/track`, or `/sw/track` in Kiswahili). Enter the file reference (`ACC/YYYY/NNNNNN`) and the six-digit tracking PIN, then select "Check".
@@ -131,11 +140,20 @@ Steps marked **Coming (no PR yet)** are not wired on main. Everything else is on
 - **Lockout: do not rehearse wrong PINs on Brian's case.** Five wrong tries lock that case for 15 minutes. A wrong PIN and a locked case both show the same refusal on the web: "We could not find a case with those details, or too many attempts were made. Check the reference and PIN, or try again later." USSD shows "Too many attempts. Please try again later." when locked. To rehearse a wrong PIN, use a different case reference, or wait 15 minutes.
 - **If it fails:** check the sandbox is set up for USSD. Show the recorded video, and say the USSD channel is tested in code but not yet run against Africa's Talking here.
 
+### Optional: drafts and four eyes
+
+Not in the end-to-end run for Brian. Use it only if time allows, and check it in rehearsal first.
+
+- **Persona:** Officer Achieng drafts, Senior Officer Kamau approves.
+- **Click path:** on a case, the "Drafts" section. Achieng chooses a draft kind and saves it, then selects "Approve". Kamau signs in, opens the same case, and selects "Approve".
+- **Say:** "Achieng drafts. Kamau approves. The same officer cannot approve twice. An order is not issued until a second, different officer has approved it."
+- **Expect:** one approval after Achieng, then two after Kamau. The database refuses a second approval by the same officer.
+
 ### Close (0:10)
 
 - **Say:** "The system suggests. Officers decide, and every change is in the audit log. Money is kept in whole shillings and cents."
 
-**Timing:** the steps add to about six minutes. If the room runs short, cut step 5 (the reply link) and step 11 (the suggestion). Do not cut steps 2, 7 or 8.
+**Timing:** the steps add to about seven minutes. If the room runs short, cut step 12 (the suggestion), step 10 (Mr Odhiambo) and the optional drafts. Do not cut steps 5 to 9: they are Brian's story, in order.
 
 ## Legal points used
 
@@ -144,9 +162,9 @@ Only what is in [docs/legal-rules.md](legal-rules.md). If a legal point is not t
 - Step 2, and in general: complaints are received and given a file reference (R01). Nothing is refused by the system.
 - Step 3: the register check is confirmed by an officer (R15 and G1).
 - Step 4: the officer ticks the rows, and nothing is picked for them.
-- Step 6: an order to surrender funds has no Court-registration block (R07).
+- Step 6: the answer period is set by the officer in working days (R03). The late-reply notice is a product message, not a rule.
 - Step 7: the IHADR route is the reconciliation route (R04).
-- Step 9: a complaint against a magistrate or a judge is suggested for the Judicial Service Commission and the Office of the Judiciary Ombudsman, and the officer confirms (R14).
+- Step 10: a complaint against a magistrate or a judge is suggested for the Judicial Service Commission and the Office of the Judiciary Ombudsman, and the officer confirms (R14).
 - Throughout: the AI only suggests (G1).
 
 ## Fallbacks for the whole demo

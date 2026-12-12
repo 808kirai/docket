@@ -84,7 +84,7 @@ Run `make seed` first, then `DASHBOARD_DATA=1 make seed` if you want the made-up
 
 The step-by-step demo, with the persona, the click path, what to say and the fallback for each step, is in [docs/demo-script.md](docs/demo-script.md). It covers the intake, the statement upload and money trail, the drafts with four-eyes, the settlement and the demo clock, the magistrate complaint, the staff links and the dashboard, the suggestion button, and the web tracker and USSD.
 
-The dates for the demo clock are in [docs/plan.md](docs/plan.md). The advocate's reply link is not yet sent from the officer screen, so it is not part of the live demo.
+The dates for the demo clock are in [docs/plan.md](docs/plan.md). The advocate's reply link is prepared for the demo: the officer screen does not send reply links yet.
 
 ## Architecture
 
