@@ -136,7 +136,7 @@ Steps marked **Coming (no PR yet)** are not wired on main. Everything else is on
 - **Click path, web:** "Check your case" (`/track`, or `/sw/track` in Kiswahili). Enter the file reference (`ACC/YYYY/NNNNNN`) and the six-digit tracking PIN, then select "Check".
 - **Click path, USSD:** the Africa's Talking simulator, dialling the sandbox code (`AT_USSD_CODE`). Choose "1. Check my case", then enter the file reference and PIN.
 - **Say:** "The same status shows on the web tracker, on USSD and on SMS. Brian does not need an account."
-- **Expect, web:** "Status" and "Next step", with the same status as the case page. The answer is in the case's language on the English page; see the known gaps for `/sw/track`.
+- **Expect, web:** "Status" and "Next step", with the same status as the case page. The Kiswahili page has a Kiswahili form, but the answer for Brian's Sheng case comes back in English; see the known gaps.
 - **Expect, USSD:** "Welcome to ACC / 1. Check my case", then "Case <reference>: <status>".
 - **Lockout: do not rehearse wrong PINs on Brian's case.** Five wrong tries lock that case for 15 minutes. A wrong PIN and a locked case both show the same refusal on the web: "We could not find a case with those details, or too many attempts were made. Check the reference and PIN, or try again later." USSD shows "Too many attempts. Please try again later." when locked. To rehearse a wrong PIN, use a different case reference, or wait 15 minutes.
 - **If it fails:** check the sandbox is set up for USSD. Show the recorded video, and say the USSD channel is tested in code but not yet run against Africa's Talking here.
@@ -161,7 +161,7 @@ Not in the end-to-end run for Brian. Use it only if time allows, and check it in
 These are known and will not be fixed on the day. Say so if they come up.
 
 - **Step 6, the reply link:** the officer screen does not send reply links. The link is prepared for the demo. A fix may follow in a separate PR.
-- **Step 13, `/sw/track`:** the Kiswahili tracker page shows Brian's Sheng case in English. The page uses the English form. A fix may follow in a separate PR.
+- **Step 13, `/sw/track`:** the Kiswahili tracker page has a Kiswahili form, but the answer for Brian's Sheng case comes back in English. The database maps any case language other than Kiswahili to English. A fix may follow in a separate PR.
 
 ## Legal points used
 
