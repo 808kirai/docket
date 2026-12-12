@@ -19,6 +19,7 @@ import { readCorpusFiles } from '../../../../../lib/mandate/corpus-files';
 import { DEFAULT_CORPUS_DIR } from '../../../../../lib/mandate/corpus-default';
 import { suggestForCase } from '../../../../../lib/mandate/case-suggest';
 import { failureCause } from '../../../../../lib/failure-cause';
+import { canChooseRoute, caseStatusOf } from '../../../../../lib/officer/suggestions';
 import type { CaseStatus } from '../../../../../lib/rules/types';
 import { RULES_VERSION, STATUTE_TEXT_VERSION } from '../../../../../lib/rules/constants';
 
@@ -222,20 +223,27 @@ export async function requestSuggestion(formData: FormData): Promise<void> {
   let skipped = 'unknown';
   try {
     const officer = await officerRest();
-    // The service key is used for the one write (the suggestion); the officer's own session reads the case.
-    const service = createRest({ url: process.env.NEXT_PUBLIC_SUPABASE_URL ?? '', serviceKey: process.env.SUPABASE_SERVICE_ROLE_KEY ?? '' });
-    const result = await suggestForCase({
-      caseId,
-      officer,
-      service,
-      corpus,
-      onStage: (next) => { stage = next; },
-      onSkip: (reason) => { skipped = reason; },
-    });
-    asked = result !== null && result.status !== 'needs_human';
-    if (result === null) console.error(`suggestion action failed: nothing to suggest (${skipped})`);
-    else if (result.status === 'needs_human') {
-      console.error(`suggestion action failed: needs_human ${result.why}${result.detail ? ` (${result.detail})` : ''}`);
+    // The page does not offer a suggestion when no route can be chosen from the case's status (R02), and this refuses the
+    // same request made some other way. A status that cannot be read holds nothing back: the route form checks it again.
+    const status = await caseStatusOf(officer, caseId);
+    if (status !== null && !canChooseRoute(status)) {
+      console.error(`suggestion action failed: not offered at status ${status}`);
+    } else {
+      // The service key is used for the one write (the suggestion); the officer's own session reads the case.
+      const service = createRest({ url: process.env.NEXT_PUBLIC_SUPABASE_URL ?? '', serviceKey: process.env.SUPABASE_SERVICE_ROLE_KEY ?? '' });
+      const result = await suggestForCase({
+        caseId,
+        officer,
+        service,
+        corpus,
+        onStage: (next) => { stage = next; },
+        onSkip: (reason) => { skipped = reason; },
+      });
+      asked = result !== null && result.status !== 'needs_human';
+      if (result === null) console.error(`suggestion action failed: nothing to suggest (${skipped})`);
+      else if (result.status === 'needs_human') {
+        console.error(`suggestion action failed: needs_human ${result.why}${result.detail ? ` (${result.detail})` : ''}`);
+      }
     }
   } catch (error) {
     console.error(`suggestion action failed: at ${stage}: ${failureCause(error)}`);
