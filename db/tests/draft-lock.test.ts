@@ -56,7 +56,7 @@ describe('the draft text is locked after the first approval (0023)', () => {
     const c = await freshCase();
     const id = await draftBy(c, 'Approved wording');
     expect(await approve(SENIOR, id)).toEqual([{ step: 'first' }]);
-    expect(await errorOf(tryEditBody(OFFICER, id, 'Changed after approval'))).toContain('draft_locked_after_approval');
+    expect(await errorOf(tryEditBody(OFFICER, id, 'Changed after approval'))).toMatch(/^42501 draft_locked_after_approval/);
     expect(await bodyOf(id)).toBe('Approved wording');
   });
 
@@ -64,7 +64,7 @@ describe('the draft text is locked after the first approval (0023)', () => {
     const c = await freshCase();
     const id = await draftBy(c, 'Wording one');
     await approve(SENIOR, id);
-    expect(await errorOf(tryEditBody(SENIOR, id, 'Wording two'))).toContain('draft_locked_after_approval');
+    expect(await errorOf(tryEditBody(SENIOR, id, 'Wording two'))).toMatch(/^42501 draft_locked_after_approval/);
   });
 
   it('a body the same as before is not a change, so the row can still be written after the first approval', async () => {
