@@ -23,8 +23,11 @@ const OPEN_STATUSES = `(${CASE_STATUSES.filter((s) => !(TERMINAL_STATUSES as rea
 
 /** The queue: open cases, overdue first. */
 export async function listQueue(rest: Rest): Promise<QueueRow[]> {
-  const cases = await rest.select('cases', `select=id,file_ref,status&status=in.${OPEN_STATUSES}&order=file_ref.asc&limit=200`);
-  const deadlines = await rest.select('deadlines', `select=case_id,due_at,status&status=in.(open,overdue)&kind=eq.advocate_response&limit=1000`);
+  // The two reads do not depend on each other, so they go out together (one round trip of waiting, not two).
+  const [cases, deadlines] = await Promise.all([
+    rest.select('cases', `select=id,file_ref,status&status=in.${OPEN_STATUSES}&order=file_ref.asc&limit=200`),
+    rest.select('deadlines', `select=case_id,due_at,status&status=in.(open,overdue)&kind=eq.advocate_response&limit=1000`),
+  ]);
   const rows: QueueRow[] = cases.map((c) => {
     const mine = deadlines.filter((d) => d.case_id === c.id);
     const dueAt = mine.map((d) => String(d.due_at)).sort()[0] ?? null;
@@ -78,13 +81,24 @@ async function sectionRows(
 /** One case for the case view. Only the columns the officer's screens use. Null only when the case does not exist. */
 export async function loadCase(rest: Rest, caseId: string): Promise<CaseView | null> {
   const id = uuid(caseId);
-  const [caseRow] = await rest.select('cases', `select=id,file_ref,status,civil_suit_filed,respondent_type,screening_flags&id=eq.${id}&limit=1`);
-  if (!caseRow) return null;
+  // The case row decides whether there is a case at all, and the four sections only need the id. They are read together
+  // with the case row, so the page waits for one round of reads, not five. A section that cannot be read is still marked
+  // unreadable (sectionRows) and the marks are kept in the fixed order below, whatever order the reads finish in. A
+  // missing case still returns null; its section reads are then discarded.
   const unreadable: CaseSection[] = [];
-  const suggestions = await sectionRows('suggestions', 'ai_suggestions', () => rest.select('ai_suggestions', `select=id,kind,output_json,created_at&case_id=eq.${id}&order=created_at.desc`), unreadable);
-  const deadlines = await sectionRows('deadlines', 'deadlines', () => rest.select('deadlines', `select=kind,starts_on,served_at,due_at,status&case_id=eq.${id}&order=due_at.asc`), unreadable);
-  const drafts = await sectionRows('drafts', 'drafts', () => rest.select('drafts', `select=id,kind,status,version,approved_by_1,approved_by_2,amount_cents,body&case_id=eq.${id}&order=created_at.asc`), unreadable);
-  const audit = await sectionRows('audit', 'audit_log', () => rest.select('audit_log', `select=created_at,action,entity,actor_db_role,case_id&case_id=eq.${id}&order=created_at.asc&limit=200`), unreadable);
+  const marks: CaseSection[][] = [[], [], [], []];
+  // The case row is asked for first, so it is the first read on the wire.
+  const caseRead = rest.select('cases', `select=id,file_ref,status,civil_suit_filed,respondent_type,screening_flags&id=eq.${id}&limit=1`);
+  const sections = Promise.all([
+    sectionRows('suggestions', 'ai_suggestions', () => rest.select('ai_suggestions', `select=id,kind,output_json,created_at&case_id=eq.${id}&order=created_at.desc`), marks[0]!),
+    sectionRows('deadlines', 'deadlines', () => rest.select('deadlines', `select=kind,starts_on,served_at,due_at,status&case_id=eq.${id}&order=due_at.asc`), marks[1]!),
+    sectionRows('drafts', 'drafts', () => rest.select('drafts', `select=id,kind,status,version,approved_by_1,approved_by_2,amount_cents,body&case_id=eq.${id}&order=created_at.asc`), marks[2]!),
+    sectionRows('audit', 'audit_log', () => rest.select('audit_log', `select=created_at,action,entity,actor_db_role,case_id&case_id=eq.${id}&order=created_at.asc&limit=200`), marks[3]!),
+  ]);
+  const [caseRows, [suggestions, deadlines, drafts, audit]] = await Promise.all([caseRead, sections]);
+  const [caseRow] = caseRows;
+  if (!caseRow) return null;
+  unreadable.push(...marks.flat());
   return {
     id,
     unreadable,
