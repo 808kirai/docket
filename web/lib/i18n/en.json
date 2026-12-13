@@ -298,7 +298,7 @@
   "intake.pdfLead": "Download a PDF to check and keep. It is a copy of your answers, not the Commission's official form.",
   "intake.pdfButton": "Download the copy (PDF)",
   "intake.pdfError": "The copy could not be made just now. Try again later.",
-  "intake.draftNote": "This page does not file your complaint. Keep your copy and follow the Commission's instructions to file it.",
+  "intake.draftNote": "This page saves your complaint only when you choose \"Save my complaint\". Saving gives you a file reference and a tracking PIN. The PDF is a working copy, not the Commission's official form.",
   "intake.option.client": "I was the advocate's client",
   "intake.option.former_client": "I was a former client",
   "intake.option.opposing_party": "The other party in a matter",
