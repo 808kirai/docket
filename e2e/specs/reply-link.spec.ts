@@ -1,25 +1,28 @@
 // The officer makes the advocate's reply link on the case page, copies it, and the link opens the reply page.
-// The case is found by its status in the database this test runs against (the hosted demo, or a local Supabase).
-// Brian's case is left to brian.spec.ts. This spec makes nothing ready for itself: it needs a case awaiting the
-// advocate's answer, which `DASHBOARD_DATA=1 make seed` provides (e2e/README.md). prepare.setup.ts is not used.
+// The case is one awaiting the advocate's answer in the database this test runs against (the hosted demo, or a local
+// Supabase): another case if there is one, else Brian's, which a plain `make seed` leaves awaiting. If there is no
+// such case, the test is skipped with the reason. It sets nothing up itself; prepare.setup.ts is not used.
 import { expect, test } from "@playwright/test";
 import { requireEnv } from "./env";
 import { en } from "../support/strings";
 import { signIn } from "../support/officer-session";
 import { createRest } from "../../web/lib/advocate-link/rest";
 
-const SEED_HINT = "DASHBOARD_DATA=1 make seed";
+const BRIAN_REF = "ACC/2026/000001";
 
 test("the officer makes the advocate's reply link, and the link opens the reply page", async ({ page, browser }) => {
   test.setTimeout(180_000);
   const env = requireEnv("E2E_OFFICER_EMAIL", "E2E_OFFICER_PASSWORD", "NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY");
 
   const rest = createRest({ url: env.NEXT_PUBLIC_SUPABASE_URL, serviceKey: env.SUPABASE_SERVICE_ROLE_KEY });
-  const [awaiting] = await rest.select("cases", "select=id&status=eq.awaiting_advocate&advocate_id=not.is.null&file_ref=neq.ACC/2026/000001&limit=1");
-  if (!awaiting) throw new Error(`No case is awaiting an advocate's reply in the database. Run ${SEED_HINT} first.`);
+  // Another awaiting case first (it does not move when brian.spec.ts runs), then Brian's, which a plain seed leaves awaiting.
+  const [other] = await rest.select("cases", "select=id&status=eq.awaiting_advocate&advocate_id=not.is.null&file_ref=neq." + BRIAN_REF + "&limit=1");
+  const [brian] = await rest.select("cases", "select=id&status=eq.awaiting_advocate&advocate_id=not.is.null&file_ref=eq." + BRIAN_REF + "&limit=1");
+  const target = other ?? brian;
+  test.skip(!target, "No case is awaiting an advocate's reply in this database. Run `make seed` (or `DASHBOARD_DATA=1 make seed`) first.");
 
   await signIn(page, env.E2E_OFFICER_EMAIL, env.E2E_OFFICER_PASSWORD);
-  await page.goto(`/staff/cases/${String(awaiting.id)}`, { waitUntil: "domcontentloaded", timeout: 90_000 });
+  await page.goto(`/staff/cases/${String(target!.id)}`, { waitUntil: "domcontentloaded", timeout: 90_000 });
   const makeLink = page.getByRole("button", { name: en("officer.replyLink.button"), exact: true });
   await expect(makeLink).toBeVisible({ timeout: 60_000 });
   await makeLink.click();
