@@ -2,12 +2,20 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { type Lang } from '../i18n';
-import { checkStaff, STAFF_ROLES, type GuardResult, type StaffRole } from './guard';
+import { checkStaff, STAFF_LOGIN_ROLES, STAFF_ROLES, type GuardResult, type StaffRole } from './guard';
+import { landingForResult } from './landing';
 import { ACCESS_COOKIE } from './session';
 import { staffServices } from './services';
 
 export function signInPath(lang: Lang): string {
   return lang === 'sw' ? '/sw/staff/sign-in' : '/staff/sign-in';
+}
+
+/** The page a signed-in staff member should be on instead of the sign-in form, or null to show the form. */
+export async function landingIfSignedIn(lang: Lang): Promise<string | null> {
+  const jar = await cookies();
+  const result = await checkStaff(jar.get(ACCESS_COOKIE)?.value, staffServices().deps(), STAFF_LOGIN_ROLES);
+  return landingForResult(result, lang);
 }
 
 /**

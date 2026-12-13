@@ -1,5 +1,6 @@
 // The officer's "Settlement agreed" form, shown on a case in ihadr. The officer types the terms and each instalment's
 // amount (whole shillings) and last day to pay. Nothing is suggested or pre-filled with an amount.
+import { PendingSubmit } from "./pending-submit";
 import type { Lang } from "../lib/i18n";
 import { t, type MessageKey } from "../lib/i18n";
 
@@ -64,7 +65,7 @@ export function OfficerSettlementSetup({ lang, caseId, result, action }: Props) 
             </div>
           ))}
         </fieldset>
-        <button type="submit" className="rounded-md border px-4 py-2 text-sm">{t(lang, "officer.settlement.submit")}</button>
+        <PendingSubmit native className="rounded-md border px-4 py-2 text-sm" idle={t(lang, "officer.settlement.submit")} pending={t(lang, "form.working")} />
       </form>
     </section>
   );

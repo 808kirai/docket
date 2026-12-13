@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { PendingSubmit } from "./pending-submit";
 import { t, type Lang } from "@/lib/i18n";
 import { CLOCK_DAY_CHOICES, clockMessageKey, type ClockStatus } from "@/lib/officer/clock";
 
@@ -30,7 +30,7 @@ export function ClockControl({ lang, back, show, status, action }: {
             ))}
           </select>
         </label>
-        <Button type="submit" variant="outline">{t(lang, "officer.clock.submit")}</Button>
+        <PendingSubmit variant="outline" idle={t(lang, "officer.clock.submit")} pending={t(lang, "form.working")} />
       </form>
     </section>
   );

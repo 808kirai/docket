@@ -1,4 +1,4 @@
-import { Button } from "./ui/button";
+import { PendingSubmit } from "./pending-submit";
 import { t, type Lang, type MessageKey } from "../lib/i18n";
 import type { SettleStatus, TrackerView } from "../lib/ihadr/tracker";
 
@@ -63,7 +63,7 @@ export function OfficerSettlementTracker({ lang, caseId, tracker, status, action
                         <input type="hidden" name="lang" value={lang} />
                         <input type="hidden" name="caseId" value={caseId} />
                         <input type="hidden" name="instalmentId" value={line.id} />
-                        <Button type="submit" variant="outline">{t(lang, "officer.payment.confirm")}</Button>
+                        <PendingSubmit variant="outline" idle={t(lang, "officer.payment.confirm")} pending={t(lang, "form.working")} />
                       </form>
                     )}
                   </td>
