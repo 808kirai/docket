@@ -30,11 +30,12 @@ const INSTRUCTIONS = [
 ].join(' ');
 
 /**
- * The chunks that say what the routes are (section 53(4), paragraphs (a) to (e)). Retrieval goes by the words of the
- * complaint, which seldom match them, so without this the model chooses among the route codes with no definitions.
- * They are given every time. A corpus that does not have them (the test fixture) is left as it was.
+ * The chunks that say what the routes are: section 53(4), paragraphs (a) to (e), and section 53(5), the reconciliation
+ * text that 53_5_ihadr rests on (R02). Retrieval goes by the words of the complaint, which seldom match them, so without
+ * this the model chooses among the route codes with no definitions and no text to quote. They are given every time.
+ * A corpus that does not have them (the test fixture) is left as it was.
  */
-export const ROUTE_DEFINITION_CHUNK_IDS = ['advocates-act-s53#6'] as const;
+export const ROUTE_DEFINITION_CHUNK_IDS = ['advocates-act-s53#6', 'advocates-act-s53#7'] as const;
 
 function withRouteDefinitions(picked: readonly Chunk[], corpus: readonly Chunk[]): Chunk[] {
   const pinned = ROUTE_DEFINITION_CHUNK_IDS.flatMap((id) => corpus.filter((chunk) => chunk.id === id));
