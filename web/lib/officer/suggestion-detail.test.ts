@@ -42,11 +42,18 @@ describe('suggestionDetail', () => {
     });
   });
 
-  it('never shows the restored copy: a name put back by the model call stays a placeholder', () => {
-    const stored = storedOutput();
-    // The stored row does hold the restored copy; the panel must not read it.
-    expect(JSON.stringify((stored as { suggestion: unknown }).suggestion)).toContain('Brian Otieno');
-    expect(JSON.stringify(suggestionDetail(stored))).not.toContain('Brian');
+  it('never shows the restored copy: an older row that still holds one shows only the placeholder', () => {
+    // Rows stored before the fix that keeps only the redacted answer hold the answer with the real name put back in
+    // output.suggestion, and the hosted database keeps them until its next seed. This old shape is built by hand: it is
+    // not what is stored now. The panel must not read it.
+    const oldRow = { ...storedOutput(), suggestion: restoredAnswer };
+    expect(JSON.stringify(oldRow.suggestion)).toContain('Brian Otieno');
+    expect(JSON.stringify(suggestionDetail(oldRow))).not.toContain('Brian');
+    expect(JSON.stringify(suggestionDetail(oldRow))).toContain('[PERSON_1]');
+  });
+
+  it('what is stored now holds no restored copy at all', () => {
+    expect(JSON.stringify(storedOutput())).not.toContain('Brian');
   });
 
   it.each([
