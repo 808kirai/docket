@@ -2,7 +2,9 @@
 // eval/run.py calls it once per repeat. It runs under tsx from web/, so the web tsconfig applies:
 //   cd web && npx tsx ../eval/bridge/suite.ts <suite> <dataset file> <corpus dir>
 // It scores nothing itself: run.py turns these per-item results into the metrics. Nothing here logs a text.
-import { readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
+import type { LlmDeps } from '../../web/lib/llm';
+import { pacedFetch } from '../../web/lib/paced-fetch';
 import { piiSpans } from '../../web/lib/redact';
 import { checklistFor, type Answers } from '../../web/lib/checklist/checklist';
 import { parseDevSet, predicted, runMandateEval } from '../../web/lib/mandate/eval';
@@ -39,10 +41,37 @@ function checklist(row: ChecklistRow) {
   return { id: row.id, gold: [...row.expected].sort(), predicted: required };
 }
 
+/**
+ * Opt-in pacing for a key with a small daily allowance (LLM_MIN_INTERVAL_MS: the least milliseconds between two calls).
+ * Off when unset. The first 429 stops the run at once, naming the quota (ids and numbers, never a message). When
+ * LLM_REQUEST_LOG names a file, the number of calls is appended to it: run.py shows stderr only on a failure.
+ */
+function llmDeps(): { deps: LlmDeps; finish: () => void } {
+  const interval = Number(process.env.LLM_MIN_INTERVAL_MS ?? '0');
+  if (!Number.isFinite(interval) || interval <= 0) return { deps: {}, finish: () => {} };
+  const fetchImpl = pacedFetch({
+    fetchImpl: (input, init) => fetch(input, init),
+    minIntervalMs: interval,
+    onRateLimit: (description) => {
+      logRequests(fetchImpl.requests());
+      process.stderr.write(`bridge: stopped on the first 429 after ${fetchImpl.requests()} calls: ${description}\n`);
+      process.exit(2);
+    },
+  });
+  return { deps: { fetchImpl }, finish: () => logRequests(fetchImpl.requests()) };
+}
+
+function logRequests(count: number) {
+  const file = process.env.LLM_REQUEST_LOG;
+  if (file) appendFileSync(file, `${count}\n`);
+}
+
 async function mandate(path: string, corpusDir: string) {
   const items = parseDevSet(readFileSync(path, 'utf8'));
   const corpus = readCorpusFiles(corpusDir, { production: true });
-  const outcomes = await runMandateEval(items, corpus, {});
+  const { deps, finish } = llmDeps();
+  const outcomes = await runMandateEval(items, corpus, deps);
+  finish();
   return outcomes.map(({ item, result }) => {
     const p = predicted(result);
     return {
