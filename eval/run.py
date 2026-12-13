@@ -164,6 +164,17 @@ def score_mandate(repeats: list[dict]) -> dict:
     }
 
 
+def count_reasons(repeats: list[dict]) -> dict[str, int]:
+    """How many answers were not shown, by the reason code the bridge names (never a text), over all repeats."""
+    counts: dict[str, int] = {}
+    for outcome in repeats:
+        for item in outcome["items"]:
+            reason = item.get("reason")
+            if reason:
+                counts[reason] = counts.get(reason, 0) + 1
+    return dict(sorted(counts.items()))
+
+
 def mean_rate(rates: list[dict]) -> dict:
     """The mean of repeated rates, with the n of the first repeat (every repeat answers the same items)."""
     values = [r["rate"] for r in rates if r["rate"] is not None]
@@ -224,6 +235,8 @@ def run(suite: str, split: str, repeats: int, allow_restricted: bool, ci: bool) 
         "targets": targets,
         "missed": misses,
     }
+    if suite == "mandate-dev":
+        summary["discard_reasons"] = count_reasons(outcomes)
     RESULTS.mkdir(parents=True, exist_ok=True)
     summary_path = RESULTS / f"{run_id}.json"
     summary_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf8", newline="\n")

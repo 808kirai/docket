@@ -80,6 +80,9 @@ async function mandate(path: string, corpusDir: string) {
       gold: item.suggestedRoute ?? 'both_options',
       predicted: p === null ? 'both_options' : p,
       status: result.status,
+      // Why an answer was not shown, as a code and never a text: run.py counts these (discard_reasons).
+      ...(result.status === 'discarded' ? { reason: result.reason } : {}),
+      ...(result.status === 'needs_human' ? { reason: `needs_human:${result.why}` } : {}),
     };
   });
 }
