@@ -46,13 +46,19 @@ export function checkTrackingPinRpc(env: ServiceEnv) {
   };
 }
 
+/** The language a case is shown and messaged in. Sheng is shown in Kiswahili on every channel (a display choice, not a
+ * legal rule); anything else that is not Kiswahili is English. */
+export function displayLanguage(language: string): Lang {
+  return language === 'sw' || language === 'sheng' ? 'sw' : 'en';
+}
+
 export function getCaseRpc(env: ServiceEnv) {
   return async (caseId: string): Promise<{ status: CaseStatus; language: Lang } | null> => {
     if (!CASE_ID.test(caseId)) return null;
     const rows = (await rest(env, `cases?id=eq.${caseId}&select=status,language`)) as { status: string; language: string }[];
     const row = rows[0];
     if (!row || !isCaseStatus(row.status)) return null;
-    return { status: row.status, language: row.language === 'sw' ? 'sw' : 'en' };
+    return { status: row.status, language: displayLanguage(row.language) };
   };
 }
 

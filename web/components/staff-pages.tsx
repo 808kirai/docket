@@ -62,10 +62,6 @@ export function StaffHome({ lang, result }: { lang: Lang; result: { status: "ok"
           <p className="text-base">
             {t(lang, "staff.home.signedInAs")} <span className="font-medium">{t(lang, ROLE_KEYS[result.role])}</span>
           </p>
-          <form action={signOut} className="mt-8">
-            <input type="hidden" name="lang" value={lang} />
-            <Button type="submit" variant="outline">{t(lang, "staff.signOut")}</Button>
-          </form>
         </>
       ) : (
         <>
