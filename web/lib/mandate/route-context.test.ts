@@ -96,6 +96,14 @@ describe('the instructions', () => {
     );
   });
 
+  it('say what 53_5_ihadr is in the words of R02 ("reconciliation"), with no section, time or cap', async () => {
+    const llm = provider(answer());
+    await ask(llm);
+    const head = instructionsOf(llm.systems[0]!);
+    expect(head).toContain('The route 53_5_ihadr is reconciliation.');
+    expect(head).not.toMatch(/\bdays?\b|KES|serious|aggravated/i);
+  });
+
   it('are a new prompt version', () => {
     expect(PROMPT_VERSION).toBe('mandate-v2');
   });
