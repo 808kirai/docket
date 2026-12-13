@@ -241,7 +241,7 @@
   "officer.route.53_4_a": "Kifungu 53(4)(a): hakuna msingi",
   "officer.route.53_4_b": "Kifungu 53(4)(b): peleka kwenye baraza",
   "officer.route.53_4_cd": "Kifungu 53(4)(c)-(d): omba jibu la wakili",
-  "officer.route.53_4_e": "Kifungu 53(4)(e): shauri mahakama",
+  "officer.route.53_4_e": "Kifungu 53(4)(e): mshauri mlalamikaji aende mahakamani",
   "officer.route.53_5_ihadr": "Kifungu 53(5): IHADR",
   "officer.route.out_of_scope_other_body": "Nje ya mamlaka: chombo kingine",
   "officer.route.redirect_not_advocate": "Elekeza: si wakili",
@@ -298,7 +298,7 @@
   "intake.pdfLead": "Pakua PDF ili kukagua na kuhifadhi. Ni nakala ya majibu yako, si fomu rasmi ya Tume.",
   "intake.pdfButton": "Pakua nakala (PDF)",
   "intake.pdfError": "Nakala haikuweza kutengenezwa sasa hivi. Jaribu tena baadaye.",
-  "intake.draftNote": "Ukurasa huu haufungui malalamiko yako. Hifadhi nakala yako na ufuate maelekezo ya Tume ili kuwasilisha.",
+  "intake.draftNote": "Ukurasa huu unahifadhi malalamiko yako pale tu unapochagua \"Hifadhi malalamiko yangu\". Kuhifadhi kunakupa nambari ya faili na PIN ya kufuatilia. PDF ni nakala ya kazi, si fomu rasmi ya Tume.",
   "intake.option.client": "Nilikuwa mteja wa wakili",
   "intake.option.former_client": "Nilikuwa mteja wa zamani",
   "intake.option.opposing_party": "Upande mwingine katika suala",
@@ -599,5 +599,8 @@
   "officer.replyLink.url_label": "Kiungo cha jibu (kinaonyeshwa mara moja tu)",
   "officer.replyLink.done": "Kiungo cha jibu kiko tayari. Kinaonyeshwa mara moja tu.",
   "officer.replyLink.wrong_status": "Wakili anaweza kujibu tu wakati kesi inasubiri jibu lake.",
-  "officer.replyLink.failed": "Kiungo hakikuweza kutengenezwa sasa hivi. Jaribu tena."
+  "officer.replyLink.failed": "Kiungo hakikuweza kutengenezwa sasa hivi. Jaribu tena.",
+  "notFound.title": "Ukurasa huu haukupatikana",
+  "notFound.lead": "Kiungo hiki kinaweza kuwa cha zamani, au ukurasa umehamishwa.",
+  "notFound.backHome": "Rudi kwenye ukurasa wa mwanzo"
 }

@@ -113,7 +113,8 @@ describe('the officer makes the advocate\'s reply link', () => {
     expect(state.issued).toHaveLength(1);
     expect(state.issued[0]!.rest).toBe(state.serviceClient);
     expect(state.issued[0]!.config).toEqual({ secret: SECRET });
-    expect(state.issued[0]!.target).toEqual({ caseId: CASE_ID, advocateId: ADVOCATE_ID });
+    // The officer who asked is passed on, so the link and its audit row name them (0024).
+    expect(state.issued[0]!.target).toEqual({ caseId: CASE_ID, advocateId: ADVOCATE_ID, createdBy: 'u1' });
   });
 
   it('the officer\'s own session only reads the case; it is never the client that writes the link', async () => {

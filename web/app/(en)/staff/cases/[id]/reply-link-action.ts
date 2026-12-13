@@ -1,7 +1,8 @@
 'use server';
 // The officer makes the advocate's reply link for a case that is awaiting the advocate's answer. The link is returned
 // to the page once, as a path (the page adds the site address). The token is never put in a URL, never logged, and
-// never stored: only its hash is (lib/advocate-link/link.ts). The database writes the audit row for the insert (0011).
+// never stored: only its hash is (lib/advocate-link/link.ts). The database writes the audit row for the insert (0011),
+// and the officer is named in it through created_by (0024): the service key has no signed-in user of its own.
 // The officer's session reads the case; the service key is used for the one insert, as the suggestion action does.
 import { officerRest, OFFICER_ROLES } from '../../../../../lib/officer/server';
 import { requireStaff } from '../../../../../lib/staff/require';
@@ -50,7 +51,8 @@ export async function makeReplyLink(_previous: ReplyLinkState, formData: FormDat
   }
   try {
     const service = createRest({ url, serviceKey });
-    const { token } = await issueLink(service, { secret }, { caseId, advocateId: String(row.advocate_id) });
+    // The officer who asked is recorded on the link (created_by, 0024), and the audit row names them through it.
+    const { token } = await issueLink(service, { secret }, { caseId, advocateId: String(row.advocate_id), createdBy: staff.userId });
     return { status: 'made', path: `/respond/${token}` };
   } catch {
     console.error('reply link failed: write');
