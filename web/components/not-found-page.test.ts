@@ -1,6 +1,6 @@
 // The not-found page: the message in both languages, and the one way on for each kind of page (the queue on the staff
 // pages, the home page everywhere else). The files that Next uses for each route group are pinned too.
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -11,7 +11,7 @@ import { NotFoundPage } from './not-found-page';
 const render = (lang: Lang, staff: boolean) => renderToStaticMarkup(createElement(NotFoundPage, { lang, staff }));
 /** The href of the link whose text is `text` (the header has its own links, so the first link is not the one). */
 const linkTo = (html: string, text: string) => {
-  const escaped = text.replace(/[.*+?^${}()|[\]\\]/g, '\\const linkTo = (html: string) => new RegExp(`<a[^>]*href="([^"]*)"`).exec(html)?.[1] ?? null;');
+  const escaped = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`<a[^>]*href="([^"]*)"[^>]*>${escaped}</a>`).exec(html)?.[1] ?? null;
 };
 
@@ -41,11 +41,12 @@ describe.each(['en', 'sw'] as const)('the not-found page in %s', (lang: Lang) =>
 describe('the not-found files for each route group', () => {
   const file = (path: string) => fileURLToPath(new URL(`../${path}`, import.meta.url));
   it.each([
-    ['app/(en)/not-found.tsx'],
-    ['app/(en)/staff/not-found.tsx'],
-    ['app/(sw)/not-found.tsx'],
-    ['app/(sw)/sw/staff/not-found.tsx'],
-  ])('%s exists', (path) => {
+    ['app/(en)/not-found.tsx', '<NotFoundPage lang="en" />'],
+    ['app/(en)/staff/not-found.tsx', '<NotFoundPage lang="en" staff />'],
+    ['app/(sw)/not-found.tsx', '<NotFoundPage lang="sw" />'],
+    ['app/(sw)/sw/staff/not-found.tsx', '<NotFoundPage lang="sw" staff />'],
+  ])('%s exists and renders the exact page for its group', (path, element) => {
     expect(existsSync(file(path))).toBe(true);
+    expect(readFileSync(file(path), 'utf8')).toContain(element);
   });
 });
