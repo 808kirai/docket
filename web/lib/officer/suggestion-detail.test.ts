@@ -5,7 +5,8 @@ import type { Rest } from '../advocate-link/rest';
 import type { LlmRecord } from '../llm';
 import { suggestionRow } from '../mandate/record';
 import { CASE_STATUSES, ROUTE_ALLOWED_FROM } from '../rules/constants';
-import { canChooseRoute, caseStatusOf, latestVisible, suggestionDetail } from './suggestions';
+import { suggestionDetail } from './suggestion-detail';
+import { canChooseRoute, caseStatusOf, latestVisible } from './suggestions';
 
 const CASE_ID = '22222222-2222-4222-8222-222222222222';
 

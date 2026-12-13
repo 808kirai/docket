@@ -1,7 +1,6 @@
 // The suggestions the officer reviews on a case. A discarded answer is kept for the audit (record.ts) but is not
 // offered for review: the officer would have nothing to accept.
 import type { Rest } from '../advocate-link/rest';
-import { RouteSuggestionSchema } from '../mandate/schema';
 import { ROUTE_ALLOWED_FROM, ROUTES } from '../rules/constants';
 
 export function visibleSuggestions<T extends { output: unknown }>(list: readonly T[]): T[] {
@@ -30,33 +29,6 @@ export function latestVisible<T extends { output: unknown; createdAt: string }>(
 export function readableRoute(output: unknown, routes: readonly string[]): string | null {
   const route = (output as { route?: unknown } | null)?.route;
   return typeof route === 'string' && routes.includes(route) ? route : null;
-}
-
-export interface SuggestionDetail {
-  reasons: string[];
-  missingFacts: string[];
-  citations: { chunkId: string; quote: string }[];
-  confidence: 'low' | 'medium' | 'high';
-}
-
-/**
- * What the assistant said besides the route: its reasons, the text it quotes, the facts it says are missing. Read from
- * the stored redacted answer (output.redactedOutput), so names show as placeholders such as [PERSON_1]. The restored
- * copy in output.suggestion is never read. Null when there is no stored answer to read.
- */
-export function suggestionDetail(output: unknown): SuggestionDetail | null {
-  const raw = (output as { redactedOutput?: unknown } | null)?.redactedOutput;
-  if (typeof raw !== 'string') return null;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  const result = RouteSuggestionSchema.safeParse(parsed);
-  if (!result.success) return null;
-  const { reasons, missingFacts, citations, confidence } = result.data;
-  return { reasons, missingFacts, citations, confidence };
 }
 
 /** Whether any route can be chosen from this status (R02, ROUTE_ALLOWED_FROM). With none, a route suggestion has nothing to act on. */

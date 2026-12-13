@@ -1,5 +1,5 @@
 import { t, type Lang, type MessageKey } from "../lib/i18n";
-import type { SuggestionDetail } from "../lib/officer/suggestions";
+import type { SuggestionDetail } from "../lib/officer/suggestion-detail";
 
 // What the assistant said besides the route, so the officer can judge it: its reasons, the text it quotes (with where
 // it comes from), and the facts it says are missing. A suggestion only. The text is the stored redacted answer, so

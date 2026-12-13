@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { t, type Lang } from '../lib/i18n';
-import type { SuggestionDetail } from '../lib/officer/suggestions';
+import type { SuggestionDetail } from '../lib/officer/suggestion-detail';
 import { SuggestionDetailView } from './suggestion-detail';
 
 const detail: SuggestionDetail = {
