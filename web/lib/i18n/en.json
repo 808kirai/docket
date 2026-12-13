@@ -595,5 +595,7 @@
   "officer.case.backToQueue": "Back to the queue",
   "notFound.title": "This page could not be found",
   "notFound.lead": "The link may be old, or the page has moved.",
-  "notFound.backHome": "Back to the home page"
+  "notFound.backHome": "Back to the home page",
+  "officer.screening.r23": "Flag: the complainant says the advocate has started legal proceedings to recover unpaid costs. Generally the Commission cannot handle such a complaint. The complaint is still received, and the officer decides what follows.",
+  "officer.screening.r23_date": "The complainant gives {date} as the day the proceedings started."
 }
