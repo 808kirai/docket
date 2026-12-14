@@ -27,10 +27,8 @@ test("English: home, complaint form, tracker, staff sign-in, sign in, queue, a c
   await page.getByLabel(en("staff.email")).fill(env.E2E_OFFICER_EMAIL);
   await page.getByLabel(en("staff.password")).fill(env.E2E_OFFICER_PASSWORD);
   await page.getByRole("button", { name: en("staff.submit") }).click();
-  // Sign-in lands on the staff home, which links to the queue (the officer's first link).
-  await expect(page.getByRole("heading", { name: en("staff.home.title"), exact: true })).toBeVisible({ timeout: 60_000 });
-  await page.getByRole("link", { name: en("staff.nav.queue"), exact: true }).click();
-  await expect(page).toHaveURL(/\/staff\/queue$/);
+  // Sign-in lands on the officer's working page, the case queue.
+  await expect(page).toHaveURL(/\/staff\/queue$/, { timeout: 60_000 });
   await expect(page.getByRole("heading", { name: en("officer.queue.title") })).toBeVisible();
 
   await page.getByRole("link", { name: /ACC\/\d{4}\/\d{6}/ }).first().click();
