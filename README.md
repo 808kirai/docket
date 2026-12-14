@@ -1,98 +1,93 @@
-# ACC Withheld-Funds Case Management
+# Docket: withheld-funds complaints for the Advocates Complaints Commission
 
-A prototype case management system for Kenya's Advocates Complaints Commission (ACC), for complaints about money an advocate is holding for a client.
+Docket is a prototype case management system for Kenya's Advocates Complaints Commission (ACC). It handles one kind of complaint: an advocate is holding money that belongs to a client.
 
-**Synthetic data only.** Every name, number, statement and file in this repository, and in the demo, is made up. This is a hackathon prototype. It is not an official ACC service and it is not legal advice.
+**Synthetic data only.** Every name, number, statement and file here and in the demo is made up. This is a hackathon prototype. It is not an ACC service and it is not legal advice.
 
-- Live demo (made-up data): https://docket-puce-three.vercel.app. Open it a few minutes before a demo: the document service runs on Render's free plan, which sleeps when it is quiet, and the first request after that is slow. Demo logins are given privately. They are not in this repository.
-- Demo script, step by step: [docs/demo-script.md](docs/demo-script.md)
-- Build plan: [docs/plan.md](docs/plan.md)
-- The legal rules the code follows: [docs/legal-rules.md](docs/legal-rules.md)
-- Rules for the code (for anyone, or any tool, changing it): [CLAUDE.md](CLAUDE.md)
+- **Live demo:** https://docket-puce-three.vercel.app. Staff logins are given privately, not in this repository. Open the site a few minutes early: the document service sleeps on Render's free plan.
+- **Demo script:** [docs/demo-script.md](docs/demo-script.md)
+- **Legal rules the code follows:** [docs/legal-rules.md](docs/legal-rules.md)
+- **Privacy and safeguards:** [docs/compliance.md](docs/compliance.md)
 
-## What the system does
+## The problem
 
-A complainant describes what happened, in English or Kiswahili, and the system helps them list the facts and the documents. When they save, they get a file reference and a tracking PIN. They can check their case by USSD or by SMS.
+A client pays an advocate, for example for a land deal, and the advocate keeps the money. The client complains to the ACC. The Commission then needs to see where the money went, hear the advocate's side, and follow any agreement to pay it back. Done by hand, that means paper files, bank statements read line by line, and deadlines kept in diaries.
 
-The Commission then works the complaint:
+## What Docket does
 
-1. **Intake.** The complaint is received and given a file reference (see R01 in [docs/legal-rules.md](docs/legal-rules.md)). The system refuses nothing itself.
-2. **Evidence.** Statements (M-Pesa or bank PDFs, with a password if they have one) are checked and stored. The rows are listed for an officer to review.
-3. **The money trail.** An officer ticks the rows that belong to the case and picks the direction of each payment. Claimed amounts and money that moved are shown side by side, and every figure links back to the statement row it came from.
-4. **The advocate answers.** The advocate gets a private link to the notice and answers each payment line: admit it, admit part of it, or dispute it, with a reason.
-5. **The officer decides.** An officer sets the route for the complaint. The system only suggests; the officer decides. Drafts of orders need two officers to approve them, in turn.
-6. **Afterwards.** Deadlines are tracked and reminders go out. Where the Commission agrees a settlement, instalments are tracked, and a missed instalment reopens the case for an officer.
+1. **The complaint.** The complainant writes what happened in English or Kiswahili. They get a file reference and a tracking PIN. Every complaint is received; the system rejects nothing.
+2. **The evidence.** M-Pesa and bank statement PDFs are read, and the officer ticks the rows that belong to the case. Each figure links back to its statement row.
+3. **The advocate's answer.** The officer makes a private link. The advocate answers each payment line: admit it, admit part, or dispute it, with a reason.
+4. **The officer decides.** The officer sets the route. Orders need two officers to approve them. Choosing "Call for an answer" starts the advocate's deadline, and issuing a fee-note order starts its 14-day deadline.
+5. **Afterwards.** Reminders go out, overdue cases are flagged, and settlement instalments are tracked. A missed instalment reopens the case for an officer.
+6. **Checking a case.** The complainant checks progress on the web, by USSD or by SMS.
 
-Two rules run through all of it:
+## How the AI is used
 
-- **People decide, and the AI does not.** The AI only reads text and suggests. It never works out an amount, sets a deadline, changes a status, rejects a complaint, or decides that an advocate is verified (see G1 in [docs/legal-rules.md](docs/legal-rules.md)).
-- **Money is kept in whole cents.** Amounts are integers of Kenya shillings in cents, never floating-point numbers.
+The AI reads text and suggests. It never works out an amount, sets a deadline, changes a status, rejects a complaint or verifies an advocate. Code and officers do those things.
 
-## Setup on Windows PowerShell
+- Names, phone numbers, ID numbers and account numbers are removed before any text reaches the model.
+- Each suggestion shows its reasons, the law text it quotes and the facts it says are missing. A suggestion that quotes text not found in the law is not shown.
+- The officer accepts or overrides each suggestion.
 
-You need Node.js, Python 3.12, GNU make and gitleaks. The commands below are for Windows PowerShell 5.1. Type each one on its own line: PowerShell 5.1 does not support `&&`.
+## Results
+
+We report the numbers as they are. All test data is synthetic.
+
+| Check | Result | Target | Notes |
+| --- | --- | --- | --- |
+| Removing personal details, dev set | 95.5% found (189 of 198) | 95% | Precision 99.5%. |
+| Removing personal details, holdout set | 94.8% found (147 of 155) | 95% | Just under target. Precision 100%. We used this set while tuning, so it is not a blind result. No blind final set was run. |
+| Route suggestions, dev set | 60% right (24 of 40) | 80% | Below target. One run, so the 95% range is wide: 45% to 74%. Model: gemini-3.5-flash-lite. A model drafted the labels and no person checked them. It misses "refer to the Tribunal" and "advise the complainant to go to court". |
+| Evidence checklist, dev set | 100% found (96 of 96) | 90% | 20 cases. |
+
+The target for removing personal details was 99%. We lowered it to 95% on 7 December. Details are in [eval/REPORT.md](eval/REPORT.md).
+
+## How it is built
+
+- **Web app** (`web/`): Next.js and TypeScript. The screens, and the legal rules in `web/lib/rules/`.
+- **Document service** (`docsvc/`): FastAPI in Python. It reads statement PDFs and checks balances.
+- **Database** (`db/`): Supabase Postgres, with row-level security on every table. A case's status changes only through one database function, and the officer's actions run as the officer.
+- **Browser tests** (`e2e/`): Playwright.
+
+Money is kept in whole cents, never as floating-point numbers. Times are stored in UTC and shown in Nairobi time.
+
+## Run it yourself
+
+You need Node.js, Python 3.12, GNU make and gitleaks. On Windows PowerShell:
 
 ```powershell
 winget install --id OpenJS.NodeJS.LTS --exact
 winget install --id ezwinports.make --exact
 winget install --id Gitleaks.Gitleaks --exact
-```
-
-From the repository root:
-
-```powershell
 make setup
 make test
 ```
 
-Copy `.env.example` to `web/.env.local` and fill in your own values. The variable names are:
-
-- Supabase: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DB_HOST`, `SUPABASE_DB_USER`, `SUPABASE_DB_PASSWORD`
-- The language model: `LLM_PROVIDER`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `BACKUP_LLM_API_KEY`, `BACKUP_LLM_BASE_URL`, `BACKUP_LLM_MODEL`
-- The document service: `DOCSVC_URL`, `DOCSVC_SHARED_SECRET`
-- Africa's Talking (USSD and SMS): `AT_USERNAME`, `AT_API_KEY`, `AT_USSD_CODE`, `AT_CALLBACK_SECRET`
-- Other: `MAGIC_LINK_SECRET`, `INTAKE_ID_KEY`, `CRON_SECRET`, `DEMO_MODE`, `DEMO_CLOCK_OFFSET_DAYS`, `DEMO_USER_PASSWORD`
-
-Never put a value in a file that is committed. Keep `web/.env.local` out of Git.
-
-Run each app in its own PowerShell window (Ctrl+C stops it):
+Copy `.env.example` to `web/.env.local` and fill in your own values. Never commit a value. Then run each app in its own window:
 
 ```powershell
 make dev-web       # http://localhost:3000
 make dev-docsvc    # http://localhost:8000/health
 ```
 
-## The make commands
-
 | Command | What it does |
 | --- | --- |
-| `make setup` | Installs the git hook, the web and db packages, and the document service's Python environment. |
-| `make test` | Runs the checks and tests for web, docsvc and db, and the secret scan. |
-| `make migrate` | Applies the database migrations to the Supabase project in `.env.local`. |
-| `make seed` | Wipes the demo database and rebuilds it. Only runs with `DEMO_MODE=true`. |
-| `make seed DEMO_DATE=2026-12-14` | The same, for another demo day. The seed refuses a day that breaks the demo script. |
-| `make timers` | Runs the deadline job once against the hosted project, as the hourly scheduler would. |
-| `make e2e` | Runs the browser tests. See [e2e/README.md](e2e/README.md) before you run them. |
-| `make dev-web` / `make dev-docsvc` | Start the web app and the document service. |
-| `make eval SUITE=redaction SPLIT=dev` | Runs an evaluation suite in `eval/`. The suites are `redaction`, `mandate-dev` and `checklist-dev`. The `holdout` and `test` splits are refused by `make eval`; they run only by calling `python eval/run.py` directly with `--allow-restricted`, on the user's request. CI never allows them. |
-
-`make seed` wipes the project's tables. It is for the demo project only, never for a real one. See [db/README.md](db/README.md).
-
-## Demo walk-through
-
-Run `make seed` first, then `DASHBOARD_DATA=1 make seed` if you want the made-up dashboard cases as well. The demo uses the seeded data: Brian's case, `ACC/2026/000001`, has its notice seeded, and the staff logins use `DEMO_USER_PASSWORD`.
-
-The step-by-step demo, with the persona, the click path, what to say and the fallback for each step, is in [docs/demo-script.md](docs/demo-script.md). It covers the intake, the statement upload and money trail, the drafts with four-eyes, the settlement and the demo clock, the magistrate complaint, the staff links and the dashboard, the suggestion button, and the web tracker and USSD.
-
-The dates for the demo clock are in [docs/plan.md](docs/plan.md). The officer makes the advocate's reply link on the case page, with "Make the reply link", while the case is waiting for the advocate.
-
-## Architecture
-
-The web app (`web/`) is Next.js with TypeScript. It holds the screens and the legal rules engine in `web/lib/rules/`. The document service (`docsvc/`) is FastAPI in Python: it reads statement PDFs, detects document types and checks balances. The database (`db/`) is Supabase Postgres, with row-level security on every table. The officer's writes run as the officer, so the database checks their role, and the status of a case changes only through one database function. The browser tests (`e2e/`) run against the web app.
+| `make migrate` | Applies new database migrations. |
+| `make seed DEMO_DATE=2026-12-17` | Wipes the demo database and rebuilds it for that day. Add `DASHBOARD_DATA=1` for 42 more made-up cases. Demo projects only. |
+| `make timers` | Runs the deadline job once. |
+| `make e2e` | Runs the browser tests. See [e2e/README.md](e2e/README.md). |
+| `make eval SUITE=redaction SPLIT=dev` | Runs an evaluation. The suites are `redaction`, `mandate-dev` and `checklist-dev`. |
 
 ## Known gaps
 
-Each open pull request has a description of what it adds, how to test it by hand, and what it does not yet do. Start there. In short: the persona flows in the browser tests (`make e2e`) are run by hand against the hosted demo database, not in CI. Hand runs have found bugs, and the fixes are in their pull requests. No full pass is recorded (see [e2e/README.md](e2e/README.md)). The USSD and SMS channels are not run against Africa's Talking here.
+- The route suggestions are below target (see Results). The officer decides every route.
+- Personal-details removal is just under target on the holdout set, and no blind final set was run.
+- The public complaint and tracker forms have no proper rate limit, and the PIN limit counts per server.
+- "Ask for a suggestion" on a case the rules have already answered says "stored below" but shows nothing.
+- USSD and SMS were not tested against Africa's Talking.
+- The browser tests run by hand against the live site, not in CI. The last full run, on 12 December, passed 17 of 20. The three failures have been fixed since, but there has been no full run since then.
+- Some database tests used fixed dates that have now passed. We fix them as we find them.
 
 ## Licence
 
