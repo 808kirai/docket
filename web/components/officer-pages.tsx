@@ -18,6 +18,7 @@ import { screeningView } from "@/lib/screening/view";
 import { CostsSuitFlag } from "@/components/screening-r23";
 import { DRAFT_KINDS, ORDER_KINDS, type DraftKind } from "@/lib/drafts/templates";
 import { base } from "@/lib/officer/paths";
+import { SEARCH_MAX, type QueueSearchView } from "@/lib/officer/queue-search";
 import { UnreadableLine } from "@/components/officer-unreadable";
 import { bodyForStatus } from "@/lib/drafts/marker";
 import { formatNairobiDate, formatNairobiDateTime } from "@/lib/format/nairobi";
@@ -47,13 +48,31 @@ export type ClockSlot = {
   action: (formData: FormData) => Promise<void>;
 };
 
-export function QueuePage({ lang, rows, clock, staffRole = null }: { lang: Lang; rows: QueueRow[]; clock?: ClockSlot; staffRole?: string | null }) {
+/** The search box on the queue: a plain form, so it works without script. Only the reference is searched. */
+function QueueSearchForm({ lang, search }: { lang: Lang; search: QueueSearchView<QueueRow>["search"] }) {
+  return (
+    <div className="mt-8">
+      <form method="get" role="search" className="flex flex-wrap items-end gap-3">
+        <label className="flex flex-col gap-2 text-sm">
+          {k(lang, "officer.queue.search.label")}
+          <input name="q" type="search" defaultValue={search.value} maxLength={SEARCH_MAX} autoComplete="off" className="rounded-md border px-3 py-2" />
+        </label>
+        <button type="submit" className="rounded-md border px-4 py-2 text-sm">{k(lang, "officer.queue.search.button")}</button>
+        {search.value ? <Link href={`${base(lang)}/queue`} className="text-sm underline underline-offset-4">{k(lang, "officer.queue.search.clear")}</Link> : null}
+      </form>
+      {search.state === "invalid" ? <p className="mt-3 text-sm">{k(lang, "officer.queue.search.hint")}</p> : null}
+    </div>
+  );
+}
+
+export function QueuePage({ lang, rows, clock, staffRole = null, search }: { lang: Lang; rows: QueueRow[]; clock?: ClockSlot; staffRole?: string | null; search?: QueueSearchView<QueueRow>["search"] }) {
   return (
     <main lang={lang} className="mx-auto w-full max-w-6xl flex-1 px-6 pt-12 pb-24">
       <div className="mb-8"><StaffNav lang={lang} role={staffRole} /></div>
       <h1 className="text-3xl leading-[1.12] font-light tracking-[-0.02em]">{k(lang, "officer.queue.title")}</h1>
+      {search ? <QueueSearchForm lang={lang} search={search} /> : null}
       {rows.length === 0 ? (
-        <p className="mt-8">{k(lang, "officer.queue.empty")}</p>
+        <p className="mt-8">{search?.none ? k(lang, "officer.queue.search.none") : k(lang, "officer.queue.empty")}</p>
       ) : (
         <ul className="mt-8 divide-y">
           {rows.map((row) => (
