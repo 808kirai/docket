@@ -91,7 +91,7 @@ export function QueuePage({ lang, rows, clock, staffRole = null, search }: { lan
 
 type Action = (formData: FormData) => Promise<void>;
 
-export function CasePage({ lang, staffRole = null, view, done, error, routeAction, reviewAction, approveAction, draftAction, issueAction, drafted, issued, capped, evidence, clock, suggestAction, aiState, upload, review, money, settlement }: {
+export function CasePage({ lang, staffRole = null, view, done, error, routeAction, reviewAction, approveAction, draftAction, issueAction, drafted, issued, capped, evidence, clock, suggestAction, aiState, upload, review, money, settlement, replyLink }: {
   lang: Lang; view: CaseView; done: boolean; error: string | null; routeAction: Action; reviewAction: Action; approveAction: Action;
   draftAction: Action; issueAction: Action; drafted: boolean; issued: boolean;
   /** A compensation draft was reduced by the cap (R05): the officer is told, with the R17 note. */
@@ -100,6 +100,8 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
   evidence?: ReactNode;
   /** The settlement panel (instalments and confirmations), placed after the evidence panel. */
   settlement?: ReactNode;
+  /** The advocate's reply link (a button, shown while the case awaits the advocate), placed after the settlement. */
+  replyLink?: ReactNode;
   clock?: ClockSlot;
   staffRole?: string | null;
   suggestAction?: Action; aiState?: AiState | null;
@@ -265,6 +267,7 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
 
       {evidence}
       {settlement}
+      {replyLink}
 
       <section>
         <h2 className="text-xl font-light">{k(lang, "officer.case.audit")}</h2>

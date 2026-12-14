@@ -36,11 +36,14 @@ function resolved(config: LinkConfig) {
   };
 }
 
-/** Makes a link for one case and its advocate. The token is returned once and never stored. */
+/**
+ * Makes a link for one case and its advocate. The token is returned once and never stored. `createdBy` is the officer
+ * who asked for it: the server writes with the service key, so the database cannot work that out itself (0024).
+ */
 export async function issueLink(
   rest: Rest,
   config: LinkConfig,
-  target: { caseId: string; advocateId: string },
+  target: { caseId: string; advocateId: string; createdBy?: string | null },
 ): Promise<{ token: string; expiresAt: Date }> {
   const settings = resolved(config);
   const token = newToken();
@@ -50,6 +53,8 @@ export async function issueLink(
     advocate_id: target.advocateId,
     token_hash: hashToken(token, settings.secret),
     expires_at: expiresAt.toISOString(),
+    // Only when given: a link made without an officer (the e2e setup) keeps the column null, as before.
+    ...(target.createdBy ? { created_by: target.createdBy } : {}),
   });
   return { token, expiresAt };
 }
