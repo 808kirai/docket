@@ -853,8 +853,9 @@ describe('property: the SQL answer is the ledger code\'s answer', () => {
 // ---------- two things at the same moment: a real server only ----------
 
 describe.runIf(SERVER_URL)('an answer and the timer at the same moment (real server only)', () => {
-  const LAST_DAY = '2026-12-14';
-  const AFTER_DUE = '2026-12-14T21:00:01Z';
+  // 30 days from the run, so the test does not expire.
+  const LAST_DAY = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+  const AFTER_DUE = `${LAST_DAY}T21:00:01Z`;
   const timerSql = `select public.run_timers('{0.5}'::numeric[], $1::timestamptz) as r`;
   let main: TestDb;
   let timer: TestDb;
