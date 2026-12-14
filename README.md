@@ -43,6 +43,12 @@ We report the numbers as they are. All test data is synthetic.
 
 The target for removing personal details was 99%. We lowered it to 95% on 7 December. Details are in [eval/REPORT.md](eval/REPORT.md).
 
+### What holds each result back
+
+- **Removing personal details.** The remover is rules and code, with no trained model. It misses some names, and numbers written with unusual spacing. Catching more spaced numbers also blanks out prices and receipt numbers, so we stopped where we are. A model drafted the holdout set's labels, and we ran out of time to make a blind final set.
+- **Route suggestions.** We use a small, fast model on a free plan. The free plan allowed 20 requests a day on our first model, so we could run the test only a few times. The test set is small (40 cases) and a model drafted its labels. The model only sees the parts of the law it is given. It picks reconciliation too often and has never got "refer to the Tribunal" or "advise the complainant to go to court" right.
+- **Evidence checklist.** The score is high, but it comes from 20 made-up cases. Real statements and documents will be messier.
+
 ## How it is built
 
 - **Web app** (`web/`): Next.js and TypeScript. The screens, and the legal rules in `web/lib/rules/`.
@@ -81,13 +87,16 @@ make dev-docsvc    # http://localhost:8000/health
 
 ## Known gaps
 
-- The route suggestions are below target (see Results). The officer decides every route.
-- Personal-details removal is just under target on the holdout set, and no blind final set was run.
-- The public complaint and tracker forms have no proper rate limit, and the PIN limit counts per server.
-- "Ask for a suggestion" on a case the rules have already answered says "stored below" but shows nothing.
-- USSD and SMS were not tested against Africa's Talking.
-- The browser tests run by hand against the live site, not in CI. The last full run, on 12 December, passed 17 of 20. The three failures have been fixed since, but there has been no full run since then.
-- Some database tests used fixed dates that have now passed. We fix them as we find them.
+Each gap, and what holds it back:
+
+- **Route suggestions are below target** (see Results). The officer decides every route.
+- **Personal-details removal is just under target** on the holdout set, and no blind final set was run (see Results).
+- **No proper rate limit on the public forms, and the PIN limit counts per server.** A shared limit needs a shared store, such as Redis, which our free hosting does not include.
+- **"Ask for a suggestion" on a case the rules have already answered says "stored below" but shows nothing.** It is a small bug we found late. It is not on the demo path.
+- **USSD and SMS were not tested against Africa's Talking.** That needs a registered USSD code and a sandbox account set up for it, which we did not have time for. The code is unit-tested.
+- **The browser tests run by hand against the live site, not in CI.** CI would need its own seeded database and staff logins. Our laptops are also slow for long browser runs. The last full run, on 12 December, passed 17 of 20. The three failures have been fixed since, but there has been no full run since then.
+- **Some database tests used fixed dates that have now passed.** We fix them as we find them.
+- **Free hosting.** The document service sleeps when quiet, so the first upload after a pause is slow. The database and AI run on free plans with daily limits.
 
 ## Licence
 
