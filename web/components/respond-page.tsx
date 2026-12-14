@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
+import { PendingSubmit } from "./pending-submit";
 import type { ReactNode } from "react";
 import { SiteHeader } from "@/components/site-header";
-import { Button } from "@/components/ui/button";
 import { submitReply } from "@/app/(en)/respond/actions";
 import type { RespondPage as Page } from "@/lib/advocate-link/page-data";
 import { t, type Lang, type MessageKey } from "@/lib/i18n";
@@ -88,7 +88,7 @@ export function RespondPage({ lang, token, data, done, error }: Props) {
         </label>
 
         <div>
-          <Button type="submit">{message("respond.submit")}</Button>
+          <PendingSubmit idle={message("respond.submit")} pending={message("form.working")} />
         </div>
       </form>
     );

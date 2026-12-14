@@ -1,5 +1,6 @@
 // The advocate verification panel on the case page. The officer looks the advocate up on the register, picks
 // the candidate or "none of these", and confirms. Wording: "confirmed by an officer". Never "verified" as fact.
+import { PendingSubmit } from "./pending-submit";
 import { t, type Lang, type MessageKey } from "@/lib/i18n";
 import type { VerificationTarget } from "@/lib/officer/verify";
 import type { RegisterLookup } from "@/lib/verification/types";
@@ -48,7 +49,7 @@ export function VerificationPanel({
               {label("officer.verify.search_adm")}
               <input name="vadm" defaultValue={query?.admissionNo ?? advocate.admissionNo ?? ""} className="mt-1 block w-full max-w-md border px-3 py-2" />
             </label>
-            <button type="submit" className="border px-4 py-2">{label("officer.verify.search_button")}</button>
+            <PendingSubmit native className="border px-4 py-2" idle={label("officer.verify.search_button")} pending={label("form.working")} />
           </form>
 
           {lookup ? (
@@ -82,7 +83,7 @@ export function VerificationPanel({
                 <input type="radio" name="choice" value="not_on_roll" required />
                 <span>{label("officer.verify.choose_not_on_roll")}</span>
               </label>
-              <button type="submit" className="border px-4 py-2">{label("officer.verify.confirm_button")}</button>
+              <PendingSubmit native className="border px-4 py-2" idle={label("officer.verify.confirm_button")} pending={label("form.working")} />
             </form>
           ) : null}
         </>

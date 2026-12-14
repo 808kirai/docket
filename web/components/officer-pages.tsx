@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PendingSubmit } from "./pending-submit";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { CaseTopRow, StaffNav } from "@/components/staff-nav";
@@ -117,7 +118,7 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
             <input type="hidden" name="lang" value={lang} />
             <input type="hidden" name="caseId" value={view.id} />
             <p className="text-sm">{k(lang, "officer.ai.lead")}</p>
-            <Button type="submit">{k(lang, "officer.ai.request")}</Button>
+            <PendingSubmit idle={k(lang, "officer.ai.request")} pending={k(lang, "form.working")} />
             {aiState === "asked" ? <p role="status" className="text-sm">{k(lang, "officer.ai.asked")}</p> : null}
             {aiState === "failed" ? <p role="alert" className="text-sm">{k(lang, "officer.ai.failed")}</p> : null}
             {aiState === "corpus" ? <p role="alert" className="text-sm">{k(lang, "officer.ai.corpus")}</p> : null}
@@ -181,7 +182,7 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
           </select>
           <p className="text-sm">{k(lang, "officer.case.reason_hint")}</p>
           <textarea name="reason" aria-label={k(lang, "officer.case.reason")} className="w-full border p-2" rows={3} />
-          <Button type="submit">{k(lang, "officer.case.route_submit")}</Button>
+          <PendingSubmit idle={k(lang, "officer.case.route_submit")} pending={k(lang, "form.working")} />
         </form>
       </section>
 
@@ -233,14 +234,14 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
                 <form action={issueAction}>
                   <input type="hidden" name="lang" value={lang} />
                   <input type="hidden" name="caseId" value={view.id} />
-                  <Button type="submit">{k(lang, "officer.draft.issue")}</Button>
+                  <PendingSubmit idle={k(lang, "officer.draft.issue")} pending={k(lang, "form.working")} />
                 </form>
               ) : d.status === "draft" ? (
                 <form action={approveAction}>
                   <input type="hidden" name="lang" value={lang} />
                   <input type="hidden" name="caseId" value={view.id} />
                   <input type="hidden" name="draftId" value={d.id} />
-                  <Button type="submit">{k(lang, "officer.case.approve")}</Button>
+                  <PendingSubmit idle={k(lang, "officer.case.approve")} pending={k(lang, "form.working")} />
                 </form>
               ) : null}
             </li>

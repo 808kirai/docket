@@ -172,6 +172,8 @@
   "staff.password": "Password",
   "staff.submit": "Sign in",
   "staff.signOut": "Sign out",
+  "staff.signingIn": "Signing in…",
+  "form.working": "Working…",
   "staff.home.title": "Staff",
   "staff.home.signedInAs": "Signed in as",
   "staff.forbidden": "Your account does not have access to this page.",

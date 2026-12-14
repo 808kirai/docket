@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { PendingSubmit } from "./pending-submit";
 import { signIn, signOut } from "@/app/(en)/staff/actions";
 import type { StaffRole } from "@/lib/staff/guard";
 import { t, type Lang, type MessageKey } from "@/lib/i18n";
@@ -47,7 +48,7 @@ export function StaffSignIn({ lang, error, next }: { lang: Lang; error: string |
           <input name="password" type="password" autoComplete="current-password" required maxLength={512} className="rounded-md border px-3 py-2" />
         </label>
         <div>
-          <Button type="submit">{t(lang, "staff.submit")}</Button>
+          <PendingSubmit idle={t(lang, "staff.submit")} pending={t(lang, "staff.signingIn")} />
         </div>
       </form>
     </Frame>
