@@ -84,10 +84,10 @@ Every step is on main and runs on the live site. If a step's screen differs on t
 ### 7. The officer routes the case to IHADR (0:20)
 
 - **Persona:** Officer Achieng.
-- **Click path:** on Brian's case, the "Route decision" form. Choose "Section 53(5): IHADR", give a reason, and submit.
+- **Click path:** on Brian's case, select "Start the money review". The status reads "Money under review". Then, in the "Route decision" form, choose "Section 53(5): IHADR", give a reason, and submit.
 - **Say:** "The officer chooses the route. The system only suggested it, and the officer decides. Reconciliation, under R04, is the route for this."
 - **Expect:** the status reads "IHADR (settlement)".
-- **If it fails:** the route is allowed from the statuses the e2e spec uses. If it is refused, show the route form and say which status it needs.
+- **If it fails:** IHADR can be chosen only once the money is under review. If the route is refused, check that the status reads "Money under review" first.
 
 ### 8. The settlement, and the first payment (0:40)
 
@@ -128,8 +128,8 @@ Every step is on main and runs on the live site. If a step's screen differs on t
 
 - **Persona:** Senior Officer Kamau, still signed in from step 11. Any officer can ask.
 - **Where the button shows:** "Ask for a suggestion" shows only while a route can still be chosen. From "Waiting for the advocate's response" onwards, the page says "No route can be chosen from this status, so no suggestion is offered." So it does not show on Brian's case.
-- **Click path, model suggestion:** from the case queue, open one of the seeded dashboard cases (`DASHBOARD_DATA=1`) with the status "Received" or "Preliminary enquiry". In "Suggestions for the officer", select "Ask for a suggestion". This calls the model, so it needs the live Gemini settings (`LLM_PROVIDER`, `GEMINI_API_KEY`, `GEMINI_MODEL`) and quota left for the day.
-- **Click path, rule suggestion:** open Mr Odhiambo's newly saved case and select "Ask for a suggestion". The seed does not make his case, so save his intake after seeding, before the demo, or live in step 10. A magistrate is out of scope by the rules, so the suggestion comes from the rules and the model is not asked.
+- **Click path, model suggestion:** from the case queue, open ACC/2026/000038 (seeded with `DASHBOARD_DATA=1`, status "Preliminary enquiry"). Use this case: the other seeded cases at "Received" or "Preliminary enquiry" do not work for a model suggestion. In "Suggestions for the officer", select "Ask for a suggestion". The case already has a seeded suggestion; the new one replaces it on screen. This calls the model, so it needs the live Gemini settings (`LLM_PROVIDER`, `GEMINI_API_KEY`, `GEMINI_MODEL`) and quota left for the day.
+- **Mr Odhiambo's case:** do not ask for a suggestion there. The rules have already answered: his case shows it in "Respondent screening (a suggestion)" (step 10). The model is not asked.
 - **Say:** "The assistant suggests a route, and shows its reasons, the text it quotes, the facts it says are missing, and how confident it is. It is a suggestion only. The status does not change, and I decide with the route form."
 - **Expect:** "The suggestion is stored below." Then the newest suggestion only, labelled "Suggestion", with "Reasons given for this suggestion", "Text it quotes", "Facts it says are missing" and "Confidence". Older suggestions stay on the record but are not shown.
 - **Other results:** "No suggestion could be stored. Try again later, or decide without one." means the assistant did not answer. "The model's suggestion could not be checked against the source text, so no suggestion is shown. The officer decides." means the check failed. Say which one you see, and decide without a suggestion.
