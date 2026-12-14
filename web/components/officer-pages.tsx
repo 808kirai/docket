@@ -14,6 +14,7 @@ import { suggestionDetail } from "@/lib/officer/suggestion-detail";
 import { SuggestionDetailView } from "@/components/suggestion-detail";
 import type { RespondentType } from "@/lib/rules/types";
 import { screeningView } from "@/lib/screening/view";
+import { CostsSuitFlag } from "@/components/screening-r23";
 import { DRAFT_KINDS, ORDER_KINDS, type DraftKind } from "@/lib/drafts/templates";
 import { base } from "@/lib/officer/paths";
 import { UnreadableLine } from "@/components/officer-unreadable";
@@ -161,6 +162,9 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
           ) : null}
           {screening.flags.includes("R15_VERIFICATION_PENDING") ? (
             <p className="text-sm">{k(lang, "officer.screening.r15_pending")}</p>
+          ) : null}
+          {screening.flags.includes("R23_COSTS_SUIT") ? (
+            <CostsSuitFlag lang={lang} startedOn={view.screening?.costsSuitStartedOn ?? null} />
           ) : null}
           <p className="text-sm text-muted-foreground">{k(lang, "officer.screening.pointer")}</p>
         </section>

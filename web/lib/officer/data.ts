@@ -47,7 +47,7 @@ export interface CaseView {
   drafts: { id: string; kind: string; status: string; version: number; approvedBy1: string | null; approvedBy2: string | null; amountCents: number | null; body: string }[];
   audit: { created_at: string; action: string; entity: string; actor_db_role: string | null; case_id: string | null }[];
   /** Who the complaint is against and the screening flags stored with it (0016). A suggestion only. */
-  screening?: { respondentType: string; flags: string[] };
+  screening?: { respondentType: string; flags: string[]; costsSuitStartedOn?: string | null };
   /**
    * Sections whose read failed. Their lists are empty here, so the page must say the section could not load:
    * an empty list that is really a failed read could hide an overdue answer. Names only, never data.
@@ -78,6 +78,20 @@ async function sectionRows(
   }
 }
 
+/**
+ * R23: the day the advocate's proceedings for unpaid costs started, as the complainant gave it on the form. Read only
+ * for a case flagged R23_COSTS_SUIT. Null when it is not there or cannot be read: the flag is still shown.
+ */
+async function costsSuitStart(rest: Rest, caseId: string): Promise<string | null> {
+  try {
+    const [row] = await rest.select('help_forms', `select=form&case_id=eq.${caseId}&limit=1`);
+    const date = (row?.form as Record<string, unknown> | undefined)?.s11i_proceedings_start_date;
+    return typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null;
+  } catch {
+    return null;
+  }
+}
+
 /** One case for the case view. Only the columns the officer's screens use. Null only when the case does not exist. */
 export async function loadCase(rest: Rest, caseId: string): Promise<CaseView | null> {
   const id = uuid(caseId);
@@ -99,6 +113,10 @@ export async function loadCase(rest: Rest, caseId: string): Promise<CaseView | n
   const [caseRow] = caseRows;
   if (!caseRow) return null;
   unreadable.push(...marks.flat());
+  // R23: for a flagged case only, the start date is read after the case and its sections, so the common path stays one round.
+  const storedFlags = Array.isArray(caseRow.screening_flags) ? caseRow.screening_flags.map(String) : [];
+  // Left undefined (not null) when the case is not flagged, so the screening keeps its shape for every other case.
+  const costsSuitStartedOn = storedFlags.includes('R23_COSTS_SUIT') ? await costsSuitStart(rest, id) : undefined;
   return {
     id,
     unreadable,
@@ -124,7 +142,7 @@ export async function loadCase(rest: Rest, caseId: string): Promise<CaseView | n
     audit: audit as CaseView['audit'],
     // Only a case with a known type (an older case may have none) gets a screening; no type is never shown as "null".
     screening: typeof caseRow.respondent_type === 'string'
-      ? { respondentType: caseRow.respondent_type, flags: Array.isArray(caseRow.screening_flags) ? caseRow.screening_flags.map(String) : [] }
+      ? { respondentType: caseRow.respondent_type, flags: storedFlags, costsSuitStartedOn }
       : undefined,
   };
 }

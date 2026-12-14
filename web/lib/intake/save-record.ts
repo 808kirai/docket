@@ -8,7 +8,7 @@ import type { SaveBlock } from "./save";
 import { UNKNOWN } from "./fields";
 import { parseIsoDate } from "./schema";
 import type { HelpForm } from "./schema";
-import { screenRespondent } from "../rules";
+import { costsSuitFlag, screenRespondent } from "../rules";
 import type { RespondentType } from "../rules/types";
 
 export type SaveBlockReason = SaveBlock | "no_declaration";
@@ -69,6 +69,15 @@ export function prepareRecord(
   // No answer, or "I do not know": the case is an advocate complaint, as before. An officer checks it.
   const respondentType: RespondentType = typeof answer === "string" && answer !== UNKNOWN ? (answer as RespondentType) : "advocate";
   const screening = screenRespondent({ type: respondentType, onRoll: null, linkedToFirm: false, practisingCertificateCurrent: null });
+  // R23: the answer to question 11(i) and its start date are already in the record. A "yes" is flagged for the officer.
+  // "No", no answer and "I do not know" give no flag. The complaint is still received either way (R01). A start date that
+  // is not a valid date is left out, and the flag is still raised.
+  const suedAnswer = form.s11i_court_case_for_fees;
+  const startDate = form.s11i_proceedings_start_date;
+  const costsSuit = costsSuitFlag({
+    advocateSuedForCosts: suedAnswer === "yes" || suedAnswer === "no" ? suedAnswer : "unknown",
+    proceedingsStartedOn: typeof startDate === "string" && parseIsoDate(startDate) !== null ? startDate : null,
+  });
 
   const idNumber = usable(form.s1_1c_id_number);
   let idEncrypted: string | null = null;
@@ -98,7 +107,7 @@ export function prepareRecord(
       idEncrypted,
       respondentName: advocateName(form),
       respondentType,
-      screeningFlags: [...screening.flags],
+      screeningFlags: [...screening.flags, ...costsSuit.flags],
       form: kept,
     },
   };
