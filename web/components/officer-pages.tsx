@@ -21,6 +21,7 @@ import { DRAFT_KINDS, ORDER_KINDS, type DraftKind } from "@/lib/drafts/templates
 import { base } from "@/lib/officer/paths";
 import { SEARCH_MAX, type QueueSearchView } from "@/lib/officer/queue-search";
 import { UnreadableLine } from "@/components/officer-unreadable";
+import { StartMoneyReview } from "@/components/officer-start-review";
 import { bodyForStatus } from "@/lib/drafts/marker";
 import { formatNairobiDate, formatNairobiDateTime } from "@/lib/format/nairobi";
 import { formatKes } from "@/lib/drafts/money";
@@ -96,7 +97,7 @@ export function QueuePage({ lang, rows, clock, staffRole = null, search }: { lan
 
 type Action = (formData: FormData) => Promise<void>;
 
-export function CasePage({ lang, staffRole = null, view, done, error, routeAction, reviewAction, approveAction, draftAction, issueAction, drafted, issued, capped, evidence, clock, suggestAction, aiState, upload, review, money, settlement, replyLink }: {
+export function CasePage({ lang, staffRole = null, view, done, error, routeAction, reviewAction, approveAction, draftAction, issueAction, drafted, issued, capped, evidence, clock, suggestAction, aiState, upload, review, money, settlement, replyLink, startReviewAction }: {
   lang: Lang; view: CaseView; done: boolean; error: string | null; routeAction: Action; reviewAction: Action; approveAction: Action;
   draftAction: Action; issueAction: Action; drafted: boolean; issued: boolean;
   /** A compensation draft was reduced by the cap (R05): the officer is told, with the R17 note. */
@@ -107,6 +108,8 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
   settlement?: ReactNode;
   /** The advocate's reply link (a button, shown while the case awaits the advocate), placed after the settlement. */
   replyLink?: ReactNode;
+  /** Starts the money review (advocate_responded -> ledger_review). The button shows at advocate_responded only. */
+  startReviewAction?: Action;
   clock?: ClockSlot;
   staffRole?: string | null;
   suggestAction?: Action; aiState?: AiState | null;
@@ -129,7 +132,8 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
       <p>{k(lang, "officer.case.status")}: {k(lang, statusKey(view.status))}</p>
       {done || drafted || issued ? <p role="status">{k(lang, drafted ? "officer.draft.created" : issued ? "officer.draft.issued" : "officer.case.recorded")}</p> : null}
       {capped ? <p role="status">{k(lang, "officer.draft.capped")}</p> : null}
-      {error && !ROUTE_FORM_ERRORS.includes(error) ? <p role="alert">{k(lang, error === "approval" ? "officer.error.approval_not_recorded" : error === "amount" ? "officer.error.amount" : "officer.error.not_recorded")}</p> : null}
+      {error && !ROUTE_FORM_ERRORS.includes(error) ? <p role="alert">{k(lang, error === "approval" ? "officer.error.approval_not_recorded" : error === "amount" ? "officer.error.amount" : error === "start_review" ? "officer.error.start_review" : "officer.error.not_recorded")}</p> : null}
+      {startReviewAction ? <StartMoneyReview lang={lang} caseId={view.id} status={view.status} action={startReviewAction} /> : null}
 
       <section>
         <h2 className="text-xl font-light">{k(lang, "officer.case.suggestions")}</h2>

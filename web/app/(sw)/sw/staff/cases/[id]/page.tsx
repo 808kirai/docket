@@ -30,6 +30,7 @@ import { reviewStatusOf } from "@/lib/officer/statement-review";
 import { loadMoneyTrail } from "@/lib/officer/money";
 import { makeReplyLink } from "@/app/(en)/staff/cases/[id]/reply-link-action";
 import { OfficerReplyLink } from "@/components/officer-reply-link";
+import { startMoneyReview } from "@/app/(en)/staff/cases/[id]/start-review-action";
 
 // Reads the staff session at request time: a blocking route, never prerendered.
 export const instant = false;
@@ -99,5 +100,5 @@ export default async function CaseRoute({ params, searchParams }: { params: Prom
     money = null;
   }
   const aiState = await aiStateOf(await officerRest(), id, query.ai);
-    return <CasePage lang="sw" staffRole={staff.role} view={view} done={query.done === "1"} error={query.error === "verify" ? null : query.error ?? null} routeAction={decideRoute} reviewAction={decideReview} approveAction={decideApproval} draftAction={decideDraft} issueAction={decideIssue} drafted={query.draft === "1"} capped={query.draft === "capped"} issued={query.issued === "1"} evidence={<>{evidence ? <EvidencePanel lang="sw" view={evidence} /> : null}{verification ? <VerificationPanel lang="sw" path={`/sw/staff/cases/${id}`} target={verification} lookup={lookup} query={query.vq ? { name: query.vq, admissionNo: query.vadm ?? "" } : null} action={decideVerification} verified={query.verified === "1"} error={query.error === "verify"} /> : null}</>} clock={clock} suggestAction={requestSuggestion} aiState={aiState} upload={upload} review={review} settlement={settlement} replyLink={replyLink} money={money} />;
+    return <CasePage lang="sw" staffRole={staff.role} view={view} done={query.done === "1"} error={query.error === "verify" ? null : query.error ?? null} routeAction={decideRoute} reviewAction={decideReview} approveAction={decideApproval} draftAction={decideDraft} issueAction={decideIssue} drafted={query.draft === "1"} capped={query.draft === "capped"} issued={query.issued === "1"} evidence={<>{evidence ? <EvidencePanel lang="sw" view={evidence} /> : null}{verification ? <VerificationPanel lang="sw" path={`/sw/staff/cases/${id}`} target={verification} lookup={lookup} query={query.vq ? { name: query.vq, admissionNo: query.vadm ?? "" } : null} action={decideVerification} verified={query.verified === "1"} error={query.error === "verify"} /> : null}</>} clock={clock} suggestAction={requestSuggestion} aiState={aiState} upload={upload} review={review} settlement={settlement} replyLink={replyLink} money={money} startReviewAction={startMoneyReview} />;
 }

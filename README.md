@@ -84,7 +84,7 @@ Run `make seed` first, then `DASHBOARD_DATA=1 make seed` if you want the made-up
 
 The step-by-step demo, with the persona, the click path, what to say and the fallback for each step, is in [docs/demo-script.md](docs/demo-script.md). It covers the intake, the statement upload and money trail, the drafts with four-eyes, the settlement and the demo clock, the magistrate complaint, the staff links and the dashboard, the suggestion button, and the web tracker and USSD.
 
-The dates for the demo clock are in [docs/plan.md](docs/plan.md). The advocate's reply link is prepared for the demo: the officer screen does not send reply links yet.
+The dates for the demo clock are in [docs/plan.md](docs/plan.md). The officer makes the advocate's reply link on the case page, with "Make the reply link", while the case is waiting for the advocate.
 
 ## Architecture
 
@@ -92,7 +92,7 @@ The web app (`web/`) is Next.js with TypeScript. It holds the screens and the le
 
 ## Known gaps
 
-Each open pull request has a description of what it adds, how to test it by hand, and what it does not yet do. Start there. In short: the persona flows in the browser tests (`make e2e`) are run by hand against the hosted demo database, not in CI. Hand runs have found bugs, and the fixes are in their pull requests. No full pass is recorded (see [e2e/README.md](e2e/README.md)). The advocate's reply link is not yet sent from the officer screen; and the USSD and SMS channels are not run against Africa's Talking here.
+Each open pull request has a description of what it adds, how to test it by hand, and what it does not yet do. Start there. In short: the persona flows in the browser tests (`make e2e`) are run by hand against the hosted demo database, not in CI. Hand runs have found bugs, and the fixes are in their pull requests. No full pass is recorded (see [e2e/README.md](e2e/README.md)). The USSD and SMS channels are not run against Africa's Talking here.
 
 ## Licence
 

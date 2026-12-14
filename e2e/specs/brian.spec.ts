@@ -67,6 +67,8 @@ test("Brian's advocate replies late, admitting the full deposit, and the officer
   // 3. The officer sees the reply and records the IHADR route.
   await page.goto(casePath);
   await expect(page.getByText(`${en("officer.case.status")}: ${en("officer.status.advocate_responded")}`, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: en("officer.case.start_review"), exact: true }).click();
+  await expect(page.getByText(`${en("officer.case.status")}: ${en("officer.status.ledger_review")}`, { exact: true })).toBeVisible();
   const routeForm = page.locator("form").filter({ has: page.getByRole("button", { name: en("officer.case.route_submit") }) });
   await routeForm.locator('select[name="route"]').selectOption("53_5_ihadr");
   await routeForm.getByRole("button", { name: en("officer.case.route_submit") }).click();
