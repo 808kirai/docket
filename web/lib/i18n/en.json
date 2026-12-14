@@ -224,6 +224,8 @@
   "officer.audit.update": "changed",
   "officer.audit.delete": "removed",
   "officer.case.recorded": "Recorded.",
+  "officer.case.start_review": "Start the money review",
+  "officer.error.start_review": "The money review did not start. Reload the page and try again.",
   "officer.case.approve": "Approve",
   "ihadr.suggest.reconcile": "Suggestion: consider IHADR. The Commission decides whether the matter is serious or aggravated.",
   "instalment.missed.notice": "An instalment was not paid by its due date. The case is reopened for review. The officer decides the next step.",

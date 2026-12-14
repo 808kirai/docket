@@ -224,6 +224,8 @@
   "officer.audit.update": "imebadilishwa",
   "officer.audit.delete": "imeondolewa",
   "officer.case.recorded": "Imerekodiwa.",
+  "officer.case.start_review": "Anza kupitia fedha",
+  "officer.error.start_review": "Fedha hazikuanza kupitiwa. Pakia ukurasa upya ujaribu tena.",
   "officer.case.approve": "Idhinisha",
   "ihadr.suggest.reconcile": "Pendekezo: fikiria IHADR. Tume ndiyo inayoamua kama jambo ni zito au kali.",
   "instalment.missed.notice": "Malipo ya awamu hayakulipwa kufikia tarehe yake. Kesi imefunguliwa upya kwa ukaguzi. Afisa ndiye anayeamua hatua inayofuata.",
