@@ -36,4 +36,10 @@ export const APP_SETTINGS = {
   docsvcTimeoutSeconds: 60,
   /** Room for the form fields and the multipart framing around a statement, on top of statementMaxBytes. */
   statementRequestMarginBytes: 512 * 1024,
+  /**
+   * The most working days an officer may give the advocate to answer (route 53_4_cd). A product limit, not a legal
+   * one: the Act gives no number. The default period is DEFAULT_ADVOCATE_RESPONSE_DAYS. The database keeps a copy
+   * (app.max_answer_working_days, migration 0026); db/tests/call-for-answer.test.ts checks the two agree.
+   */
+  maxAnswerWorkingDays: 60,
 } as const;

@@ -63,3 +63,20 @@ export function recomputeDeadline(deadline: RecomputeDeadline, holidays: readonl
     .map((h) => h.date);
   return { lastDay: last, officerHolidays };
 }
+
+/**
+ * R03 and R09: the last day of a NEW deadline (call for an answer, or a fee-note order issued). It starts from the
+ * last day with no holidays and works it out again with recomputeDeadline() until it stops moving, so a holiday
+ * counts exactly as countingDates() says. `workingDays` is for an answer only (null for a fee note).
+ * The database does the same sum in app.initial_last_day (0025); db/tests/deadline-dates.test.ts checks they agree.
+ */
+export function firstLastDay(kind: RecomputeDeadline['kind'], startsOn: string, workingDays: number | null, holidays: readonly Holiday[]): string {
+  let base: string;
+  if (kind === 'advocate_response') {
+    if (workingDays === null) throw new RangeError('An answer deadline has a working-day period');
+    base = answerDeadline(startsOn, workingDays, []);
+  } else {
+    base = feeNoteDeadline(startsOn, []);
+  }
+  return recomputeDeadline({ id: '', kind, status: 'open', startsOn, workingDays, lastDay: base }, holidays).lastDay;
+}

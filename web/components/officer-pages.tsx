@@ -9,7 +9,8 @@ import type { CaseView } from "@/lib/officer/data";
 import type { AiState } from "@/lib/officer/ai-state";
 import { auditLines } from "@/lib/officer/audit";
 import { servedAfterDays, DISPUTED_ROUTING_OPTIONS } from "@/lib/officer/nudges";
-import { ROUTES } from "@/lib/rules/constants";
+import { DEFAULT_ADVOCATE_RESPONSE_DAYS, ROUTES } from "@/lib/rules/constants";
+import { APP_SETTINGS } from "@/lib/config/app-settings";
 import { canChooseRoute, latestVisible, readableRoute } from "@/lib/officer/suggestions";
 import { suggestionDetail } from "@/lib/officer/suggestion-detail";
 import { SuggestionDetailView } from "@/components/suggestion-detail";
@@ -35,6 +36,8 @@ import { MoneyTrail } from "@/components/money-trail";
 import type { LedgerSummary } from "@/lib/ledger/types";
 import type { StatementReview } from "@/lib/officer/evidence";
 import type { ReviewStatus } from "@/lib/officer/statement-review";
+/** Route-form refusals (R03): shown under the working-days field, not in the line at the top of the page. */
+const ROUTE_FORM_ERRORS: readonly string[] = ["working_days", "answer_open"];
 const k = (lang: Lang, key: string, vars?: Record<string, string>) => {
   let text = t(lang, key as MessageKey);
   for (const [name, value] of Object.entries(vars ?? {})) text = text.replace(`{${name}}`, value);
@@ -129,7 +132,7 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
       <p>{k(lang, "officer.case.status")}: {k(lang, statusKey(view.status))}</p>
       {done || drafted || issued ? <p role="status">{k(lang, drafted ? "officer.draft.created" : issued ? "officer.draft.issued" : "officer.case.recorded")}</p> : null}
       {capped ? <p role="status">{k(lang, "officer.draft.capped")}</p> : null}
-      {error ? <p role="alert">{k(lang, error === "approval" ? "officer.error.approval_not_recorded" : error === "amount" ? "officer.error.amount" : error === "start_review" ? "officer.error.start_review" : "officer.error.not_recorded")}</p> : null}
+      {error && !ROUTE_FORM_ERRORS.includes(error) ? <p role="alert">{k(lang, error === "approval" ? "officer.error.approval_not_recorded" : error === "amount" ? "officer.error.amount" : error === "start_review" ? "officer.error.start_review" : "officer.error.not_recorded")}</p> : null}
       {startReviewAction ? <StartMoneyReview lang={lang} caseId={view.id} status={view.status} action={startReviewAction} /> : null}
 
       <section>
@@ -205,6 +208,13 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
           </select>
           <p className="text-sm">{k(lang, "officer.case.reason_hint")}</p>
           <textarea name="reason" aria-label={k(lang, "officer.case.reason")} className="w-full border p-2" rows={3} />
+          {/* R03: the answer period, in working days. The default (10) and the limit (60) are app values, not law. */}
+          <label htmlFor="working-days" className="block text-sm">{k(lang, "officer.case.working_days")}</label>
+          <input id="working-days" type="number" name="workingDays" min={1} max={APP_SETTINGS.maxAnswerWorkingDays} step={1} inputMode="numeric"
+            defaultValue={DEFAULT_ADVOCATE_RESPONSE_DAYS.days} required aria-describedby="working-days-hint" className="w-24 border p-2" />
+          <p id="working-days-hint" className="text-sm">{k(lang, "officer.case.working_days_hint")}</p>
+          {error === "working_days" ? <p role="alert" className="text-sm">{k(lang, "officer.error.working_days")}</p> : null}
+          {error === "answer_open" ? <p role="alert" className="text-sm">{k(lang, "officer.error.answer_deadline_open")}</p> : null}
           <PendingSubmit idle={k(lang, "officer.case.route_submit")} pending={k(lang, "form.working")} />
         </form>
       </section>
