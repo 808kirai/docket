@@ -22,7 +22,7 @@ async function asCaller<T>(caller: Caller, work: () => Promise<T>): Promise<T> {
 }
 
 /** a1 in settlement_tracking, with one instalment (due DUE) and nothing paid. */
-async function settlementCase(status = 'settlement_tracking', caseId = world.cases.a1) {
+async function settlementCase(status = 'settlement_tracking', caseId = world.cases.a1, due = DUE) {
   // the fixture gives a1 an unpaid instalment already: take it out, so these tests own the only one
   await db.query(`delete from public.instalments where settlement_id in (select id from public.settlements where case_id = $1)`, [caseId]);
   await db.query(`delete from public.settlements where case_id = $1`, [caseId]);
@@ -35,7 +35,7 @@ async function settlementCase(status = 'settlement_tracking', caseId = world.cas
     [caseId]);
   const [instalment] = await db.query<{ id: string }>(
     `insert into public.instalments (settlement_id, due_at, amount_cents) values ($1, $2, 1500000) returning id`,
-    [settlement!.id, DUE]);
+    [settlement!.id, due]);
   return { instalment: instalment!.id };
 }
 
@@ -122,7 +122,7 @@ describe('a missed instalment reopens a settlement case, once', () => {
 describe('the demo clock reopens a settlement case with no time given', () => {
   it('a skip of the demo clock past the due instant reopens the case, and the officer is alerted', async () => {
     await db.undo(async () => {
-      await settlementCase();
+      await settlementCase(undefined, undefined, new Date(Date.now() + 30 * 86_400_000).toISOString());
       await db.query('update public.timer_state set demo_clock_enabled = true, demo_offset_days = 0');
       await asCaller(SERVER, async () => {
         await db.query(`select public.finish_holiday_recompute((select coalesce(jsonb_agg(jsonb_build_object('date', date, 'kind', kind, 'announced_on', announced_on)), '[]'::jsonb) from public.public_holidays))`);
