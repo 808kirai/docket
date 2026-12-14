@@ -617,5 +617,7 @@
   "officer.replyLink.failed": "Kiungo hakikuweza kutengenezwa sasa hivi. Jaribu tena.",
   "notFound.title": "Ukurasa huu haukupatikana",
   "notFound.lead": "Kiungo hiki kinaweza kuwa cha zamani, au ukurasa umehamishwa.",
-  "notFound.backHome": "Rudi kwenye ukurasa wa mwanzo"
+  "notFound.backHome": "Rudi kwenye ukurasa wa mwanzo",
+  "officer.screening.r23": "Alama: mlalamikaji anasema wakili ameanzisha kesi mahakamani ili kudai gharama ambazo hazijalipwa. Kwa ujumla, Tume haiwezi kushughulikia malalamiko ya aina hii. Malalamiko bado yamepokelewa, na afisa ndiye anayeamua hatua inayofuata.",
+  "officer.screening.r23_date": "Mlalamikaji anatoa {date} kuwa siku kesi ilipoanza."
 }
