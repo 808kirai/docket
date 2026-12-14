@@ -29,6 +29,10 @@ const DB_ERROR_CODE = /^(PGRST\d{3}|[0-9A-Z]{5})$/;
 // demo clock can say why a move was not made. Nothing else from a remote call's refusal text is passed on.
 const DEMO_CLOCK_REFUSALS = ['actor_not_allowed', 'demo_clock_disabled'] as const;
 
+// The refusals call_for_answer raises (db/migrations/0026_call_for_answer.sql), passed on as codes so the route form can
+// say why the answer was not called for. They carry no name, number or text from the case.
+const CALL_FOR_ANSWER_REFUSALS = ['answer_deadline_open', 'working_days_invalid'] as const;
+
 export interface RestOptions {
   url: string; // NEXT_PUBLIC_SUPABASE_URL
   serviceKey: string; // SUPABASE_SERVICE_ROLE_KEY
@@ -89,6 +93,7 @@ function makeClient(url: string, headers: Record<string, string>, fetchFn: typeo
       const message = typeof body?.message === 'string' ? body.message : '';
       if (init.method === 'PATCH' && REFUSAL_CODE.test(message)) throw new DatabaseRefusal(message);
       if ((DEMO_CLOCK_REFUSALS as readonly string[]).includes(message)) throw new DatabaseRefusal(message);
+      if ((CALL_FOR_ANSWER_REFUSALS as readonly string[]).includes(message)) throw new DatabaseRefusal(message);
       // For the log: the status, and the database's error code when it is code-shaped ("42501", "PGRST202").
       const dbCode = typeof body?.code === 'string' && DB_ERROR_CODE.test(body.code) ? `, db ${body.code}` : '';
       throw new LinkError(isDbLinkCode(message) ? (message as (typeof DB_LINK_CODES)[number]) : 'db_failed', `http ${response.status}${dbCode}`);

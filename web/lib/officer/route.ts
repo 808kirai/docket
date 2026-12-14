@@ -6,6 +6,7 @@ import { RULES_VERSION } from '../rules/constants';
 import { statusForRoute, validateRouteDecision } from '../rules/index';
 import type { CaseStatus, Route } from '../rules/types';
 import { ROUTES } from '../rules/constants';
+import { isWorkingDays } from './working-days';
 
 export interface RouteInput {
   caseId: string;
@@ -13,6 +14,11 @@ export interface RouteInput {
   from: CaseStatus;
   reason: string;
   officerId: string | null;
+  /**
+   * R03: the working days the advocate has to answer, for route 53_4_cd only. Left out: the move is made as before,
+   * with no deadline. null: the officer typed something that is not a whole number of working days.
+   */
+  workingDays?: number | null;
 }
 
 export interface RouteMove {
@@ -21,6 +27,8 @@ export interface RouteMove {
   reason: string;
   route: Route;
   rulesVersion: string;
+  /** R03: present only on a call for an answer (53_4_cd) that carries its working days. */
+  workingDays?: number;
 }
 
 export type RoutePlan = { ok: true; move: RouteMove } | { ok: false; errors: string[] };
@@ -36,7 +44,18 @@ export function planRouteDecision(input: RouteInput): RoutePlan {
   } catch {
     return { ok: false, errors: ['route_not_allowed_from_status'] };
   }
-  return { ok: true, move: { caseId: input.caseId, to, reason: input.reason.trim(), route, rulesVersion: RULES_VERSION } };
+  // The working days matter only when the officer calls for an answer; any other route ignores them.
+  const workingDays = route === '53_4_cd' ? input.workingDays : undefined;
+  if (workingDays === null || (workingDays !== undefined && !isWorkingDays(workingDays))) {
+    return { ok: false, errors: ['working_days_invalid'] };
+  }
+  return {
+    ok: true,
+    move: {
+      caseId: input.caseId, to, reason: input.reason.trim(), route, rulesVersion: RULES_VERSION,
+      ...(workingDays !== undefined ? { workingDays } : {}),
+    },
+  };
 }
 
 /** The one call that moves a case: transition_case, as the signed-in officer. */

@@ -11,6 +11,8 @@ import { formatNairobiDate } from '../../../../../lib/format/nairobi';
 import { DRAFT_KINDS, type DraftKind } from '../../../../../lib/drafts/templates';
 import { planApproval } from '../../../../../lib/officer/approval';
 import { applyRouteDecision } from '../../../../../lib/officer/route';
+import { parseWorkingDays } from '../../../../../lib/officer/working-days';
+import { DatabaseRefusal } from '../../../../../lib/advocate-link/rest';
 import { prepareReview, type ReviewAction } from '../../../../../lib/officer/review';
 import { officerRest, OFFICER_ROLES } from '../../../../../lib/officer/server';
 import { requireStaff } from '../../../../../lib/staff/require';
@@ -21,7 +23,7 @@ import { suggestForCase } from '../../../../../lib/mandate/case-suggest';
 import { failureCause } from '../../../../../lib/failure-cause';
 import { canChooseRoute, caseStatusOf } from '../../../../../lib/officer/suggestions';
 import type { CaseStatus } from '../../../../../lib/rules/types';
-import { RULES_VERSION, STATUTE_TEXT_VERSION } from '../../../../../lib/rules/constants';
+import { DEFAULT_ADVOCATE_RESPONSE_DAYS, RULES_VERSION, STATUTE_TEXT_VERSION } from '../../../../../lib/rules/constants';
 
 function field(formData: FormData, name: string): string {
   const value = formData.get(name);
@@ -38,22 +40,29 @@ export async function decideRoute(formData: FormData): Promise<void> {
   const path = `${base(lang)}/cases/${caseId}`;
   const staff = await requireStaff(lang, path, OFFICER_ROLES);
   if (staff.status !== 'ok') redirect(`${path}?error=1`);
-  let recorded = false;
+  // R03: the working days the advocate has to answer, used only on a call for an answer (53_4_cd). A form without the
+  // field gets the default period (an app default, not law); a field that is not a whole number from 1 to the app
+  // setting's limit is refused (null).
+  const daysField = formData.get('workingDays');
+  const workingDays = typeof daysField === 'string' ? parseWorkingDays(daysField) : DEFAULT_ADVOCATE_RESPONSE_DAYS.days;
+  let outcome: 'recorded' | 'refused' | 'working_days' | 'answer_open' = 'refused';
   try {
     const rest = await officerRest();
     // The status the database holds, never the one the form says (the form's "from" is not used).
     const view = await loadCase(rest, caseId);
     if (view) {
-      const outcome = await applyRouteDecision(
-        { caseId, route: field(formData, 'route'), from: view.status as CaseStatus, reason: field(formData, 'reason'), officerId: staff.userId },
+      const result = await applyRouteDecision(
+        { caseId, route: field(formData, 'route'), from: view.status as CaseStatus, reason: field(formData, 'reason'), officerId: staff.userId, workingDays },
         { transition: (move) => transitionCase(rest, move) },
       );
-      recorded = outcome.ok;
+      outcome = result.ok ? 'recorded' : result.errors.includes('working_days_invalid') ? 'working_days' : 'refused';
     }
-  } catch {
-    recorded = false;
+  } catch (error) {
+    // Only the call for an answer's own codes are told apart; any other failure is the generic line.
+    const code = error instanceof DatabaseRefusal ? error.code : '';
+    outcome = code === 'answer_deadline_open' ? 'answer_open' : code === 'working_days_invalid' ? 'working_days' : 'refused';
   }
-  redirect(recorded ? `${path}?done=1` : `${path}?error=1`);
+  redirect(outcome === 'recorded' ? `${path}?done=1` : outcome === 'refused' ? `${path}?error=1` : `${path}?error=${outcome}`);
 }
 
 export async function decideReview(formData: FormData): Promise<void> {
@@ -128,7 +137,9 @@ export async function decideDraft(formData: FormData): Promise<void> {
       const view = await loadCase(rest, caseId);
       if (view) {
         const ledger = await loadLedger(rest, caseId);
-        const dueAt = view.deadlines.find((d) => d.kind === 'advocate_response')?.dueAt;
+        // The open answer deadline first (a case can have an older one that was met or is overdue), then any.
+        const dueAt = (view.deadlines.find((d) => d.kind === 'advocate_response' && d.status === 'open')
+          ?? view.deadlines.find((d) => d.kind === 'advocate_response'))?.dueAt;
         // The letter gives the Nairobi date, not the UTC date.
         const deadline = dueAt ? formatNairobiDate(dueAt) : undefined;
         // Only compensation that is approved or issued counts toward the cap (R05). A pending draft does not.

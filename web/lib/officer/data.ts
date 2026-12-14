@@ -149,6 +149,15 @@ export async function loadCase(rest: Rest, caseId: string): Promise<CaseView | n
 
 /** The only call that moves a case. The database works out the officer from the token. */
 export async function transitionCase(rest: Rest, move: RouteMove): Promise<string> {
+  // R03: a call for an answer that carries its working days moves the case and makes the answer deadline in one
+  // transaction (call_for_answer, migration 0026). The database still moves the status through transition_case.
+  if (move.route === '53_4_cd' && move.workingDays !== undefined) {
+    const status = await rest.rpc('call_for_answer', {
+      p_case_id: uuid(move.caseId), p_reason: move.reason, p_rules_version: move.rulesVersion, p_working_days: move.workingDays,
+    });
+    if (typeof status !== 'string') throw new Error('call_for_answer returned no status');
+    return status;
+  }
   const status = await rest.rpc('transition_case', {
     p_case_id: uuid(move.caseId), p_to: move.to, p_reason: move.reason,
     p_route: move.route, p_rules_version: move.rulesVersion,

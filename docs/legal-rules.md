@@ -1,6 +1,6 @@
 # Legal rules — ACC Withheld-Funds CMS
 
-Status: Signed off 2026-11-29; R15 clarified 2026-11-30; R15, R03, R09 updated 2026-12-01; R03 updated 2026-12-02; R23 added 2026-12-02. Version: 2026-12-02-v1.5
+Status: Signed off 2026-11-29; R15 clarified 2026-11-30; R15, R03, R09 updated 2026-12-01; R03 updated 2026-12-02; R23 added 2026-12-02; R03 and R09 updated 2026-12-14. Version: 2026-12-14-v1.6
 Primary source: Advocates Act Cap. 16, s.53 as consolidated 26 Apr 2024
 (Kenya Law). Quotes were checked against the Rev. 2017 text; no amendment to
 s.53 since then was found (Q6). Not legal advice.
@@ -139,6 +139,7 @@ System: the officer sets the period in each notice, in working days.
 Saturdays, Sundays and public holidays are skipped, and the day the notice is
 served doesn't count. answerDeadline() works out the last day, and the notice
 states it.
+The answer period starts (the notice is "served") when the officer chooses route 53_4_cd.
 DEFAULT_ADVOCATE_RESPONSE_DAYS = 10 working days is an APP DEFAULT, shown as
 "default — officer may change". Never label it statutory.
 Public holidays come from the public_holidays table, including Sunday
@@ -241,6 +242,7 @@ The Commission may order a detailed fee note for taxation. If it is not
 produced within 14 days of the order, the Commission may assess the fee.
 System: FEE_NOTE_DAYS = 14, counted "from the date of such order" (Q8),
 not from service or receipt. Record served_at for information only.
+"The date of the order" is the date the case moves to order_issued.
 - Day counting (Cap. 2 s.57(a)): exclude the order day. deadline = order
   date + 14 calendar days.
 - If the deadline falls on an excluded day (Sunday, public holiday, and
@@ -399,6 +401,9 @@ Q10 Does a withdrawn or decided civil suit still block 6B?
   https://statelaw.go.ke/wp-content/uploads/2022/05/Advocates-Complaints-Commission-Draft-Bill-2022.pdf
 
 ## Changes
+- v1.6 (2026-12-14): R03 says when the answer period starts: when the officer
+  chooses route 53_4_cd. R09 says what "the date of the order" is: the date the
+  case moves to order_issued.
 - v1.5 (2026-12-02): new R23. When the advocate has sued for unpaid costs, the
   officer is flagged and the complaint is still received.
 - v1.4 (2026-12-02): R03 says what happens to an answer that arrives after
