@@ -426,6 +426,8 @@
   "officer.ai.corpus": "Pendekezo halikuweza kuhifadhiwa. Jaribu tena baadaye, au amua bila pendekezo.",
   "officer.ai.no_text": "Kesi hii haina maelezo ya malalamiko ya kutolea pendekezo.",
   "officer.ai.not_offered": "Hakuna njia inayoweza kuchaguliwa katika hali hii, kwa hivyo hakuna pendekezo linalotolewa.",
+  "officer.ai.rule": "Kanuni tayari zimejibu kesi hii, kwa hivyo hakuna pendekezo lililohifadhiwa. Angalia \"Uchunguzi wa mhusika (pendekezo)\" hapa chini.",
+  "officer.ai.both": "Kanuni zinaonyesha chaguo zaidi ya moja hapa, kwa hivyo hakuna pendekezo lililohifadhiwa. Wewe ndiye unayechagua: angalia \"Uchunguzi wa mhusika (pendekezo)\" hapa chini.",
   "officer.suggestion.reasons": "Sababu zilizotolewa kwa pendekezo hili",
   "officer.suggestion.quotes": "Maandishi yaliyonukuliwa",
   "officer.suggestion.source": "Chanzo",

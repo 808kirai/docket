@@ -230,6 +230,9 @@ export async function requestSuggestion(formData: FormData): Promise<void> {
     redirect(`${path}?ai=corpus`);
   }
   let asked = false;
+  // A rule outcome is never stored (lib/mandate/record.ts), so "stored below" would be wrong: the page says the rules
+  // have already answered (ai=rule), or that the officer chooses between the options shown (ai=both).
+  let answeredBy: 'rule' | 'both' | null = null;
   let stage = 'setup';
   let skipped = 'unknown';
   try {
@@ -251,6 +254,8 @@ export async function requestSuggestion(formData: FormData): Promise<void> {
         onSkip: (reason) => { skipped = reason; },
       });
       asked = result !== null && result.status !== 'needs_human';
+      if (result !== null && (result.status === 'both_options' || (result.status === 'rule' && result.bothOptions))) answeredBy = 'both';
+      else if (result !== null && result.status === 'rule') answeredBy = 'rule';
       if (result === null) console.error(`suggestion action failed: nothing to suggest (${skipped})`);
       else if (result.status === 'needs_human') {
         console.error(`suggestion action failed: needs_human ${result.why}${result.detail ? ` (${result.detail})` : ''}`);
@@ -260,5 +265,5 @@ export async function requestSuggestion(formData: FormData): Promise<void> {
     console.error(`suggestion action failed: at ${stage}: ${failureCause(error)}`);
     asked = false;
   }
-  redirect(asked ? `${path}?ai=1` : `${path}?ai=0`);
+  redirect(answeredBy !== null ? `${path}?ai=${answeredBy}` : asked ? `${path}?ai=1` : `${path}?ai=0`);
 }
