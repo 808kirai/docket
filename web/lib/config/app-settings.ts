@@ -42,4 +42,20 @@ export const APP_SETTINGS = {
    * (app.max_answer_working_days, migration 0026); db/tests/call-for-answer.test.ts checks the two agree.
    */
   maxAnswerWorkingDays: 60,
+  /**
+   * Shared rate limits on the public forms, counted in the database by every server instance (migration 0028).
+   * Product choices against abuse, not law. Each counts every request in a fixed window of rateLimitWindowMinutes.
+   * The per-IP numbers are generous because many people can share one address (mobile networks, cyber cafes).
+   */
+  rateLimitWindowMinutes: 15,
+  /** Tracker checks of one file reference, from any address. Caps PIN guessing on one case. */
+  trackChecksPerRef: 10,
+  /** Tracker checks from one IP address, across all references. */
+  trackChecksPerIp: 60,
+  /** Complaint saves from one IP address. */
+  intakeSavesPerIp: 20,
+  /** Intake chat turns from one IP address (each turn may call the language model). */
+  intakeTurnsPerIp: 60,
+  /** A rate-limit check that takes longer than this is given up and the request is allowed (fail open). */
+  rateLimitTimeoutSeconds: 3,
 } as const;
