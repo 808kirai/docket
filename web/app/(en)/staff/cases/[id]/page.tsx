@@ -11,6 +11,8 @@ import { officerRest, OFFICER_ROLES } from "@/lib/officer/server";
 import { aiStateOf } from "@/lib/officer/ai-state";
 import { requireStaff } from "@/lib/staff/require";
 import { notFound } from "next/navigation";
+import { after } from "next/server";
+import { warmDocsvc } from "@/lib/docsvc/warm";
 import { uploadStatement } from "./upload-actions";
 import { uploadErrorOf } from "@/lib/officer/upload";
 import { storedStatement } from "@/lib/officer/upload-state";
@@ -45,6 +47,9 @@ export default async function CaseRoute({ params, searchParams }: { params: Prom
   const query = await searchParams;
   const staff = await requireStaff("en", `/staff/cases/${id}`, OFFICER_ROLES);
   if (staff.status === "forbidden") return <Forbidden lang="en" />;
+  // Wake the document parser (it sleeps on Render's free plan) before the officer uploads. Not awaited: the call
+  // starts now and after() keeps it alive past the response. It never rejects and is skipped without DOCSVC_URL.
+  after(warmDocsvc());
   let view = null;
   let evidence: EvidenceView | null = null;
   let verification: VerificationTarget | null = null;

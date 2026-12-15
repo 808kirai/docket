@@ -34,6 +34,8 @@ export const APP_SETTINGS = {
   statementLinkSeconds: 300,
   /** How long the document parser may take on one statement before the upload is refused. */
   docsvcTimeoutSeconds: 60,
+  /** The wake-up call to the document parser's /health when an officer opens a case. Short: the result is ignored. */
+  docsvcWarmTimeoutSeconds: 5,
   /** Room for the form fields and the multipart framing around a statement, on top of statementMaxBytes. */
   statementRequestMarginBytes: 512 * 1024,
   /**

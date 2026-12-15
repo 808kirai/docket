@@ -32,6 +32,7 @@ Secret means the value is confidential: it goes only in a secret field, never in
 | `AT_API_KEY` | Vercel | **yes** | Africa's Talking API key (sandbox for the demo). |
 | `CRON_SECRET` | Vercel **and** GitHub | **yes** | Bearer secret for `/api/cron/timers`. Same value in both. In GitHub it is a repository secret. |
 | `TIMERS_URL` | GitHub (repository **variable**) | no | The Vercel site's address, for example `https://your-project.vercel.app`. |
+| `DOCSVC_HEALTH_URL` | GitHub (repository **variable**) | no | The Render service's health address, for example `https://acc-docsvc.onrender.com/health`. Used only by the warm-up job. |
 | `LLM_PROVIDER` | Vercel | no | `gemini` for the online demo. |
 | `GEMINI_API_KEY` | Vercel | **yes** | Created in Google AI Studio. Paste it only into Vercel. |
 | `GEMINI_MODEL` | Vercel | no | The Gemini model name, pinned by you. No model name is written in code. |
@@ -64,6 +65,22 @@ Secret means the value is confidential: it goes only in a secret field, never in
 7. **Smoke test.** Open the public home page. Save a test complaint (it gets a file reference). Sign in as staff and open a
    case; the suggestion panel should say that suggestions are unavailable if the provider is not set, not show an error.
    With the provider set, ask for a suggestion on Brian's case: it should show a suggestion.
+
+## Keeping the document service awake
+
+Render's free plan puts `docsvc` to sleep after about 15 quiet minutes, and the first upload after that is slow. Two
+things wake it:
+
+- **The warm-up job** (`.github/workflows/docsvc-warm.yml`) sends one GET to `/health` every 10 minutes. Set the
+  repository **variable** `DOCSVC_HEALTH_URL` in GitHub: Settings → Secrets and variables → Actions → Variables. Its
+  value is the Render URL followed by `/health`, for example `https://acc-docsvc.onrender.com/health`. It is not a
+  secret: `/health` is public. Until it is set, the job skips quietly. One always-awake free service fits inside
+  Render's 750 free hours a month. Test it once from Actions → Docsvc warm → Run workflow.
+- **The case page.** When an officer opens a case, the web app sends one GET to `DOCSVC_URL/health` and does not wait
+  for it, so the service starts waking before the upload. It does nothing when `DOCSVC_URL` is not set.
+
+GitHub may delay or skip scheduled runs when it is busy, so warming is best effort: an upload after a long pause can
+still be slow.
 
 ## Public-demo risks
 

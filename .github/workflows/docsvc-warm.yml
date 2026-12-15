@@ -1,0 +1,45 @@
+# Keeps the document service (docsvc, FastAPI on Render's free plan) awake. Render puts a free service to sleep after
+# about 15 quiet minutes, so the first upload after a pause is slow. This job sends one GET to its public /health every
+# 10 minutes. One always-awake free service fits Render's 750 free hours a month. GitHub may delay or skip a scheduled
+# run when it is busy, so this is best effort. No secrets: /health is public. The response body is never printed.
+name: Docsvc warm
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: docsvc-warm
+  cancel-in-progress: true
+
+jobs:
+  warm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Call docsvc /health
+        env:
+          DOCSVC_HEALTH_URL: ${{ vars.DOCSVC_HEALTH_URL }}
+        run: |
+          if [ -z "$DOCSVC_HEALTH_URL" ]; then
+            # Not set up yet: skip quietly so the schedule does not fail (and email) every 10 minutes.
+            echo "DOCSVC_HEALTH_URL is not set; the warm-up is skipped."
+            exit 0
+          fi
+          # The first request is what wakes a sleeping service; the retry waits a little longer for it to finish starting.
+          for wait in 15 30; do
+            code=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+              --connect-timeout 10 --max-time "$wait" "$DOCSVC_HEALTH_URL" || true)
+            if [ "$code" = "200" ]; then
+              echo "docsvc answered 200."
+              exit 0
+            fi
+            echo "docsvc answered ${code:-nothing}."
+            if [ "$wait" = "15" ]; then sleep 5; fi
+          done
+          # Best effort: a warning, not a failure, so a slow wake-up never sends a failed-run email.
+          echo "::warning::docsvc /health did not answer 200 after two tries."
+          exit 0
