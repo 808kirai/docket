@@ -49,7 +49,7 @@ export const APP_SETTINGS = {
    */
   rateLimitWindowMinutes: 15,
   /** Tracker checks of one file reference, from any address. Caps PIN guessing on one case. */
-  trackChecksPerRef: 10,
+  trackChecksPerRef: 5,
   /** Tracker checks from one IP address, across all references. */
   trackChecksPerIp: 60,
   /** Complaint saves from one IP address. */
