@@ -66,7 +66,7 @@ describe("POST /api/intake/turn with the shared rate limit", () => {
 
   it("the chat shows the wait words for a 429, in English and Kiswahili", () => {
     expect(t("en", turnErrorKey(429))).toBe("Too many tries. Wait a few minutes and try again.");
-    expect(t("sw", turnErrorKey(429))).toBe("Umejaribu mara nyingi mno. Subiri dakika chache ujaribu tena.");
+    expect(t("sw", turnErrorKey(429))).toBe("Umejaribu mara nyingi. Subiri dakika chache ujaribu tena.");
   });
 
   it("fails open: a failing rate-limit call still asks the model, with one codes-only line", async () => {

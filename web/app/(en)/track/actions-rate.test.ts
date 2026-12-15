@@ -136,6 +136,6 @@ describe('the tracker form shows the limited words', () => {
 
   it('in English and Kiswahili', () => {
     expect(t('en', RATE_LIMITED_KEY)).toBe('Too many tries. Wait a few minutes and try again.');
-    expect(t('sw', RATE_LIMITED_KEY)).toBe('Umejaribu mara nyingi mno. Subiri dakika chache ujaribu tena.');
+    expect(t('sw', RATE_LIMITED_KEY)).toBe('Umejaribu mara nyingi. Subiri dakika chache ujaribu tena.');
   });
 });

@@ -7,7 +7,7 @@ import { RATE_LIMITED_CODE, RATE_LIMITED_KEY, saveErrorKey, turnErrorKey } from 
 describe('the rate-limit words', () => {
   it('exist in English and Kiswahili, short and natural', () => {
     expect(t('en', RATE_LIMITED_KEY)).toBe('Too many tries. Wait a few minutes and try again.');
-    expect(t('sw', RATE_LIMITED_KEY)).toBe('Umejaribu mara nyingi mno. Subiri dakika chache ujaribu tena.');
+    expect(t('sw', RATE_LIMITED_KEY)).toBe('Umejaribu mara nyingi. Subiri dakika chache ujaribu tena.');
   });
 
   it('cite no law and give no number', () => {

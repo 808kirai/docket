@@ -93,7 +93,7 @@ describe("POST /api/intake/save with the shared rate limit", () => {
       expect(t(lang, saveErrorKey(body.error.code))).toBe(
         lang === "en"
           ? "Too many tries. Wait a few minutes and try again."
-          : "Umejaribu mara nyingi mno. Subiri dakika chache ujaribu tena.",
+          : "Umejaribu mara nyingi. Subiri dakika chache ujaribu tena.",
       );
     });
   }
