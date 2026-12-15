@@ -138,7 +138,7 @@ describe('the instructions', () => {
   });
 
   it('are a new prompt version', () => {
-    expect(PROMPT_VERSION).toBe('mandate-v2');
+    expect(PROMPT_VERSION).toBe('mandate-v3');
   });
 
   it('still let the assistant suggest no substance (53_4_a): the officer decides', async () => {
