@@ -4,7 +4,7 @@ Run it from the repo root (Python only, no extra packages):
     python eval/generators/redaction_holdout.py          writes eval/data/redaction-holdout.jsonl
     python eval/generators/redaction_holdout.py --check  checks that every span matches its text
     python eval/generators/redaction_holdout.py --seed N --out PATH
-        same templates, another seed and file; the .meta.json goes next to PATH (the blind final set)
+        same templates, another seed and file; the .meta.json goes next to PATH (blind final set)
 The same seed always gives the same file.
 
 The file is one JSON object per line: {"text": ..., "spans": [{"start", "end", "kind"}]}, where kind is one of
