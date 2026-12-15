@@ -36,8 +36,9 @@ We report the numbers as they are. All test data is synthetic.
 
 | Check | Result | Target | Notes |
 | --- | --- | --- | --- |
-| Removing personal details, dev set | 95.5% found (189 of 198) | 99% | Missed. Precision 99.5%. |
-| Removing personal details, holdout set | 94.8% found (147 of 155) | 99% | Missed. Precision 100%. Its findings were shared while we tuned the remover, so it is not a blind result. No blind final set was run. A model drafted its labels and no person reviewed them. |
+| Removing personal details, dev set | 100% found (198 of 198) | 99% | Met. Precision 100%. We tuned the remover on this set, so this number is too kind. |
+| Removing personal details, holdout set | 94.8% found (147 of 155) | 99% | Missed. Precision 100%. Its findings were shared while we tuned the remover earlier, so it is not a blind result. A model drafted its labels and no person reviewed them. |
+| Removing personal details, final set (blind) | 94.7% found (143 of 151) | 99% | Missed. Precision 100%. 95% range: 89.9% to 97.3%. Our one blind result: we made it before this round of tuning, did not open it, and ran it once at the end. It uses the holdout's templates and name lists with a new seed. One rule from this round (an ID number after "yake", "wake", "his" or "her") matches a shape in the holdout's templates, not in the dev set, so the final set is not fully independent of the holdout. The templates set its labels and no person reviewed them. |
 | Route suggestions, dev set | 75% right (30 of 40) | 80% | Below target. One run, so the 95% range is wide: 60% to 86%. Model: gemini-3.5-flash-lite, prompt mandate-v3. A model drafted the labels and we reviewed them on 8 December. Of the 10 misses, 7 got no answer: the model call failed after one retry, and the cause was not recorded. The other 3 were "refer to the Tribunal" where the label is "call for an answer". |
 | Evidence checklist, dev set | 100% found (96 of 96) | 90% | 20 cases. |
 
@@ -45,7 +46,7 @@ Details, with the 95% ranges, are in [eval/REPORT.md](eval/REPORT.md). The earli
 
 ### What holds each result back
 
-- **Removing personal details.** The remover is rules and code, with no trained model. It misses some names, and numbers written with unusual spacing. Catching more spaced numbers also blanks out prices and receipt numbers, so we stopped where we are. A model drafted the holdout set's labels, and we ran out of time to make a blind final set.
+- **Removing personal details.** The remover is rules and code, with no trained model. On the blind final set it found every phone number, ID, KRA PIN, account and e-mail, but missed 8 of 63 names: names with no clue around them that are not on our name list. Tuning on the dev set took it to 100% but did not move the holdout (147 of 155 before and after), so the dev number says little. The final set had no run before tuning, so we cannot say how much tuning moved it. Catching more names or spaced numbers by rule starts to blank out ordinary words, prices and receipt numbers. No person reviewed the holdout or final labels.
 - **Route suggestions.** We use a small, fast model on a free plan. The free plan allowed 20 requests a day on our first model, so we could run the test only a few times. The test set is small (40 cases), and a model drafted its labels before we reviewed them. The model only sees the parts of the law it is given, and now a short description of each route from our legal rules. In the latest run, 7 cases got no answer: the model call failed after one retry, and the cause was not recorded. The failures were spread through the run, not bunched at the end, so a daily limit is unlikely; a time-out on the longer answers is possible. The model also chose "refer to the Tribunal" for 3 cases labelled "call for an answer". It was one run, so we don't know yet how much of the gain from 60% will hold.
 - **Evidence checklist.** The score is high, but it comes from 20 made-up cases. Real statements and documents will be messier.
 

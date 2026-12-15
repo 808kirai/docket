@@ -12,6 +12,7 @@ import type { FieldId } from "@/lib/intake/fields";
 import { enumOptionsOf, parseIsoDate, parseKesToCents, requiredFields } from "@/lib/intake/schema";
 import type { HelpForm } from "@/lib/intake/schema";
 import { isConfirmed, readbackKey, readbackLines } from "@/lib/intake/readback";
+import { saveErrorKey, turnErrorKey } from "@/lib/rate-limit/messages";
 
 type Suggestion = { field: FieldId; value: string };
 type Message = { id: number; who: "you" | "assistant"; text: string };
@@ -44,7 +45,7 @@ export function IntakeForm({ lang }: { lang: Lang }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
-  const [turnError, setTurnError] = useState(false);
+  const [turnError, setTurnError] = useState<MessageKey | null>(null);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [confirmedKey, setConfirmedKey] = useState<string | null>(null);
   const [pdfError, setPdfError] = useState(false);
@@ -89,7 +90,7 @@ export function IntakeForm({ lang }: { lang: Lang }) {
     if (!text || busy) return;
     scopeRef.current ??= crypto.randomUUID();
     setBusy(true);
-    setTurnError(false);
+    setTurnError(null);
     const you: Message = { id: nextId, who: "you", text };
     setNextId((n) => n + 1);
     setMessages((m) => [...m, you]);
@@ -100,13 +101,16 @@ export function IntakeForm({ lang }: { lang: Lang }) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ scope: scopeRef.current, personText: text, form }),
       });
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) {
+        setTurnError(turnErrorKey(res.status));
+        return;
+      }
       const data = (await res.json()) as { reply: string; suggestions: Suggestion[] };
       setMessages((m) => [...m, { id: nextId + 1, who: "assistant", text: data.reply }]);
       setNextId((n) => n + 2);
       setSuggestions(data.suggestions);
     } catch {
-      setTurnError(true);
+      setTurnError(turnErrorKey(0));
     } finally {
       setBusy(false);
     }
@@ -167,7 +171,7 @@ export function IntakeForm({ lang }: { lang: Lang }) {
               </li>
             ))}
           </ol>
-          {turnError ? <p role="alert" className="text-sm">{t(lang, "intake.turnError")}</p> : null}
+          {turnError ? <p role="alert" className="text-sm">{t(lang, turnError)}</p> : null}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -315,7 +319,7 @@ export function IntakeForm({ lang }: { lang: Lang }) {
               </button>
               {saveError ? (
                 <p role="alert" className="text-sm">
-                  {saveError === "not_ready" ? t(lang, "intake.saveNotReady") : t(lang, "intake.saveError")}
+                  {t(lang, saveErrorKey(saveError))}
                 </p>
               ) : null}
             </>

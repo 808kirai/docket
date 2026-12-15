@@ -3,6 +3,7 @@
 // Nothing is put in the URL, and the form shows the status words and the next step only.
 import { useActionState } from "react";
 import { t, type Lang, type MessageKey } from "../../../lib/i18n";
+import { RATE_LIMITED_KEY } from "../../../lib/rate-limit/messages";
 import { checkCase, type TrackState } from "./actions";
 
 const START: TrackState = { state: "idle" };
@@ -32,6 +33,7 @@ export function TrackerForm({ lang }: { lang: Lang }) {
         </div>
       ) : null}
       {state.state === "refused" ? <p role="alert" className="text-sm">{label("track.refused")}</p> : null}
+      {state.state === "limited" ? <p role="alert" className="text-sm">{label(RATE_LIMITED_KEY)}</p> : null}
       {state.state === "unavailable" ? <p role="alert" className="text-sm">{label("track.unavailable")}</p> : null}
     </form>
   );
