@@ -149,6 +149,8 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
             {aiState === "failed" ? <p role="alert" className="text-sm">{k(lang, "officer.ai.failed")}</p> : null}
             {aiState === "corpus" ? <p role="alert" className="text-sm">{k(lang, "officer.ai.corpus")}</p> : null}
             {aiState === "no_text" ? <p role="alert" className="text-sm">{k(lang, "officer.ai.no_text")}</p> : null}
+            {aiState === "rule" ? <p role="status" className="text-sm">{k(lang, "officer.ai.rule")}</p> : null}
+            {aiState === "both" ? <p role="status" className="text-sm">{k(lang, "officer.ai.both")}</p> : null}
           </form>
         ) : null}
         <UnreadableLine lang={lang} unreadable={view.unreadable} section="suggestions" />
