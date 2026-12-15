@@ -184,12 +184,16 @@ const PHONE_BRACKET_LANDLINE = new RegExp(
 // A Nairobi-style landline, and a mobile written without its leading 0 but with spaces.
 const PHONE_LANDLINE = new RegExp(`${NOT_DIGIT_BEFORE}0[2-6]\\d${SEP}\\d{3}${SEP}\\d{3,4}${NOT_DIGIT_AFTER}`, "g");
 const PHONE_NO_ZERO = new RegExp(`${NOT_DIGIT_BEFORE}[17]\\d{2}[\\s.\\-]\\d{3}[\\s.\\-]\\d{3}${NOT_DIGIT_AFTER}`, "g");
+// A mobile number in short spaced groups, often cut short when typed: 07 99 938, 07 12 34 567,
+// 071 23 456. It starts 07 or 01 and ends in a group of three, so "07 12 2026" (a date) is not one.
+// detectPatterns also checks it has 7 to 10 digits and no currency before it.
+const PHONE_SHORT_SPACED = new RegExp("(?<![\\d.,/:\\-])0[17]\\d{0,2}(?: \\d{2,3}){0,2} \\d{3}(?![\\d/:\\-]|[.,]\\d)", "g");
 
 // "ID 12345678", "ID number: 12345678", "kitambulisho namba 12345678", "passport A1234567".
 const ID_WORDS =
   "(?:national\\s+id|id\\s+card|i\\.d\\.?|id|kitambulisho|passport|pasipoti|huduma\\s+(?:no|number|namba))";
 const FILLER =
-  "(?:[\\s:#.\\-]*(?:no|number|namba|nambari|num|ni|is|ya|yangu|my|card|kadi|ya\\s+taifa)\\b\\.?){0,3}";
+  "(?:[\\s:#.\\-]*(?:no|number|namba|nambari|num|ni|is|ya|yangu|yake|wake|my|his|her|card|kadi|ya\\s+taifa)\\b\\.?){0,3}";
 const KEYWORD_ID = new RegExp(
   `${NOT_ALNUM_BEFORE}${ID_WORDS}${FILLER}[\\s:#.\\-]*([A-Za-z]{0,2} ?\\d(?:[ .\\-]?\\d){4,9}[A-Za-z]?)${NOT_ALNUM_AFTER}`,
   "giu",
@@ -271,6 +275,12 @@ function detectPatterns(text: string, spans: Span[]): void {
     for (const m of matches(pattern, text)) {
       add(m.index, m.index + m[0].length, "PHONE", phoneKey(m[0]), PRIORITY.phone);
     }
+  }
+  for (const m of matches(PHONE_SHORT_SPACED, text)) {
+    const digits = m[0].replace(/\D/g, "").length;
+    if (digits < 7 || digits > 10) continue;
+    if (CURRENCY_BEFORE.test(text.slice(Math.max(0, m.index - 8), m.index))) continue;
+    add(m.index, m.index + m[0].length, "PHONE", phoneKey(m[0]), PRIORITY.phone);
   }
   for (const m of matches(KEYWORD_ID, text)) {
     const start = m.index + m[0].length - m[1].length;
@@ -646,6 +656,9 @@ function isLowerNameCandidate(w: Word): boolean {
  *  to the other detectors. */
 const GENERIC_PRE: ReadonlySet<string> = new Set(["wakili", "advocate", "msee", "dem", "bro", "sistaa", "tell", "with", "ndugu", "rafiki", "dada", "kaka", "i am", "mteja wa", "niko na", "namba ya", "mama", "baba", "mzee", "mjomba", "shangazi"]);
 
+// After a lower-case name: spaces or a comma, then up to three ID or phone words, then a digit.
+const NUMBER_NEXT = /^[ \t,]+(?:(?:id|i\.d\.?|kitambulisho|passport|phone|simu|tel|namba|number|no)\.?[ \t:#]*){0,3}\d/i;
+
 function detectLowercaseCued(text: string, words: Word[], spans: Span[]): void {
   const pre = PRE_NAME_CUES.map((c) => c.split(" "));
   for (let i = 0; i < words.length; i++) {
@@ -658,19 +671,27 @@ function detectLowercaseCued(text: string, words: Word[], spans: Span[]): void {
     // Run of one or two lower-case candidates, joined by spaces only.
     let last = core;
     if (core + 1 < words.length && (isLowerNameCandidate(words[core + 1]) || isNameLike(words[core + 1])) && /^[ \t]+$/.test(text.slice(words[core].end, words[core + 1].start))) last = core + 1;
+    // The name words joined to the run by a hyphen ("nduta Ruto-Ndirangu") are part of it, so the
+    // word after them is the one that can be a cue verb.
+    let tail = last;
+    while (tail + 1 < words.length && text.slice(words[tail].end, words[tail + 1].start) === "-" && isNameLike(words[tail + 1])) tail++;
     // Post-cue: the next word after the run is a cue verb.
-    const after = words[last + 1];
-    const postCue = after !== undefined && POST_NAME_CUES.has(plainOf(after)) && /^[ \t,]*$/.test(text.slice(words[last].end, after.start));
-    // A number right after the run is a phone or an ID in most of these texts: "bahati 0766...".
-    const numberNext = /^[ \t]+\d/.test(text.slice(words[last].end, words[last].end + 12));
+    const after = words[tail + 1];
+    const postCue = after !== undefined && POST_NAME_CUES.has(plainOf(after)) && /^[ \t,]*$/.test(text.slice(words[tail].end, after.start));
+    // A number right after the run is a phone or an ID in most of these texts: "bahati 0766...". So is
+    // an ID word and then a number: "i am q mohamud id 5320998".
+    const numberNext = NUMBER_NEXT.test(text.slice(words[tail].end, words[tail].end + 40));
     // A comma right after the run: "with lulu, the kra pin".
     const commaNext = /^,/.test(text.slice(words[last].end, words[last].end + 1));
     // Pre-cue: the text before the run ends with a cue phrase, then spaces, a comma or a colon.
     // Works on the words before this one, so it costs the same however long the text is.
+    // A run with a listed name or a capitalised name in it ("tell lenana Muriuki the ...").
+    let hasName = false;
+    for (let k = core; k <= tail; k++) if (isNameLike(words[k]) || NAMES.has(plainOf(words[k]))) hasName = true;
     const preCue = pre.some((cue) => {
       // A generic cue (msee, dem, bro, tell, with, sistaa) is also an ordinary word before any word:
       // it counts only when the run is followed by a cue verb or a number.
-      if (GENERIC_PRE.has(cue.join(" ")) && !postCue && !numberNext && !commaNext) return false;
+      if (GENERIC_PRE.has(cue.join(" ")) && !postCue && !numberNext && !commaNext && !hasName) return false;
       const L = cue.length;
       if (i - L < 0) return false;
       for (let k = 0; k < L; k++) {
@@ -680,11 +701,16 @@ function detectLowercaseCued(text: string, words: Word[], spans: Span[]): void {
       }
       return /^[ \t,:]+$/.test(text.slice(words[i - 1].end, words[i].start));
     });
-    if (!postCue && !preCue) continue;
+    // A listed name right before a phone-length number, with no cue: "bahati 0766525327 was the
+    // number". A short number ("grace 30 days") is not enough.
+    const listedBeforeNumber =
+      /^[ \t]+\+?\d(?:[ \-]?\d){6}/.test(text.slice(words[tail].end, words[tail].end + 24)) &&
+      forms(words[core]).some((f) => NAMES.has(f));
+    if (!postCue && !preCue && !listedBeforeNumber) continue;
     // Extend to the capitalised or lower-case name words beside the run (at most three in all):
     // "jebet Sakwa", "Zablon jumaa", "dedan tirop". Ordinary lower-case words are never taken.
     let first = i;
-    let end = last;
+    let end = Math.max(last, tail);
     while (end + 1 < words.length && end - first < 2 && adjacent(text, words[end], words[end + 1]) && (isNameLike(words[end + 1]) || isLowerNameCandidate(words[end + 1]))) end++;
     while (first > 0 && end - first < 2 && adjacent(text, words[first - 1], words[first]) && (isNameLike(words[first - 1]) || isLowerNameCandidate(words[first - 1]))) first--;
     spans.push(spanOf(words, first, end, { kind: "PERSON", key: personKey(words, first, end), priority: PRIORITY.nameTrigger }));

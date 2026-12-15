@@ -1,0 +1,11 @@
+{
+  "file": "redaction-final.jsonl",
+  "texts": 100,
+  "seed": 20261215,
+  "sha256": "046258ee05b52489a3bd17f19d8148a9e6fe41da37775658d1cf4bf3b1932c4f",
+  "generator": "eval/generators/redaction_holdout.py --seed 20261215 --out eval/data/redaction-final.jsonl (same templates as the holdout, new seed)",
+  "labels": "template-made",
+  "reviewed_by": null,
+  "blind": "not opened during tuning",
+  "note": "Synthetic. Written from the holdout templates with a new seed; the spans are where the script put each item, and no person has checked them. Names and values are invented. Made on 15 Dec 2026 before any change to the redactor, and not opened, printed or searched during tuning: only its line count and sha256 were checked. It is run once, after tuning, on the user's request. It shares the holdout's templates and name lists, and the holdout's findings were shared during earlier tuning."
+}
