@@ -3,6 +3,8 @@
 Run it from the repo root (Python only, no extra packages):
     python eval/generators/redaction_holdout.py          writes eval/data/redaction-holdout.jsonl
     python eval/generators/redaction_holdout.py --check  checks that every span matches its text
+    python eval/generators/redaction_holdout.py --seed N --out PATH
+        same templates, another seed and file; the .meta.json goes next to PATH (the blind final set)
 The same seed always gives the same file.
 
 The file is one JSON object per line: {"text": ..., "spans": [{"start", "end", "kind"}]}, where kind is one of
@@ -235,8 +237,8 @@ def pii_values(rng: random.Random, name: str) -> dict[str, tuple[str, str | None
     return values
 
 
-def build_rows() -> list[dict]:
-    rng = random.Random(SEED)
+def build_rows(seed: int = SEED) -> list[dict]:
+    rng = random.Random(seed)
     rows: list[dict] = []
     # 20 clean texts, then 27 English, 27 Kiswahili and 26 Sheng texts with planted PII: 100 in all
     plan = [(CLEAN, 20, False)] + [(EN, 27, True), (SW, 27, True), (SHENG, 26, True)]
@@ -277,8 +279,22 @@ def check(rows: list[dict]) -> list[str]:
     return problems
 
 
+def option(argv: list[str], name: str) -> str | None:
+    """The value after --name, or None when the option is not given."""
+    if name not in argv:
+        return None
+    index = argv.index(name)
+    if index + 1 >= len(argv):
+        raise SystemExit(f"{name} needs a value")
+    return argv[index + 1]
+
+
 def main(argv: list[str]) -> int:
-    rows = build_rows()
+    seed_text = option(argv, "--seed")
+    out_text = option(argv, "--out")
+    out = Path(out_text).resolve() if out_text else OUT
+    meta = out.with_name(out.name.removesuffix(".jsonl") + ".meta.json") if out_text else META
+    rows = build_rows(int(seed_text) if seed_text else SEED)
     problems = check(rows)
     if problems:
         print("\n".join(problems), file=sys.stderr)
@@ -286,16 +302,16 @@ def main(argv: list[str]) -> int:
     if "--check" in argv:
         print(f"ok: {len(rows)} texts, {sum(len(r['spans']) for r in rows)} spans")
         return 0
-    OUT.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8", newline="\n")
-    META.write_text(json.dumps({
-        "file": OUT.name,
+    out.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8", newline="\n")
+    meta.write_text(json.dumps({
+        "file": out.name,
         "texts": len(rows),
         "labels": "model-drafted",
         "reviewed_by": None,
         "note": "Synthetic. Written from templates by the model; no person has checked the texts or the labels. "
                 "Names and values are invented. Holdout. On 7 Dec 2026 its findings were shared, with the user's OK, with the person tuning the redactor, so results on it are not blind.",
     }, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
-    print(f"wrote {OUT} ({len(rows)} texts)")
+    print(f"wrote {out} ({len(rows)} texts)")
     return 0
 
 
