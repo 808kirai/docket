@@ -26,7 +26,7 @@ A client pays an advocate, for example for a land deal, and the advocate keeps t
 
 The AI reads text and suggests. It never works out an amount, sets a deadline, changes a status, rejects a complaint or verifies an advocate. Code and officers do those things.
 
-- Names, phone numbers, ID numbers and account numbers are removed before any text reaches the model.
+- Before any text reaches the model, a filter removes names, phone numbers, ID numbers and account numbers. It finds about 95% of them on our test set.
 - Each suggestion shows its reasons, the law text it quotes and the facts it says are missing. A suggestion that quotes text not found in the law is not shown.
 - The officer accepts or overrides each suggestion.
 
@@ -36,17 +36,17 @@ We report the numbers as they are. All test data is synthetic.
 
 | Check | Result | Target | Notes |
 | --- | --- | --- | --- |
-| Removing personal details, dev set | 95.5% found (189 of 198) | 95% | Precision 99.5%. |
-| Removing personal details, holdout set | 94.8% found (147 of 155) | 95% | Just under target. Precision 100%. We used this set while tuning, so it is not a blind result. No blind final set was run. |
-| Route suggestions, dev set | 60% right (24 of 40) | 80% | Below target. One run, so the 95% range is wide: 45% to 74%. Model: gemini-3.5-flash-lite. A model drafted the labels and no person checked them. It misses "refer to the Tribunal" and "advise the complainant to go to court". |
+| Removing personal details, dev set | 95.5% found (189 of 198) | 99% | Missed. Precision 99.5%. |
+| Removing personal details, holdout set | 94.8% found (147 of 155) | 99% | Missed. Precision 100%. Its findings were shared while we tuned the remover, so it is not a blind result. No blind final set was run. A model drafted its labels and no person reviewed them. |
+| Route suggestions, dev set | 60% right (24 of 40) | 80% | Below target. One run, so the 95% range is wide: 45% to 74%. Model: gemini-3.5-flash-lite. A model drafted the labels and we reviewed them on 8 December. It misses "refer to the Tribunal" and "advise the complainant to go to court". |
 | Evidence checklist, dev set | 100% found (96 of 96) | 90% | 20 cases. |
 
-The target for removing personal details was 99%. We lowered it to 95% on 7 December. Details are in [eval/REPORT.md](eval/REPORT.md).
+Details, with the 95% ranges, are in [eval/REPORT.md](eval/REPORT.md). The route-suggestion runs are in pull request #163.
 
 ### What holds each result back
 
 - **Removing personal details.** The remover is rules and code, with no trained model. It misses some names, and numbers written with unusual spacing. Catching more spaced numbers also blanks out prices and receipt numbers, so we stopped where we are. A model drafted the holdout set's labels, and we ran out of time to make a blind final set.
-- **Route suggestions.** We use a small, fast model on a free plan. The free plan allowed 20 requests a day on our first model, so we could run the test only a few times. The test set is small (40 cases) and a model drafted its labels. The model only sees the parts of the law it is given. It picks reconciliation too often and has never got "refer to the Tribunal" or "advise the complainant to go to court" right.
+- **Route suggestions.** We use a small, fast model on a free plan. The free plan allowed 20 requests a day on our first model, so we could run the test only a few times. The test set is small (40 cases), and a model drafted its labels before we reviewed them. The model only sees the parts of the law it is given. It picks reconciliation too often and has never got "refer to the Tribunal" or "advise the complainant to go to court" right.
 - **Evidence checklist.** The score is high, but it comes from 20 made-up cases. Real statements and documents will be messier.
 
 ## How it is built
@@ -66,6 +66,7 @@ You need Node.js, Python 3.12, GNU make and gitleaks. On Windows PowerShell:
 winget install --id OpenJS.NodeJS.LTS --exact
 winget install --id ezwinports.make --exact
 winget install --id Gitleaks.Gitleaks --exact
+winget install --id Python.Python.3.12 --exact
 make setup
 make test
 ```
@@ -90,11 +91,11 @@ make dev-docsvc    # http://localhost:8000/health
 Each gap, and what holds it back:
 
 - **Route suggestions are below target** (see Results). The officer decides every route.
-- **Personal-details removal is just under target** on the holdout set, and no blind final set was run (see Results).
+- **Personal-details removal misses its 99% target** (about 95% found), and no blind final set was run (see Results).
 - **No proper rate limit on the public forms, and the PIN limit counts per server.** A shared limit needs a shared store, such as Redis, which our free hosting does not include.
 - **"Ask for a suggestion" on a case the rules have already answered says "stored below" but shows nothing.** It is a small bug we found late. It is not on the demo path.
 - **USSD and SMS were not tested against Africa's Talking.** That needs a registered USSD code and a sandbox account set up for it, which we did not have time for. The code is unit-tested.
-- **The browser tests run by hand against the live site, not in CI.** CI would need its own seeded database and staff logins. Our laptops are also slow for long browser runs. The last full run, on 12 December, passed 17 of 20. The three failures have been fixed since, but there has been no full run since then.
+- **The browser tests run by hand against the live site, not in CI.** CI would need its own seeded database and staff logins. Our laptops are also slow for long browser runs. There is no recorded full run of all the browser tests.
 - **Some database tests used fixed dates that have now passed.** We fix them as we find them.
 - **Free hosting.** The document service sleeps when quiet, so the first upload after a pause is slow. The database and AI run on free plans with daily limits.
 
