@@ -83,6 +83,17 @@ describe('the tracker action and the shared rate limit', () => {
     expect(fake.checkPin).toHaveBeenCalledTimes(1);
   });
 
+  it('two spellings of one reference send the same hashed key', async () => {
+    const fetchFn = rateDb(() => json(true));
+    await checkCase(IDLE, form('acc/2026/000038', PIN));
+    await checkCase(IDLE, form('  ACC/2026/000038 ', PIN));
+    const refKeys = fetchFn.mock.calls
+      .map((c) => (JSON.parse(String(c[1]?.body)) as { p_key: string }).p_key)
+      .filter((key) => key.startsWith('track_ref:'));
+    expect(refKeys).toHaveLength(2);
+    expect(refKeys[0]).toBe(refKeys[1]);
+  });
+
   it('refused per reference: limited, and the PIN is not checked', async () => {
     rateDb((kind) => json(kind !== 'track_ref'));
     expect(await checkCase(IDLE, form(REF, PIN))).toEqual({ state: 'limited' });

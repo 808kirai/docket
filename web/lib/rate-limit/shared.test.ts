@@ -82,6 +82,25 @@ describe('allowRequest', () => {
     expect(JSON.stringify(init.body)).not.toContain(IP);
   });
 
+  it('sends the service key in both headers: apikey and Authorization Bearer', async () => {
+    const fetchFn = reply(true);
+    await allowRequest([{ kind: 'track_ip', value: IP }], { env: ENV, fetchImpl: fetchFn });
+    const headers = new Headers((fetchFn.mock.calls[0] as unknown as [string, RequestInit])[1].headers);
+    expect(headers.get('apikey')).toBe('test-service-key');
+    expect(headers.get('authorization')).toBe('Bearer test-service-key');
+    expect(headers.get('content-type')).toBe('application/json');
+  });
+
+  it('gives the call a timeout of rateLimitTimeoutSeconds', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    const fetchFn = reply(true);
+    await allowRequest([{ kind: 'track_ip', value: IP }], { env: ENV, fetchImpl: fetchFn });
+    expect(timeout).toHaveBeenCalledWith(APP_SETTINGS.rateLimitTimeoutSeconds * 1000);
+    const init = (fetchFn.mock.calls[0] as unknown as [string, RequestInit])[1];
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+    expect(init.signal).toBe(timeout.mock.results[0]!.value);
+  });
+
   it('refused: the database says false', async () => {
     expect(await allowRequest([{ kind: 'track_ref', value: REF }], { env: ENV, fetchImpl: reply(false) })).toBe(false);
   });
