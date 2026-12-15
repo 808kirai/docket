@@ -1,0 +1,64 @@
+{
+  "run_id": "mandate-dev-20261215T153903Z",
+  "suite": "mandate-dev",
+  "split": "dev",
+  "started_at": "2026-12-15T15:39:03.288579+00:00",
+  "commit": "0de7e5bdcf8b5824f37d22785f80e0ccb28bdf27",
+  "model": "gemini-3.5-flash-lite",
+  "provider": "gemini",
+  "prompt_version": "mandate-v3",
+  "repeats": 1,
+  "dataset": {
+    "file": "eval/data/mandate-dev.jsonl",
+    "sha256": "41ea9c4bd3fa5f2733a9a37df9148c59bcfa26f9286c541ffe86d73671f42888",
+    "n": 40
+  },
+  "labels": "reviewed for 40 of 40 items",
+  "user_requested": false,
+  "metrics": {
+    "per_repeat": [
+      {
+        "route_accuracy": {
+          "successes": 30,
+          "n": 40,
+          "rate": 0.75,
+          "low": 0.5980603857923197,
+          "high": 0.858128813609037
+        },
+        "macro_f1": 0.7744949494949496
+      }
+    ],
+    "route_accuracy": {
+      "rate": 0.75,
+      "n": 40,
+      "low": 0.5980603857923197,
+      "high": 0.858128813609037,
+      "repeats": 1
+    },
+    "macro_f1": 0.7744949494949496,
+    "consistency": {
+      "share": 1.0,
+      "items": 40,
+      "flips": []
+    }
+  },
+  "targets": {
+    "route_accuracy": 0.8,
+    "macro_f1": 0.9
+  },
+  "missed": [
+    {
+      "metric": "route_accuracy",
+      "target": 0.8,
+      "measured": 0.75
+    },
+    {
+      "metric": "macro_f1",
+      "target": 0.9,
+      "measured": 0.7744949494949496
+    }
+  ],
+  "discard_reasons": {
+    "needs_human:provider_error": 7
+  }
+}

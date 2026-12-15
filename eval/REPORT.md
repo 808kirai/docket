@@ -69,4 +69,16 @@ Every target in this section is met.
 
 ## mandate-dev (dev set)
 
-Not in this report. The mandate suite calls the model, and the summaries here were made without its key, so no mandate result is shown. Run `python eval/run.py --suite mandate-dev --split dev` with the key set to add it.
+- Run: `mandate-dev-20261215T153903Z` at commit `0de7e5bdcf8b`
+- Model: gemini-3.5-flash-lite (provider: gemini); prompt version: mandate-v3
+- Dataset: `eval/data/mandate-dev.jsonl`, n = 40, sha256 `41ea9c4bd3fa5f2733a9a37df9148c59bcfa26f9286c541ffe86d73671f42888`
+- Repeats: 1
+- Labels: reviewed for 40 of 40 items
+
+| Metric | Measured | n | 95% interval | Target | Status |
+| --- | --- | --- | --- | --- | --- |
+| route_accuracy | 75.0% | 40 | 59.8% to 85.8% | 80.0% | missed |
+| macro_f1 | 0.774 | — | — | 0.90 | missed |
+| consistency across 1 repeats | 100.0% | 40 | — | — | 0 item(s) flip |
+
+Missed: route_accuracy (75.0% against 80.0%), macro_f1 (77.4% against 90.0%).
