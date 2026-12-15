@@ -40,7 +40,12 @@ BRIDGE = ROOT / "eval" / "bridge" / "suite.ts"
 # Each suite, the dataset file for each split, and the targets from docs/plan.md (Metrics and pass bars).
 SUITES = {
     "redaction": {
-        "files": {"dev": "redaction-dev.jsonl", "holdout": "redaction-holdout.jsonl"},
+        "files": {
+            "dev": "redaction-dev.jsonl",
+            "holdout": "redaction-holdout.jsonl",
+            # Made by a separate generator, never used for tuning (eval/data/redaction-independent.meta.json).
+            "independent": "redaction-independent.jsonl",
+        },
         "targets": {"recall": 0.99, "precision": 0.90},
     },
     "mandate-dev": {
@@ -52,7 +57,7 @@ SUITES = {
         "targets": {"recall": 0.90, "precision": 0.80},
     },
 }
-RESTRICTED_SPLITS = {"holdout", "test"}
+RESTRICTED_SPLITS = {"holdout", "independent", "test"}
 
 
 class Refused(Exception):
