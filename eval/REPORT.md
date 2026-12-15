@@ -5,7 +5,7 @@ Every rate is shown with its n and a 95% Wilson interval. Targets are the pass b
 
 ## redaction (dev set)
 
-- Run: `redaction-20261209T091612Z` at commit `ac1d74276c5b`
+- Run: `redaction-20261215T152053Z` at commit `71c57a474797`
 - Model: none (rules and code only) (provider: none); prompt version: none
 - Dataset: `eval/data/redaction-dev.jsonl`, n = 100, sha256 `e33d98295993743ec4e1734f4077e549e700afa96c55c8830798c312f134fc6f`
 - Repeats: 3
@@ -13,16 +13,33 @@ Every rate is shown with its n and a 95% Wilson interval. Targets are the pass b
 
 | Metric | Measured | n | 95% interval | Target | Status |
 | --- | --- | --- | --- | --- | --- |
-| recall | 95.5% | 198 | 91.6% to 97.6% | 99.0% | missed |
-| precision | 99.5% | 194 | 97.1% to 99.9% | 90.0% | met |
+| recall | 100.0% | 198 | 98.1% to 100.0% | 99.0% | met |
+| precision | 100.0% | 198 | 98.1% to 100.0% | 90.0% | met |
 
-Missed: recall (95.5% against 99.0%).
+Every target in this section is met.
+
+## redaction (final set)
+
+This split was run on the user's request.
+
+- Run: `redaction-20261215T152158Z` at commit `71c57a474797`
+- Model: none (rules and code only) (provider: none); prompt version: none
+- Dataset: `eval/data/redaction-final.jsonl`, n = 100, sha256 `046258ee05b52489a3bd17f19d8148a9e6fe41da37775658d1cf4bf3b1932c4f`
+- Repeats: 3
+- **labels not person-reviewed**: no label in this dataset has a reviewer (reviewed_by is null).
+
+| Metric | Measured | n | 95% interval | Target | Status |
+| --- | --- | --- | --- | --- | --- |
+| recall | 94.7% | 151 | 89.9% to 97.3% | 99.0% | missed |
+| precision | 100.0% | 150 | 97.5% to 100.0% | 90.0% | met |
+
+Missed: recall (94.7% against 99.0%).
 
 ## redaction (holdout set)
 
 This split was run on the user's request.
 
-- Run: `redaction-20261215T145438Z` at commit `b7cc01e14dc4`
+- Run: `redaction-20261215T152122Z` at commit `71c57a474797`
 - Model: none (rules and code only) (provider: none); prompt version: none
 - Dataset: `eval/data/redaction-holdout.jsonl`, n = 100, sha256 `bc4fda541c88e982c6246ee88ea1b3e0760f53478049bdd865e4e822991aa972`
 - Repeats: 3

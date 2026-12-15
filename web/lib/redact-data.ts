@@ -316,5 +316,6 @@ export const LOWER_NOT_NAMES: ReadonlySet<string> = new Set(
   simu akaunti ada shamba deposit receipts receipt case file letter money phone number namba
   kesho jana leo sasa baadaye asante sawa poa mambo thanks please money plot pesa wiki ijayo the of and na kwa was paid sold alinipa hajanipa nimeenda office court back nipigie tafadhali msee alisema nilimpa tarehe machi saa tanzania ka
   hakuniambia nimeandika nimeandikia kila kitu mtu watu kwa kwenye mimi wewe yeye sisi nyinyi him her them us me you it advance call contact into reply send give pay ask meet visit come go get make take bring check
+  proof evidence details documents copy copies
   `),
 );

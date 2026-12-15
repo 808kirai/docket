@@ -43,6 +43,7 @@ SUITES = {
         "files": {
             "dev": "redaction-dev.jsonl",
             "holdout": "redaction-holdout.jsonl",
+            "final": "redaction-final.jsonl",
             # Made by a separate generator, never used for tuning (eval/data/redaction-independent.meta.json).
             "independent": "redaction-independent.jsonl",
         },
@@ -57,7 +58,9 @@ SUITES = {
         "targets": {"recall": 0.90, "precision": 0.80},
     },
 }
-RESTRICTED_SPLITS = {"holdout", "independent", "test"}
+# "final" is the blind set: made before tuning, run once after it, never opened while tuning.
+# "independent" is made by a separate generator and never used for tuning.
+RESTRICTED_SPLITS = {"holdout", "test", "final", "independent"}
 
 
 class Refused(Exception):

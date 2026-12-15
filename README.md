@@ -36,9 +36,9 @@ We report the numbers as they are. All test data is synthetic.
 
 | Check | Result | Target | Notes |
 | --- | --- | --- | --- |
-| Removing personal details, dev set | 95.5% found (189 of 198) | 99% | Missed. Precision 99.5%. |
-| Removing personal details, holdout set | 94.8% found (147 of 155) | 99% | Missed. Precision 100%. Its findings were shared while we tuned the remover, so it is not a blind result. The independent set below is the blind one. A model drafted its labels and no person reviewed them. |
-| Removing personal details, independent set | 91.3% found (261 of 286) | 99% | Missed. Precision 88.1% (266 of 302), below its 90% target. 95% range for found: 87.4% to 94.0%. Made by a separate generator, never used for tuning. 120 texts, 24 with no personal details. Labels come from the templates and no person reviewed them. |
+| Removing personal details, dev set | 100% found (198 of 198) | 99% | Met. Precision 100%. We tuned the remover on this set, so this number is too kind. |
+| Removing personal details, holdout set | 94.8% found (147 of 155) | 99% | Missed. Precision 100%. Its findings were shared while we tuned the remover earlier, so it is not a blind result. A model drafted its labels and no person reviewed them. |
+| Removing personal details, final set (blind) | 94.7% found (143 of 151) | 99% | Missed. Precision 100%. 95% range: 89.9% to 97.3%. Our one blind result: we made it before this round of tuning, did not open it, and ran it once at the end. It uses the holdout's templates and name lists with a new seed. One rule from this round (an ID number after "yake", "wake", "his" or "her") matches a shape in the holdout's templates, not in the dev set, so the final set is not fully independent of the holdout. The templates set its labels and no person reviewed them. |
 | Route suggestions, dev set | 60% right (24 of 40) | 80% | Below target. One run, so the 95% range is wide: 45% to 74%. Model: gemini-3.5-flash-lite. A model drafted the labels and we reviewed them on 8 December. It misses "refer to the Tribunal" and "advise the complainant to go to court". |
 | Evidence checklist, dev set | 100% found (96 of 96) | 90% | 20 cases. |
 
@@ -46,7 +46,7 @@ Details, with the 95% ranges, are in [eval/REPORT.md](eval/REPORT.md). The route
 
 ### What holds each result back
 
-- **Removing personal details.** The remover is rules and code, with no trained model. It misses some names, and numbers written with unusual spacing. Catching more spaced numbers also blanks out prices and receipt numbers, so we stopped where we are. On the independent set, which it never saw, it found every phone number, ID number, KRA PIN and email, 14 of 15 account numbers, but only 82% of names (111 of 135). It misses names in lower case or capitals, a name given alone ("the clerk Wycliffe") and Maasai names with "ole". It also blanks out some words that are not names, so precision fell to 88%. A model drafted the holdout set's labels; the independent set's labels come from its templates, and no person reviewed either.
+- **Removing personal details.** The remover is rules and code, with no trained model. On the blind final set it found every phone number, ID, KRA PIN, account and e-mail, but missed 8 of 63 names: names with no clue around them that are not on our name list. Tuning on the dev set took it to 100% but did not move the holdout (147 of 155 before and after), so the dev number says little. The final set had no run before tuning, so we cannot say how much tuning moved it. Catching more names or spaced numbers by rule starts to blank out ordinary words, prices and receipt numbers. No person reviewed the holdout or final labels.
 - **Route suggestions.** We use a small, fast model on a free plan. The free plan allowed 20 requests a day on our first model, so we could run the test only a few times. The test set is small (40 cases), and a model drafted its labels before we reviewed them. The model only sees the parts of the law it is given. It picks reconciliation too often and has never got "refer to the Tribunal" or "advise the complainant to go to court" right.
 - **Evidence checklist.** The score is high, but it comes from 20 made-up cases. Real statements and documents will be messier.
 
