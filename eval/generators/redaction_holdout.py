@@ -293,7 +293,7 @@ def main(argv: list[str]) -> int:
         "labels": "model-drafted",
         "reviewed_by": None,
         "note": "Synthetic. Written from templates by the model; no person has checked the texts or the labels. "
-                "Names and values are invented. Holdout: not used for tuning.",
+                "Names and values are invented. Holdout. On 7 Dec 2026 its findings were shared, with the user's OK, with the person tuning the redactor, so results on it are not blind.",
     }, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {OUT} ({len(rows)} texts)")
     return 0

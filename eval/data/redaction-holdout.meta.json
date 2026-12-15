@@ -3,5 +3,5 @@
   "texts": 100,
   "labels": "model-drafted",
   "reviewed_by": null,
-  "note": "Synthetic. Written from templates by the model; no person has checked the texts or the labels. Names and values are invented. Holdout: not used for tuning."
+  "note": "Synthetic. Written from templates by the model; no person has checked the texts or the labels. Names and values are invented. Holdout. On 7 Dec 2026 its findings were shared, with the user's OK, with the person tuning the redactor, so results on it are not blind."
 }

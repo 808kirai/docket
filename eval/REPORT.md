@@ -18,6 +18,23 @@ Every rate is shown with its n and a 95% Wilson interval. Targets are the pass b
 
 Missed: recall (95.5% against 99.0%).
 
+## redaction (holdout set)
+
+This split was run on the user's request.
+
+- Run: `redaction-20261215T145438Z` at commit `b7cc01e14dc4`
+- Model: none (rules and code only) (provider: none); prompt version: none
+- Dataset: `eval/data/redaction-holdout.jsonl`, n = 100, sha256 `bc4fda541c88e982c6246ee88ea1b3e0760f53478049bdd865e4e822991aa972`
+- Repeats: 3
+- **labels not person-reviewed**: no label in this dataset has a reviewer (reviewed_by is null).
+
+| Metric | Measured | n | 95% interval | Target | Status |
+| --- | --- | --- | --- | --- | --- |
+| recall | 94.8% | 155 | 90.1% to 97.4% | 99.0% | missed |
+| precision | 100.0% | 150 | 97.5% to 100.0% | 90.0% | met |
+
+Missed: recall (94.8% against 99.0%).
+
 ## checklist-dev (dev set)
 
 - Run: `checklist-dev-20261209T091633Z` at commit `ac1d74276c5b`
