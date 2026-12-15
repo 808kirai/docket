@@ -56,7 +56,7 @@ Missed: recall (94.8% against 99.0%).
 
 This split was run on the user's request.
 
-- Run: `redaction-20261215T155432Z` at commit `2c2926440547`
+- Run: `redaction-20261215T162013Z` at commit `bc7606b4893e`
 - Model: none (rules and code only) (provider: none); prompt version: none
 - Dataset: `eval/data/redaction-independent.jsonl`, n = 120, sha256 `af41adf8583df7ce6ff384a1ff685826684287ab4bb46b6411ef213189b300e3`
 - Repeats: 3
