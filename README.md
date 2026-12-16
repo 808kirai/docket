@@ -4,7 +4,7 @@ Docket is a prototype case management system for Kenya's Advocates Complaints Co
 
 **Synthetic data only.** Every name, number, statement and file here and in the demo is made up. This is a hackathon prototype. It is not an ACC service and it is not legal advice.
 
-- **Live demo:** https://docket-puce-three.vercel.app. Staff logins are given privately, not in this repository. Open the site a few minutes early: the document service can sleep on Render's free plan.
+- **Live demo:** https://docket-puce-three.vercel.app. Staff logins are given privately, not in this repository. The document service can sleep on Render's free plan: to wake it, open a case page as an officer a minute before you upload a statement.
 - **Demo script:** [docs/demo-script.md](docs/demo-script.md)
 - **Legal rules the code follows:** [docs/legal-rules.md](docs/legal-rules.md)
 - **Privacy and safeguards:** [docs/compliance.md](docs/compliance.md)
@@ -97,8 +97,8 @@ The browser tests click through each person's path on the live site: the complai
 - **Route suggestions are below target** (75% against 80%). The officer decides every route.
 - **Personal-details removal misses its 99% target.** It finds about 91% on a set it was never tuned on; names are the gap (see Results).
 - **USSD and SMS are built and unit-tested, but not yet tried with Africa's Talking**, which needs a registered account. Their PIN limit still counts per server.
-- **The shared limit on the web tracker and complaint forms lets people through if it can't reach the database.** We have seen it count a complaint save on the live site; the tracker and chat limits have not been triggered there yet.
-- **Scheduled jobs are best effort.** GitHub runs our schedules late, sometimes by hours, so the hourly deadline job and the job that keeps the document service awake may not run on time. In the demo, moving the clock runs the deadline job at once.
+- **The shared limit on the web tracker and complaint forms lets people through if it can't reach the database.** We have seen it count a complaint save on the live site; the tracker and chat limits have not been seen there yet.
+- **Scheduled jobs are best effort.** GitHub runs our schedules late or not at all, so the hourly deadline job and the job that keeps the document service awake may not run. In the demo, moving the clock runs the deadline job at once.
 - **Free hosting.** The database and AI run on free plans with daily limits. The document service can sleep when quiet, so the first upload after a pause can be slow.
 
 ## Licence
