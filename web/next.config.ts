@@ -9,6 +9,15 @@ export const ANSWER_PAGE_HEADERS = [
   { key: "X-Robots-Tag", value: "noindex, nofollow" },
 ];
 
+// Every page and API answer: never shown inside another site's frame, file types never guessed, and no access to
+// the camera, microphone, location, payments or USB. Referrer and cache rules stay per page (above and below).
+export const SECURITY_HEADERS = [
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+];
+
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
@@ -36,6 +45,7 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      { source: "/:path*", headers: SECURITY_HEADERS },
       { source: "/respond/:token", headers: ANSWER_PAGE_HEADERS },
       { source: "/sw/respond/:token", headers: ANSWER_PAGE_HEADERS },
       // The tracker takes a PIN: nothing cached, indexed or sent as a referrer.

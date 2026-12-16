@@ -89,7 +89,9 @@ class _OverLimitAsOurError:
         await self.app(scope, receive, send_ours)
 
 
-app = FastAPI(title="ACC CMS document service")
+# No public API docs or schema: the service is called only by the web app, so /docs, /redoc and
+# /openapi.json answer 404 instead of describing every route to anyone who asks.
+app = FastAPI(title="ACC CMS document service", docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(_OverLimitAsOurError)
 
 
