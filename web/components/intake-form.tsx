@@ -13,6 +13,8 @@ import { enumOptionsOf, parseIsoDate, parseKesToCents, requiredFields } from "@/
 import type { HelpForm } from "@/lib/intake/schema";
 import { isConfirmed, readbackKey, readbackLines } from "@/lib/intake/readback";
 import { pdfErrorKey, saveErrorKey, turnErrorKey } from "@/lib/rate-limit/messages";
+import { buttonVariants } from "@/components/ui/button";
+import { PAGE_TITLE, SECTION_TITLE } from "@/lib/ui/type";
 
 type Suggestion = { field: FieldId; value: string };
 type Message = { id: number; who: "you" | "assistant"; text: string };
@@ -153,20 +155,20 @@ export function IntakeForm({ lang }: { lang: Lang }) {
   return (
     <div lang={lang} className="flex flex-1 flex-col">
       <SiteHeader lang={lang} />
-      <main className="mx-auto w-full max-w-6xl flex-1 space-y-12 px-6 pt-12 pb-24">
-        <header className="space-y-3">
-          <h1 className="text-3xl leading-tight font-light tracking-[-0.02em] text-balance">
+      <main className="page grid flex-1 content-start gap-x-16 gap-y-12 pt-12 pb-24 md:pt-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:gap-x-24">
+        <header className="space-y-3 lg:col-span-2">
+          <h1 className={PAGE_TITLE}>
             {t(lang, "intake.title")}
           </h1>
-          <p className="max-w-[60ch] text-muted-foreground">{t(lang, "intake.lead")}</p>
-          <p className="text-sm text-muted-foreground">{t(lang, "intake.draftNote")}</p>
+          <p className="max-w-[75ch] text-lg leading-relaxed text-foreground/80">{t(lang, "intake.lead")}</p>
+          <p className="max-w-[75ch] text-foreground/70">{t(lang, "intake.draftNote")}</p>
         </header>
 
-        <section aria-labelledby="chat-heading" className="space-y-4">
-          <h2 id="chat-heading" className="text-xl font-normal">{t(lang, "intake.chatHeading")}</h2>
+        <section aria-labelledby="chat-heading" className="space-y-4 rounded-lg border border-border bg-card p-6 shadow-[var(--card-shadow)] lg:sticky lg:top-6 lg:col-start-1 lg:row-span-5 lg:row-start-2 lg:max-h-[calc(100vh-3rem)] lg:self-start lg:overflow-y-auto">
+          <h2 id="chat-heading" className={SECTION_TITLE}>{t(lang, "intake.chatHeading")}</h2>
           <ol className="space-y-3" aria-live="polite">
             {messages.map((m) => (
-              <li key={m.id} className="rounded border border-border p-3">
+              <li key={m.id} className="rounded-md border border-border bg-background p-3">
                 <p className="text-sm font-medium">
                   {m.who === "you" ? t(lang, "intake.you") : t(lang, "intake.assistant")}
                 </p>
@@ -192,12 +194,12 @@ export function IntakeForm({ lang }: { lang: Lang }) {
               placeholder={t(lang, "intake.chatPlaceholder")}
               rows={3}
               maxLength={2000}
-              className="w-full rounded border border-border bg-background p-2"
+              className="w-full rounded-md border border-input bg-background p-3 text-base"
             />
             <button
               type="submit"
               disabled={busy || draft.trim() === ""}
-              className="rounded bg-slate px-4 py-2 text-on-slate disabled:opacity-50"
+              className={buttonVariants()}
             >
               {busy ? t(lang, "intake.sending") : t(lang, "intake.send")}
             </button>
@@ -215,7 +217,7 @@ export function IntakeForm({ lang }: { lang: Lang }) {
                     <button
                       type="button"
                       onClick={() => acceptSuggestion(s)}
-                      className="rounded border border-border px-3 py-1 text-sm"
+                      className={buttonVariants({ variant: "outline", size: "sm" })}
                     >
                       {t(lang, "intake.useSuggestion")}
                     </button>
@@ -226,21 +228,21 @@ export function IntakeForm({ lang }: { lang: Lang }) {
           ) : null}
         </section>
 
-        <section aria-labelledby="questions-heading" className="space-y-6">
-          <h2 id="questions-heading" className="text-xl font-normal">{t(lang, "intake.questionsHeading")}</h2>
+        <section aria-labelledby="questions-heading" className="space-y-6 lg:col-start-2">
+          <h2 id="questions-heading" className={SECTION_TITLE}>{t(lang, "intake.questionsHeading")}</h2>
           {questions.length === 0 ? <p>{t(lang, "intake.questionsEmpty")}</p> : null}
           {questions.map((id) => (
             <Question key={id} lang={lang} id={id} onChange={(v) => setField(id, v)} />
           ))}
         </section>
 
-        <section aria-labelledby="readback-heading" className="space-y-4">
-          <h2 id="readback-heading" className="text-xl font-normal">{t(lang, "intake.readbackHeading")}</h2>
+        <section aria-labelledby="readback-heading" className="space-y-4 lg:col-start-2">
+          <h2 id="readback-heading" className={SECTION_TITLE}>{t(lang, "intake.readbackHeading")}</h2>
           <p className="text-sm text-muted-foreground">{t(lang, "intake.readbackLead")}</p>
           {lines.length === 0 ? (
             <p>{t(lang, "intake.readbackEmpty")}</p>
           ) : (
-            <dl className="divide-y divide-border rounded border border-border">
+            <dl className="divide-y divide-border rounded-lg border border-border bg-card">
               {lines.map((line) => (
                 <div key={line.field} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3 p-3">
                   <dt className="text-sm text-muted-foreground">{fieldLabel(lang, line.field)}</dt>
@@ -263,7 +265,7 @@ export function IntakeForm({ lang }: { lang: Lang }) {
             type="button"
             disabled={!consent || lines.length === 0}
             onClick={() => setConfirmedKey(readbackKey(form))}
-            className="rounded bg-slate px-4 py-2 text-on-slate disabled:opacity-50"
+            className={buttonVariants()}
           >
             {t(lang, "intake.confirmButton")}
           </button>
@@ -271,8 +273,8 @@ export function IntakeForm({ lang }: { lang: Lang }) {
           {changedAfterConfirm ? <p role="status">{t(lang, "intake.changedAfterConfirm")}</p> : null}
         </section>
 
-        <section aria-labelledby="declaration-heading" className="space-y-3">
-          <h2 id="declaration-heading" className="text-xl font-normal">{t(lang, "intake.declarationHeading")}</h2>
+        <section aria-labelledby="declaration-heading" className="space-y-3 lg:col-start-2">
+          <h2 id="declaration-heading" className={SECTION_TITLE}>{t(lang, "intake.declarationHeading")}</h2>
           <label className="flex items-start gap-2">
             <input
               type="checkbox"
@@ -290,15 +292,15 @@ export function IntakeForm({ lang }: { lang: Lang }) {
               type="date"
               value={typeof form.decl_date === "string" ? form.decl_date : ""}
               onChange={(e) => setField("decl_date", parseIsoDate(e.target.value) ?? undefined)}
-              className="rounded border border-border bg-background p-2"
+              className="h-11 rounded-md border border-input bg-background px-3 text-base"
             />
           </div>
         </section>
 
-        <section aria-labelledby="save-heading" className="space-y-3">
-          <h2 id="save-heading" className="text-xl font-normal">{t(lang, "intake.saveHeading")}</h2>
+        <section aria-labelledby="save-heading" className="space-y-3 lg:col-start-2">
+          <h2 id="save-heading" className={SECTION_TITLE}>{t(lang, "intake.saveHeading")}</h2>
           {saved ? (
-            <div role="status" className="space-y-2 rounded border border-border p-4">
+            <div role="status" className="space-y-2 rounded-lg border border-border bg-card p-6">
               <SavedHeading lang={lang} />
               <p className="text-muted-foreground">{t(lang, "intake.savedLead")}</p>
               <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
@@ -316,7 +318,7 @@ export function IntakeForm({ lang }: { lang: Lang }) {
                 type="button"
                 disabled={saving || !consent || !confirmed || questions.length > 0 || form.decl_signed !== true}
                 onClick={() => void saveComplaint()}
-                className="rounded bg-slate px-4 py-2 text-on-slate disabled:opacity-50"
+                className={buttonVariants()}
               >
                 {saving ? t(lang, "intake.saving") : t(lang, "intake.saveButton")}
               </button>
@@ -329,13 +331,13 @@ export function IntakeForm({ lang }: { lang: Lang }) {
           )}
         </section>
 
-        <section aria-labelledby="pdf-heading" className="space-y-3">
-          <h2 id="pdf-heading" className="text-xl font-normal">{t(lang, "intake.pdfHeading")}</h2>
+        <section aria-labelledby="pdf-heading" className="space-y-3 lg:col-start-2">
+          <h2 id="pdf-heading" className={SECTION_TITLE}>{t(lang, "intake.pdfHeading")}</h2>
           <p className="text-muted-foreground">{t(lang, "intake.pdfLead")}</p>
           <button
             type="button"
             onClick={() => void downloadCopy()}
-            className="rounded border border-border px-4 py-2"
+            className={buttonVariants({ variant: "outline" })}
           >
             {t(lang, "intake.pdfButton")}
           </button>
@@ -353,7 +355,7 @@ function Question({ lang, id, onChange }: { lang: Lang; id: FieldId; onChange: (
   const [money, setMoney] = useState("");
   const [moneyError, setMoneyError] = useState(false);
   const unknownButton = !NO_UNKNOWN.includes(id) ? (
-    <button type="button" onClick={() => onChange(UNKNOWN)} className="text-sm underline">
+    <button type="button" onClick={() => onChange(UNKNOWN)} className="text-sm font-medium underline underline-offset-4 hover:text-primary">
       {t(lang, "intake.dontKnow")}
     </button>
   ) : null;
@@ -361,7 +363,7 @@ function Question({ lang, id, onChange }: { lang: Lang; id: FieldId; onChange: (
   let control: ReactNode;
   switch (type) {
     case "text":
-      control = <input id={inputId} type="text" maxLength={500} onBlur={(e) => onChange(e.target.value.trim() || undefined)} className="w-full rounded border border-border bg-background p-2" />;
+      control = <input id={inputId} type="text" maxLength={500} onBlur={(e) => onChange(e.target.value.trim() || undefined)} className="h-11 w-full rounded-md border border-input bg-background px-3 text-base" />;
       break;
     case "date":
       control = (
@@ -371,7 +373,7 @@ function Question({ lang, id, onChange }: { lang: Lang; id: FieldId; onChange: (
             type="date"
             aria-describedby={`${inputId}-hint`}
             onChange={(e) => onChange(parseIsoDate(e.target.value) ?? undefined)}
-            className="rounded border border-border bg-background p-2"
+            className="h-11 rounded-md border border-input bg-background px-3 text-base"
           />
           <span id={`${inputId}-hint`} className="block text-sm text-muted-foreground">{t(lang, "intake.dateHint")}</span>
         </>
@@ -392,7 +394,7 @@ function Question({ lang, id, onChange }: { lang: Lang; id: FieldId; onChange: (
               setMoneyError(e.target.value.trim() !== "" && cents === null);
               onChange(cents ?? undefined);
             }}
-            className="rounded border border-border bg-background p-2"
+            className="h-11 rounded-md border border-input bg-background px-3 text-base"
           />
           <span id={`${inputId}-hint`} className="block text-sm text-muted-foreground">{t(lang, "intake.moneyHint")}</span>
           {moneyError ? <span role="alert" className="block text-sm">{t(lang, "intake.moneyInvalid")}</span> : null}
@@ -401,11 +403,11 @@ function Question({ lang, id, onChange }: { lang: Lang; id: FieldId; onChange: (
       break;
     case "bool":
       control = (
-        <div role="group" aria-label={label} className="flex gap-2">
-          <button type="button" onClick={() => onChange(true)} className="rounded border border-border px-3 py-1">
+        <div role="group" aria-label={label} className="flex flex-wrap gap-3">
+          <button type="button" onClick={() => onChange(true)} className={buttonVariants({ variant: "outline", size: "sm" })}>
             {t(lang, "intake.yes")}
           </button>
-          <button type="button" onClick={() => onChange(false)} className="rounded border border-border px-3 py-1">
+          <button type="button" onClick={() => onChange(false)} className={buttonVariants({ variant: "outline", size: "sm" })}>
             {t(lang, "intake.no")}
           </button>
         </div>
@@ -416,7 +418,7 @@ function Question({ lang, id, onChange }: { lang: Lang; id: FieldId; onChange: (
       break;
     case "enum":
       control = (
-        <select id={inputId} defaultValue="" onChange={(e) => onChange(e.target.value || undefined)} className="rounded border border-border bg-background p-2">
+        <select id={inputId} defaultValue="" onChange={(e) => onChange(e.target.value || undefined)} className="block h-11 w-full rounded-md border border-input bg-background px-3 text-base">
           <option value="" disabled>—</option>
           {enumOptionsOf(id).map((o) => (
             <option key={o} value={o}>{optionLabel(lang, o)}</option>

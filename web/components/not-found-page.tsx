@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { SiteHeader } from "./site-header";
 import { t, type Lang } from "../lib/i18n";
+import { PAGE_TITLE } from "../lib/ui/type";
+import { buttonVariants } from "./ui/button";
 
 const HOME_FOR: Record<Lang, string> = { en: "/", sw: "/sw" };
 const QUEUE_FOR: Record<Lang, string> = { en: "/staff/queue", sw: "/sw/staff/queue" };
@@ -14,13 +16,10 @@ export function NotFoundPage({ lang, staff = false }: { lang: Lang; staff?: bool
   return (
     <div lang={lang} className="flex flex-1 flex-col">
       <SiteHeader lang={lang} staff={staff} />
-      <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-6 pt-12 pb-24">
-        <h1 className="text-3xl leading-[1.12] font-light tracking-[-0.02em]">{t(lang, "notFound.title")}</h1>
-        <p className="text-base leading-relaxed text-muted-foreground">{t(lang, "notFound.lead")}</p>
-        <Link
-          href={onward.href}
-          className="inline-block rounded-full border border-border px-5 py-2.5 text-sm font-medium transition-colors duration-150 ease-out hover:bg-muted focus-visible:outline-cyan"
-        >
+      <main className="page flex-1 space-y-6 pt-12 pb-24 md:pt-16">
+        <h1 className={PAGE_TITLE}>{t(lang, "notFound.title")}</h1>
+        <p className="max-w-[60ch] text-lg leading-relaxed text-foreground/80">{t(lang, "notFound.lead")}</p>
+        <Link href={onward.href} className={buttonVariants({ variant: "outline" })}>
           {onward.label}
         </Link>
       </main>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PendingSubmit } from "./pending-submit";
 import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { CaseTopRow, StaffNav } from "@/components/staff-nav";
 import { t, type Lang, type MessageKey } from "@/lib/i18n";
 import type { QueueRow } from "@/lib/officer/queue";
@@ -57,11 +57,11 @@ function QueueSearchForm({ lang, search }: { lang: Lang; search: QueueSearchView
   return (
     <div className="mt-8">
       <form method="get" role="search" className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-2 text-sm">
+        <label className="flex flex-col gap-2 font-medium">
           {k(lang, "officer.queue.search.label")}
-          <input name="q" type="search" defaultValue={search.value} maxLength={SEARCH_MAX} autoComplete="off" className="rounded-md border px-3 py-2" />
+          <input name="q" type="search" defaultValue={search.value} maxLength={SEARCH_MAX} autoComplete="off" className="h-11 w-72 max-w-full rounded-md border border-input bg-background px-3 text-base" />
         </label>
-        <button type="submit" className="rounded-md border px-4 py-2 text-sm">{k(lang, "officer.queue.search.button")}</button>
+        <button type="submit" className={buttonVariants({ variant: "outline" })}>{k(lang, "officer.queue.search.button")}</button>
         {search.value ? <Link href={`${base(lang)}/queue`} className="text-sm underline underline-offset-4">{k(lang, "officer.queue.search.clear")}</Link> : null}
       </form>
       {search.state === "invalid" ? <p className="mt-3 text-sm">{k(lang, "officer.queue.search.hint")}</p> : null}
@@ -71,20 +71,20 @@ function QueueSearchForm({ lang, search }: { lang: Lang; search: QueueSearchView
 
 export function QueuePage({ lang, rows, clock, staffRole = null, search }: { lang: Lang; rows: QueueRow[]; clock?: ClockSlot; staffRole?: string | null; search?: QueueSearchView<QueueRow>["search"] }) {
   return (
-    <main lang={lang} className="mx-auto w-full max-w-6xl flex-1 px-6 pt-12 pb-24">
+    <main lang={lang} className="page flex-1 pt-12 pb-24 md:pt-16">
       <div className="mb-8"><StaffNav lang={lang} role={staffRole} /></div>
-      <h1 className="text-3xl leading-[1.12] font-light tracking-[-0.02em]">{k(lang, "officer.queue.title")}</h1>
+      <h1 className="text-3xl leading-[1.1] font-semibold tracking-[-0.02em] text-balance md:text-4xl">{k(lang, "officer.queue.title")}</h1>
       {search ? <QueueSearchForm lang={lang} search={search} /> : null}
       {rows.length === 0 ? (
         <p className="mt-8">{search?.none ? k(lang, "officer.queue.search.none") : k(lang, "officer.queue.empty")}</p>
       ) : (
-        <ul className="mt-8 divide-y">
+        <ul className="mt-8 divide-y divide-border rounded-lg border border-border bg-card">
           {rows.map((row) => (
-            <li key={row.caseId} className="flex items-baseline justify-between gap-4 py-3">
-              <Link href={`${base(lang)}/cases/${row.caseId}`} className="underline underline-offset-4">{row.reference}</Link>
-              <span className="text-sm">
-                {row.overdue ? k(lang, "officer.queue.overdue") + " · " : ""}
-                {row.dueAt ? `${k(lang, "officer.queue.due")} ${formatNairobiDate(row.dueAt)}` : ""}
+            <li key={row.caseId} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4">
+              <Link href={`${base(lang)}/cases/${row.caseId}`} className="font-semibold tabular-nums underline-offset-4 hover:underline">{row.reference}</Link>
+              <span className="flex items-center gap-3 text-sm">
+                {row.overdue ? <span className="rounded-full bg-destructive/10 px-2.5 py-0.5 font-semibold text-destructive">{k(lang, "officer.queue.overdue")}</span> : null}
+                {row.dueAt ? <span className="tabular-nums">{`${k(lang, "officer.queue.due")} ${formatNairobiDate(row.dueAt)}`}</span> : null}
               </span>
             </li>
           ))}
@@ -126,9 +126,9 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
   // Who the complaint is against: the stored flags, or the same screening worked out again from the type (lib/screening).
   const screening = view.screening ? screeningView(view.screening.respondentType as RespondentType, view.screening.flags) : null;
   return (
-    <main lang={lang} className="mx-auto w-full max-w-6xl flex-1 space-y-12 px-6 pt-12 pb-24">
+    <main lang={lang} className="page flex-1 space-y-12 pt-12 pb-24 md:pt-16">
       <CaseTopRow lang={lang} staffRole={staffRole} />
-      <h1 className="text-3xl leading-[1.12] font-light tracking-[-0.02em]">{k(lang, "officer.case.title", { ref: view.reference })}</h1>
+      <h1 className="text-3xl leading-[1.1] font-semibold tracking-[-0.02em] text-balance md:text-4xl">{k(lang, "officer.case.title", { ref: view.reference })}</h1>
       <p>{k(lang, "officer.case.status")}: {k(lang, statusKey(view.status))}</p>
       {done || drafted || issued ? <p role="status">{k(lang, drafted ? "officer.draft.created" : issued ? "officer.draft.issued" : "officer.case.recorded")}</p> : null}
       {capped ? <p role="status">{k(lang, "officer.draft.capped")}</p> : null}
@@ -136,7 +136,7 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
       {startReviewAction ? <StartMoneyReview lang={lang} caseId={view.id} status={view.status} action={startReviewAction} /> : null}
 
       <section>
-        <h2 className="text-xl font-light">{k(lang, "officer.case.suggestions")}</h2>
+        <h2 className="text-xl leading-snug font-semibold tracking-[-0.01em]">{k(lang, "officer.case.suggestions")}</h2>
         <p className="mt-2 text-sm">{k(lang, "officer.case.suggestion_note")}</p>
         {suggestAction && !canChooseRoute(view.status) ? <p className="mt-4 text-sm">{k(lang, "officer.ai.not_offered")}</p> : null}
         {suggestAction && canChooseRoute(view.status) ? (
@@ -165,8 +165,8 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
               <input type="hidden" name="suggestionId" value={newest.id} />
               <p className="text-sm">{k(lang, routeKey(newestRoute))}</p>
               {newestDetail ? <SuggestionDetailView lang={lang} detail={newestDetail} /> : null}
-              <textarea name="reason" aria-label={k(lang, "officer.case.reason")} className="w-full border p-2" rows={2} />
-              <div className="flex gap-2">
+              <textarea name="reason" aria-label={k(lang, "officer.case.reason")} className="w-full rounded-md border border-input bg-background p-3 text-base" rows={2} />
+              <div className="flex flex-wrap gap-3">
                 <Button type="submit" name="action" value="accept">{k(lang, "officer.case.accept")}</Button>
                 <Button type="submit" name="action" value="override">{k(lang, "officer.case.override")}</Button>
               </div>
@@ -177,7 +177,7 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
 
       {screening ? (
         <section aria-labelledby="screening-title" className="space-y-2">
-          <h2 id="screening-title" className="text-xl font-light">{k(lang, "officer.screening.title")}</h2>
+          <h2 id="screening-title" className="text-xl leading-snug font-semibold tracking-[-0.01em]">{k(lang, "officer.screening.title")}</h2>
           {screening.flags.includes("R14_OUT_OF_SCOPE_RESPONDENT") ? (
             <div className="space-y-1">
               <p className="text-sm">{k(lang, "officer.screening.r14_lead")}</p>
@@ -200,20 +200,20 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
       ) : null}
 
       <section>
-        <h2 className="text-xl font-light">{k(lang, "officer.case.route_title")}</h2>
+        <h2 className="text-xl leading-snug font-semibold tracking-[-0.01em]">{k(lang, "officer.case.route_title")}</h2>
         <form action={routeAction} className="mt-4 space-y-2">
           <input type="hidden" name="lang" value={lang} />
           <input type="hidden" name="caseId" value={view.id} />
           <input type="hidden" name="from" value={view.status} />
-          <select name="route" className="border p-2">
+          <select name="route" className="h-11 rounded-md border border-input bg-background px-3 text-base">
             {ROUTES.map((route) => <option key={route} value={route}>{k(lang, routeKey(route))}</option>)}
           </select>
           <p className="text-sm">{k(lang, "officer.case.reason_hint")}</p>
-          <textarea name="reason" aria-label={k(lang, "officer.case.reason")} className="w-full border p-2" rows={3} />
+          <textarea name="reason" aria-label={k(lang, "officer.case.reason")} className="w-full rounded-md border border-input bg-background p-3 text-base" rows={3} />
           {/* R03: the answer period, in working days. The default (10) and the limit (60) are app values, not law. */}
           <label htmlFor="working-days" className="block text-sm">{k(lang, "officer.case.working_days")}</label>
           <input id="working-days" type="number" name="workingDays" min={1} max={APP_SETTINGS.maxAnswerWorkingDays} step={1} inputMode="numeric"
-            defaultValue={DEFAULT_ADVOCATE_RESPONSE_DAYS.days} required aria-describedby="working-days-hint" className="w-24 border p-2" />
+            defaultValue={DEFAULT_ADVOCATE_RESPONSE_DAYS.days} required aria-describedby="working-days-hint" className="h-11 w-24 rounded-md border border-input bg-background px-3 text-base" />
           <p id="working-days-hint" className="text-sm">{k(lang, "officer.case.working_days_hint")}</p>
           {error === "working_days" ? <p role="alert" className="text-sm">{k(lang, "officer.error.working_days")}</p> : null}
           {error === "answer_open" ? <p role="alert" className="text-sm">{k(lang, "officer.error.answer_deadline_open")}</p> : null}
@@ -222,15 +222,15 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
       </section>
 
       <section>
-        <h2 className="text-xl font-light">{k(lang, "officer.draft.title")}</h2>
+        <h2 className="text-xl leading-snug font-semibold tracking-[-0.01em]">{k(lang, "officer.draft.title")}</h2>
         <form action={draftAction} className="mt-4 space-y-2">
           <input type="hidden" name="lang" value={lang} />
           <input type="hidden" name="caseId" value={view.id} />
-          <select name="kind" className="border p-2" aria-label={k(lang, "officer.draft.kind")}>
+          <select name="kind" className="h-11 rounded-md border border-input bg-background px-3 text-base" aria-label={k(lang, "officer.draft.kind")}>
             {DRAFT_KINDS.map((kind) => <option key={kind} value={kind}>{k(lang, `officer.draft.kind.${kind}`)}</option>)}
           </select>
-          <input name="amountKes" inputMode="numeric" placeholder={k(lang, "officer.draft.amount")} className="block w-full border p-2" />
-          <textarea name="lossCovers" aria-label={k(lang, "officer.draft.loss")} placeholder={k(lang, "officer.draft.loss")} className="block w-full border p-2" rows={2} />
+          <input name="amountKes" inputMode="numeric" placeholder={k(lang, "officer.draft.amount")} className="block h-11 w-full rounded-md border border-input bg-background px-3 text-base" />
+          <textarea name="lossCovers" aria-label={k(lang, "officer.draft.loss")} placeholder={k(lang, "officer.draft.loss")} className="block w-full rounded-md border border-input bg-background p-3 text-base" rows={2} />
           <label className="block text-sm"><input type="checkbox" name="matter" /> {k(lang, "officer.draft.matter")}</label>
           <label className="block text-sm"><input type="checkbox" name="civilSuit" /> {k(lang, "officer.draft.civil_suit")}</label>
           <Button type="submit">{k(lang, "officer.draft.create")}</Button>
@@ -238,7 +238,7 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
       </section>
 
       <section>
-        <h2 className="text-xl font-light">{k(lang, "officer.case.deadlines")}</h2>
+        <h2 className="text-xl leading-snug font-semibold tracking-[-0.01em]">{k(lang, "officer.case.deadlines")}</h2>
         <UnreadableLine lang={lang} unreadable={view.unreadable} section="deadlines" />
         <ul className="mt-4 space-y-1 text-sm">
           {view.deadlines.map((d, i) => {
@@ -254,7 +254,7 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
       </section>
 
       <section>
-        <h2 className="text-xl font-light">{k(lang, "officer.case.drafts")}</h2>
+        <h2 className="text-xl leading-snug font-semibold tracking-[-0.01em]">{k(lang, "officer.case.drafts")}</h2>
         <UnreadableLine lang={lang} unreadable={view.unreadable} section="drafts" />
         <ul className="mt-4 space-y-3 text-sm">
           {view.drafts.map((d) => (
@@ -291,7 +291,7 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
       {replyLink}
 
       <section>
-        <h2 className="text-xl font-light">{k(lang, "officer.case.audit")}</h2>
+        <h2 className="text-xl leading-snug font-semibold tracking-[-0.01em]">{k(lang, "officer.case.audit")}</h2>
         <UnreadableLine lang={lang} unreadable={view.unreadable} section="audit" />
         <ol className="mt-4 space-y-1 text-sm">
           {lines.map((line, i) => (
@@ -309,5 +309,5 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
 }
 
 export function Forbidden({ lang }: { lang: Lang }) {
-  return <main lang={lang} className="mx-auto max-w-md px-6 pt-12"><p>{k(lang, "officer.error.only_officers")}</p></main>;
+  return <main lang={lang} className="page pt-12 md:pt-16"><p className="text-lg">{k(lang, "officer.error.only_officers")}</p></main>;
 }

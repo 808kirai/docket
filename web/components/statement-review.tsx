@@ -25,7 +25,7 @@ export function StatementReviewTable({ lang, caseId, review, status, action }: {
   }
   return (
     <section aria-labelledby="statement-review-title" className="space-y-3 border-t pt-8">
-      <h2 id="statement-review-title" className="text-xl font-light">{t(lang, "officer.review.title")}</h2>
+      <h2 id="statement-review-title" className="text-xl leading-snug font-semibold tracking-[-0.01em]">{t(lang, "officer.review.title")}</h2>
       <p className="text-sm">{t(lang, "officer.review.lead")}</p>
       {/* The flag is the parser's check, stored at upload. It is a suggestion to look, not a verdict. */}
       {review?.check ? <p className="text-sm">{t(lang, FLAG_KEY[review.check])}</p> : null}

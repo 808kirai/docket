@@ -26,7 +26,7 @@ export function EvidenceUpload({ lang, caseId, stored, error, action }: {
   }
   return (
     <section aria-labelledby="evidence-upload-title" className="space-y-3 border-t pt-8">
-      <h2 id="evidence-upload-title" className="text-xl font-light">{t(lang, "officer.upload.title")}</h2>
+      <h2 id="evidence-upload-title" className="text-xl leading-snug font-semibold tracking-[-0.01em]">{t(lang, "officer.upload.title")}</h2>
       <p className="text-sm">{t(lang, "officer.upload.lead")}</p>
       {message ? <p role="status" className="text-sm">{message}</p> : null}
       <form action={action} className="grid gap-3 sm:max-w-md">

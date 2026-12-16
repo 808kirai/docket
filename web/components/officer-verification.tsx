@@ -24,7 +24,7 @@ export function VerificationPanel({
   const advocate = target.advocate;
   return (
     <section>
-      <h2 className="text-xl font-light">{label("officer.verify.title")}</h2>
+      <h2 className="text-xl leading-snug font-semibold tracking-[-0.01em]">{label("officer.verify.title")}</h2>
 
       {verified ? <p role="status" className="mt-4 text-sm">{label("officer.verify.recorded")}</p> : null}
       {error ? <p role="alert" className="mt-4 text-sm">{label("officer.error.verify")}</p> : null}
@@ -40,23 +40,23 @@ export function VerificationPanel({
           </p>
 
           <form method="get" action={path} className="mt-6 space-y-3 text-sm">
-            <h3 className="font-light">{label("officer.verify.search_heading")}</h3>
+            <h3 className="font-semibold">{label("officer.verify.search_heading")}</h3>
             <label className="block">
               {label("officer.verify.search_name")}
-              <input name="vq" defaultValue={query?.name ?? advocate.fullName} className="mt-1 block w-full max-w-md border px-3 py-2" />
+              <input name="vq" defaultValue={query?.name ?? advocate.fullName} className="mt-1 block h-11 w-full max-w-md rounded-md border border-input bg-background px-3 text-base" />
             </label>
             <label className="block">
               {label("officer.verify.search_adm")}
-              <input name="vadm" defaultValue={query?.admissionNo ?? advocate.admissionNo ?? ""} className="mt-1 block w-full max-w-md border px-3 py-2" />
+              <input name="vadm" defaultValue={query?.admissionNo ?? advocate.admissionNo ?? ""} className="mt-1 block h-11 w-full max-w-md rounded-md border border-input bg-background px-3 text-base" />
             </label>
-            <PendingSubmit native className="border px-4 py-2" idle={label("officer.verify.search_button")} pending={label("form.working")} />
+            <PendingSubmit variant="outline" idle={label("officer.verify.search_button")} pending={label("form.working")} />
           </form>
 
           {lookup ? (
             <form action={action} className="mt-6 space-y-3 text-sm">
               <input type="hidden" name="lang" value={lang} />
               <input type="hidden" name="caseId" value={target.caseId} />
-              <h3 className="font-light">{label("officer.verify.candidates")}</h3>
+              <h3 className="font-semibold">{label("officer.verify.candidates")}</h3>
               {lookup.matches.length === 0 ? (
                 <p>{label("officer.verify.none_found")}</p>
               ) : (
@@ -83,7 +83,7 @@ export function VerificationPanel({
                 <input type="radio" name="choice" value="not_on_roll" required />
                 <span>{label("officer.verify.choose_not_on_roll")}</span>
               </label>
-              <PendingSubmit native className="border px-4 py-2" idle={label("officer.verify.confirm_button")} pending={label("form.working")} />
+              <PendingSubmit variant="outline" idle={label("officer.verify.confirm_button")} pending={label("form.working")} />
             </form>
           ) : null}
         </>

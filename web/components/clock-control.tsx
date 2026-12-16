@@ -16,7 +16,7 @@ export function ClockControl({ lang, back, show, status, action }: {
   if (!show) return null;
   return (
     <section aria-labelledby="demo-clock-title" className="space-y-3 border-t pt-8">
-      <h2 id="demo-clock-title" className="text-xl font-light">{t(lang, "officer.clock.title")}</h2>
+      <h2 id="demo-clock-title" className="text-xl leading-snug font-semibold tracking-[-0.01em]">{t(lang, "officer.clock.title")}</h2>
       <p className="text-sm">{t(lang, "officer.clock.lead")}</p>
       {status ? <p role="status" className="text-sm">{t(lang, clockMessageKey(status))}</p> : null}
       <form action={action} className="flex flex-wrap items-end gap-3">

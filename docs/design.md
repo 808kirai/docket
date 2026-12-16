@@ -31,17 +31,18 @@ Light mode only: there is no dark theme and no theme switch **(tested)**.
 ## Type
 
 - Geist Sans for all text and Geist Mono for code only **(tested)**. No Inter, no serif.
-- Weights 300 to 600, never heavier **(tested)**. Page titles are large and light (300); headings 500; body 400.
+- Weights 300 to 600, never heavier **(tested)**. Page and section titles 600; labels and buttons 500 to 600; body 400.
 - The base size is 15px (Rahah: slightly smaller on computers). Lines stay under about 70 characters.
 - Money and file numbers use `tabular-nums` so digits line up, in Geist Sans, not a monospace font.
 - Sentence case everywhere. Small grey capital labels name the main areas of a working screen, such as a panel or column, and nothing else: never above a page title, never as decoration.
 
 ## Layout
 
-- A full-width slate top bar, then the synthetic-data strip, then content in a left-aligned column up to 64rem wide.
-- The top right of the bar holds the language switch: two pills, English and Kiswahili, each written in its own language, with the current one filled white. Each page shows one language only, never a translation underneath.
+- A slate top bar 64px tall, then the synthetic-data strip, then the content. All three use the full width of the screen through the shared `page` container: one side margin that grows with the screen (24px on a phone, up to 80px), and nothing centred in a narrow column **(tested)**. Long paragraphs stop at about 75 characters.
+- On a wide screen, pages use two columns instead of one long one: the home headline beside the five steps, the tracker and sign-in text beside their forms, the intake assistant beside the questions.
+- The bar is one row: the title on the left; on the right the language switch and then, on public pages, staff sign-in. On a phone the controls wrap under the title. The language switch is two pills, English and Kiswahili, each written in its own language, with the current one filled white. Each page shows one language only, never a translation underneath.
 - Cards have 12px corners and a hairline edge, with a soft shadow on the pale page. Only cards you can click lift (2px) on hover.
-- Buttons are pills. The primary button is brown with white text; the rest are outlined.
+- Buttons are pills at every size, 44px tall with 600-weight text **(tested)**, spaced 12px apart. The primary button is brown with white text; the rest have a clear dark outline. Links that act as buttons use the same shared style.
 - Popups, menus and toasts float on the layered `--float-shadow` over a softly blurred page.
 - Use cards for real objects (a case, a ledger line), not to chop a page into boxes.
 

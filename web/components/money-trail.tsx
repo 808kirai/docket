@@ -9,7 +9,7 @@ import { formatKsh } from "../lib/money/display";
 export function MoneyTrail({ lang, summary }: { lang: Lang; summary: LedgerSummary | null }) {
   const section = (body: ReactNode) => (
     <section aria-labelledby="money-trail-title" className="space-y-4 border-t pt-8">
-      <h2 id="money-trail-title" className="text-xl font-light">{t(lang, "officer.money.title")}</h2>
+      <h2 id="money-trail-title" className="text-xl leading-snug font-semibold tracking-[-0.01em]">{t(lang, "officer.money.title")}</h2>
       <p className="text-sm">{t(lang, "officer.money.lead")}</p>
       {body}
     </section>

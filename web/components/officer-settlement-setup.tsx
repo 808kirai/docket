@@ -31,14 +31,14 @@ export function OfficerSettlementSetup({ lang, caseId, result, action }: Props) 
   if (result === "saved") {
     return (
       <section aria-labelledby="settlement-title" className="space-y-3 border-t pt-8">
-        <h2 id="settlement-title" className="text-xl font-light">{t(lang, "officer.settlement.title")}</h2>
+        <h2 id="settlement-title" className="text-xl leading-snug font-semibold tracking-[-0.01em]">{t(lang, "officer.settlement.title")}</h2>
         <p role="status" className="text-sm">{t(lang, "officer.settlement.done")}</p>
       </section>
     );
   }
   return (
     <section aria-labelledby="settlement-title" className="space-y-4 border-t pt-8">
-      <h2 id="settlement-title" className="text-xl font-light">{t(lang, "officer.settlement.title")}</h2>
+      <h2 id="settlement-title" className="text-xl leading-snug font-semibold tracking-[-0.01em]">{t(lang, "officer.settlement.title")}</h2>
       <p className="text-sm">{t(lang, "officer.settlement.lead")}</p>
       {result && result !== "saved" ? (
         <p role="alert" className="text-sm text-destructive">{t(lang, ERRORS[result] ?? "officer.settlement.error.save_failed")}</p>
@@ -48,7 +48,7 @@ export function OfficerSettlementSetup({ lang, caseId, result, action }: Props) 
         <input type="hidden" name="caseId" value={caseId} />
         <label className="flex flex-col gap-1 text-sm">
           {t(lang, "officer.settlement.terms")}
-          <textarea name="terms" rows={3} maxLength={2000} className="w-full border p-2" />
+          <textarea name="terms" rows={3} maxLength={2000} className="w-full rounded-md border border-input bg-background p-3 text-base" />
         </label>
         <fieldset className="space-y-3">
           <legend className="text-sm font-medium">{t(lang, "officer.settlement.instalments")}</legend>
@@ -65,7 +65,7 @@ export function OfficerSettlementSetup({ lang, caseId, result, action }: Props) 
             </div>
           ))}
         </fieldset>
-        <PendingSubmit native className="rounded-md border px-4 py-2 text-sm" idle={t(lang, "officer.settlement.submit")} pending={t(lang, "form.working")} />
+        <PendingSubmit variant="outline" idle={t(lang, "officer.settlement.submit")} pending={t(lang, "form.working")} />
       </form>
     </section>
   );
