@@ -120,7 +120,7 @@ advocate reply test fails against the live site. Never paste these values into a
 ## Status
 
 **The persona flows are run by hand against the hosted demo database, not in CI.** Hand runs have found bugs, and the
-fixes are in the PRs that made them (for example #120 and #138). No full pass is recorded. The home and complainant
+fixes are in the PRs that made them (for example #120 and #138). The last full run against the live site, on 16 December 2026, passed 24 and skipped 2 (the two demo-clock checks). The home and complainant
 intake pages run without a database and have been run locally. Anything marked skip or fixme below has not been run at all.
 
 ## What runs
