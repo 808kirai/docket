@@ -33,8 +33,11 @@ export async function confirmPayment(formData: FormData): Promise<void> {
   redirect(`${path}?settle=${code}`);
 }
 
-/** Confirms one unpaid instalment of this case. Returns the outcome as a code. */
-export async function confirm(caseId: string, instalmentId: string): Promise<ConfirmCode> {
+/**
+ * Confirms one unpaid instalment of this case. Returns the outcome as a code. Not exported: in a 'use server' file every
+ * export is an action anyone can call, and this one has no staff or UUID check of its own (confirmPayment does both).
+ */
+async function confirm(caseId: string, instalmentId: string): Promise<ConfirmCode> {
   let rest;
   try {
     rest = await officerRest();
