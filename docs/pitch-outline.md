@@ -60,7 +60,7 @@ Ten slides, about ten minutes, with the live demo in the middle. Each slide has 
 - Run it from `docs/demo-script.md`: five minutes, with a recorded backup for each step that can fail.
 - The USSD channel is tested in code; it has not yet been run against Africa's Talking here.
 
-**Speaker note:** Follow the demo script step by step. If a step fails, show the recording and move on. Do not rehearse wrong PINs on the demo case: it locks for 15 minutes.
+**Speaker note:** Follow the demo script step by step. If a step fails, show the recording and move on. Check the demo case on the web tracker at most five times in 15 minutes, rehearsals included: every check counts.
 
 ---
 
@@ -74,7 +74,7 @@ Ten slides, about ten minutes, with the live demo in the middle. Each slide has 
 
 ---
 
-## 8. Privacy: the model sees redacted text only
+## 8. Privacy: personal details are masked before the model
 
 - Personal details (ID numbers, phone numbers, names) are masked by rules before any model call, and the model receives the text only after that masking. The masking misses some details: it finds 91.3% on a test set it was never tuned on, and names are what it misses.
 - Access is limited by role, and uploaded statements sit in private storage behind signed links.
@@ -98,6 +98,6 @@ Ten slides, about ten minutes, with the live demo in the middle. Each slide has 
 
 - Redaction recall: better name detection to close the gap to the 99.0% target, measured on a fresh independent set.
 - Route suggestions: more repeats and a larger test set, and find why some model calls fail.
-- Check the hosted database end to end, and replace the mock advocate register with a live verification source.
+- Replace the mock advocate register with a live verification source.
 
 **Speaker note:** End on the gap. Say what needs to happen before the system is used on a real file, and who it needs to be checked by.

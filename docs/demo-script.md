@@ -16,7 +16,7 @@ Every step is on main and runs on the live site. If a step's screen differs on t
 4. **Brian's file reference and PIN are given privately with the logins.** The seed prints them for the rehearsal database. The advocate's reply link is made on the officer screen in step 5.
 5. **Do not run the AI eval on a demo or recording day.** The eval and the live site share the same Gemini quota, and step 12 needs it.
 6. **Brian's case is used once, in order.** The clock skips and the reply change it. Re-seed before the next run.
-7. **Do not rehearse wrong PINs on Brian's case.** Five wrong tries lock that case for 15 minutes. See step 13.
+7. **Check Brian's case on the web tracker at most five times in 15 minutes, rehearsals included.** Every check counts, right PIN or wrong. After five, the tracker says "Too many tries. Wait a few minutes and try again." See step 13.
 8. Keep the recorded backup video open in a second window (see the fallbacks at the end).
 9. Find the links before the room does. From the home page: "Make a complaint" goes to `/intake`, "Check your case" goes to `/track`, and "Staff sign-in" is the button under the language switch at the top right, which goes to `/staff/sign-in`. In Kiswahili, the same pages are under `/sw/`.
 
@@ -142,7 +142,7 @@ Every step is on main and runs on the live site. If a step's screen differs on t
 - **Say:** "The same status shows on the web tracker, on USSD and on SMS. Brian does not need an account."
 - **Expect, web:** "Status" and "Next step", with the same status as the case page. The Kiswahili page has a Kiswahili form, but the answer for Brian's Sheng case comes back in English; see the known gaps.
 - **Expect, USSD:** "Welcome to ACC / 1. Check my case", then "Case <reference>: <status>".
-- **Lockout: do not rehearse wrong PINs on Brian's case.** Five wrong tries lock that case for 15 minutes. A wrong PIN and a locked case both show the same refusal on the web: "We could not find a case with those details, or too many attempts were made. Check the reference and PIN, or try again later." USSD shows "Too many attempts. Please try again later." when locked. To rehearse a wrong PIN, use a different case reference, or wait 15 minutes.
+- **Limit: check Brian's case on the web tracker at most five times in 15 minutes, rehearsals included.** Every web check counts, right PIN or wrong; after five the tracker says "Too many tries. Wait a few minutes and try again." A wrong PIN shows "We could not find a case with those details, or too many attempts were made. Check the reference and PIN, or try again later." On USSD only wrong tries count, and five lock the case: "Too many attempts. Please try again later." To rehearse, use a different case reference, or wait 15 minutes.
 - **If it fails:** check the sandbox is set up for USSD. Show the recorded video, and say the USSD channel is tested in code but not yet run against Africa's Talking here.
 
 ### Optional: drafts and four eyes
