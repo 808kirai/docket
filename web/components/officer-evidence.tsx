@@ -6,7 +6,7 @@ import type { EvidenceView } from "@/lib/officer/evidence";
 export function EvidencePanel({ lang, view }: { lang: Lang; view: EvidenceView }) {
   return (
     <section>
-      <h2 className="text-xl font-light">{t(lang, "officer.evidence.title" as MessageKey)}</h2>
+      <h2 className="text-xl leading-snug font-semibold tracking-[-0.01em]">{t(lang, "officer.evidence.title" as MessageKey)}</h2>
       {view.missing.length === 0 ? (
         <p className="mt-4 text-sm">{t(lang, "officer.evidence.none" as MessageKey)}</p>
       ) : (

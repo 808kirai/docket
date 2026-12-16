@@ -9,20 +9,21 @@ const HOME_FOR: Record<Lang, string> = { en: "/", sw: "/sw" };
 export const STAFF_SIGN_IN_FOR: Record<Lang, string> = { en: "/staff/sign-in", sw: "/sw/staff/sign-in" };
 
 // The ACC-style slate top bar and the synthetic-data strip every page carries (M14).
-// Top right, against the edge of the bar: a two-option language switch. The current language
-// is the filled pill; the other is a link to the same page in that language. Under it, on public
-// pages, a small outlined pill goes to staff sign-in (staff pages have their own nav). The title
-// stays in the content column, with room kept on narrow screens so it never runs under the switch.
+// One row, 64px tall (on a phone the controls wrap under the title), on the same left edge as the page: the title on the left; on the right the
+// two-option language switch (the current language is the filled pill, the other is a link to the
+// same page in that language) and then, on public pages, an outlined pill to staff sign-in (staff
+// pages have their own nav).
 export function SiteHeader({ lang, staff = false }: { lang: Lang; staff?: boolean }) {
   return (
     <>
-      <header className="relative bg-slate text-on-slate">
-        <div className={`mx-auto flex ${staff ? "h-14" : "h-20"} w-full max-w-6xl items-center px-6 pr-48 lg:pr-6`}>
-          <Link href={HOME_FOR[lang]} className="truncate font-medium hover:underline focus-visible:outline-cyan">
-            {t(lang, "app.shortName")}
-          </Link>
-        </div>
-        <div className="absolute top-1/2 right-6 flex -translate-y-1/2 flex-col items-end gap-1.5">
+      <header className="page flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-slate py-3 text-on-slate sm:flex-nowrap sm:py-0">
+        <Link
+          href={HOME_FOR[lang]}
+          className="min-w-0 truncate text-base font-semibold tracking-[-0.01em] hover:underline focus-visible:outline-cyan md:text-lg"
+        >
+          {t(lang, "app.shortName")}
+        </Link>
+        <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:gap-3">
           {/* Until the address is known the switch links to the other language's home page. */}
           <Suspense fallback={<LanguageLinks lang={lang} hrefs={HOME_FOR} />}>
             <LanguageSwitch lang={lang} />
@@ -30,7 +31,7 @@ export function SiteHeader({ lang, staff = false }: { lang: Lang; staff?: boolea
           {staff ? null : (
             <Link
               href={STAFF_SIGN_IN_FOR[lang]}
-              className="rounded-full border border-on-slate/40 px-3 py-1 text-xs font-medium text-on-slate transition-[background-color,transform] duration-150 ease-out hover:bg-on-slate/10 focus-visible:outline-cyan motion-safe:active:scale-[0.97]"
+              className="inline-flex h-9 items-center rounded-full border border-on-slate/50 px-3 text-xs font-semibold sm:px-4 sm:text-sm whitespace-nowrap text-on-slate transition-[background-color,transform] duration-150 ease-out hover:bg-on-slate/10 focus-visible:outline-cyan motion-safe:active:scale-[0.97]"
             >
               {t(lang, "nav.staffSignIn")}
             </Link>
@@ -38,7 +39,7 @@ export function SiteHeader({ lang, staff = false }: { lang: Lang; staff?: boolea
         </div>
       </header>
       <div className="border-b border-border bg-muted">
-        <p role="note" className="mx-auto w-full max-w-6xl px-6 py-2 text-sm text-muted-foreground">
+        <p role="note" className="page py-2 text-sm text-foreground/80">
           {t(lang, "banner.syntheticData")}
         </p>
       </div>

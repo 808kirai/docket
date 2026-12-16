@@ -30,7 +30,7 @@ export function OfficerSettlementTracker({ lang, caseId, tracker, status, action
 
   return (
     <section aria-labelledby="settlement-title" className="space-y-3 border-t pt-8">
-      <h2 id="settlement-title" className="text-xl font-light">{t(lang, "officer.payment.title")}</h2>
+      <h2 id="settlement-title" className="text-xl leading-snug font-semibold tracking-[-0.01em]">{t(lang, "officer.payment.title")}</h2>
       <p className="text-sm">{t(lang, "officer.payment.lead")}</p>
       {tracker?.missed ? <p role="alert" className="text-sm">{t(lang, "instalment.missed.notice")}</p> : null}
       {message ? <p role="status" className="text-sm">{message}</p> : null}

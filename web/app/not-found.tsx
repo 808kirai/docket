@@ -1,20 +1,20 @@
 // The fallback for an address outside both language groups (for example /anything). Each language group has its own
-// not-found page, so this one only needs to be plain, in English and with a way home.
-import Link from "next/link";
+// not-found page; this one sits outside their layouts, so it loads Geist itself and shows the same English page
+// (header, strip and a way home) instead of a bare page in the browser's default font.
+import { Geist } from "next/font/google";
 import "./globals.css";
-import { t } from "@/lib/i18n";
+import { NotFoundPage } from "@/components/not-found-page";
+
+const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
 export default function NotFound() {
   return (
     <html lang="en">
       <body className="min-h-full flex flex-col">
-        <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-6 pt-12 pb-24">
-          <h1 className="text-3xl leading-[1.12] font-light tracking-[-0.02em]">{t("en", "notFound.title")}</h1>
-          <p className="text-base leading-relaxed">{t("en", "notFound.lead")}</p>
-          <Link href="/" className="inline-block rounded-full border px-5 py-2.5 text-sm font-medium">
-            {t("en", "notFound.backHome")}
-          </Link>
-        </main>
+        {/* The font goes on a wrapper: Next may not keep attributes set on <html> in this file. */}
+        <div className={`${geistSans.variable} flex flex-1 flex-col font-sans antialiased`}>
+          <NotFoundPage lang="en" />
+        </div>
       </body>
     </html>
   );

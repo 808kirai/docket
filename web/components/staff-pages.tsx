@@ -5,6 +5,7 @@ import type { StaffRole } from "@/lib/staff/guard";
 import { t, type Lang, type MessageKey } from "@/lib/i18n";
 import { signInErrorKey } from "@/lib/staff/error-keys";
 import { StaffNav } from "./staff-nav";
+import { FIELD, PAGE_TITLE } from "@/lib/ui/type";
 
 const ROLE_KEYS: Record<StaffRole, MessageKey> = {
   officer: "staff.role.officer",
@@ -15,13 +16,18 @@ const ROLE_KEYS: Record<StaffRole, MessageKey> = {
   complainant: "staff.error.not_staff",
 };
 
-function Frame({ lang, title, role = null, children }: { lang: Lang; title: string; role?: string | null; children: React.ReactNode }) {
+function Frame({ lang, title, lead, role = null, children }: { lang: Lang; title: string; lead?: string; role?: string | null; children: React.ReactNode }) {
   return (
     <div lang={lang} className="flex flex-1 flex-col">
-      <main className="mx-auto w-full max-w-md flex-1 px-6 pt-12 pb-24">
-        {role ? <div className="mb-8"><StaffNav lang={lang} role={role} /></div> : null}
-        <h1 className="text-3xl leading-[1.12] font-light tracking-[-0.02em]">{title}</h1>
-        <div className="mt-8">{children}</div>
+      <main className="page flex-1 pt-12 pb-24 md:pt-16">
+        {role ? <div className="mb-10"><StaffNav lang={lang} role={role} /></div> : null}
+        <div className="grid gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="space-y-4">
+            <h1 className={PAGE_TITLE}>{title}</h1>
+            {lead ? <p className="max-w-[60ch] text-lg leading-relaxed text-foreground/80">{lead}</p> : null}
+          </div>
+          <div>{children}</div>
+        </div>
       </main>
     </div>
   );
@@ -29,23 +35,22 @@ function Frame({ lang, title, role = null, children }: { lang: Lang; title: stri
 
 export function StaffSignIn({ lang, error, next }: { lang: Lang; error: string | null; next: string }) {
   return (
-    <Frame lang={lang} title={t(lang, "staff.signIn.title")}>
-      <p className="text-base leading-relaxed text-muted-foreground">{t(lang, "staff.signIn.lead")}</p>
+    <Frame lang={lang} title={t(lang, "staff.signIn.title")} lead={t(lang, "staff.signIn.lead")}>
       {error ? (
-        <p role="alert" className="mt-6 rounded-xl border border-destructive p-4 text-base text-destructive">
+        <p role="alert" className="mb-6 rounded-xl border border-destructive p-4 text-base text-destructive">
           {t(lang, signInErrorKey(error))}
         </p>
       ) : null}
-      <form action={signIn} className="mt-6 flex flex-col gap-5">
+      <form action={signIn} className="flex flex-col gap-5 rounded-lg border border-border bg-card p-6 shadow-[var(--card-shadow)] md:p-8">
         <input type="hidden" name="lang" value={lang} />
         <input type="hidden" name="next" value={next} />
-        <label className="flex flex-col gap-2 text-base">
+        <label className="flex flex-col gap-2 font-medium">
           {t(lang, "staff.email")}
-          <input name="email" type="email" autoComplete="username" required maxLength={254} className="rounded-md border px-3 py-2" />
+          <input name="email" type="email" autoComplete="username" required maxLength={254} className={FIELD} />
         </label>
-        <label className="flex flex-col gap-2 text-base">
+        <label className="flex flex-col gap-2 font-medium">
           {t(lang, "staff.password")}
-          <input name="password" type="password" autoComplete="current-password" required maxLength={512} className="rounded-md border px-3 py-2" />
+          <input name="password" type="password" autoComplete="current-password" required maxLength={512} className={FIELD} />
         </label>
         <div>
           <PendingSubmit idle={t(lang, "staff.submit")} pending={t(lang, "staff.signingIn")} />
@@ -60,8 +65,8 @@ export function StaffHome({ lang, result }: { lang: Lang; result: { status: "ok"
     <Frame lang={lang} title={t(lang, "staff.home.title")} role={result.status === "ok" ? result.role : null}>
       {result.status === "ok" ? (
         <>
-          <p className="text-base">
-            {t(lang, "staff.home.signedInAs")} <span className="font-medium">{t(lang, ROLE_KEYS[result.role])}</span>
+          <p className="text-lg">
+            {t(lang, "staff.home.signedInAs")} <span className="font-semibold">{t(lang, ROLE_KEYS[result.role])}</span>
           </p>
         </>
       ) : (

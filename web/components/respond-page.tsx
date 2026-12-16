@@ -66,11 +66,11 @@ export function RespondPage({ lang, token, data, done, error }: Props) {
                 ))}
                 <label className="flex flex-col gap-1 text-sm">
                   {message("respond.amountLabel")}
-                  <input name={`amount_${line.id}`} inputMode="decimal" autoComplete="off" className="max-w-[16rem] rounded-md border px-3 py-2 tabular-nums" />
+                  <input name={`amount_${line.id}`} inputMode="decimal" autoComplete="off" className="h-11 max-w-[16rem] rounded-md border border-input bg-background px-3 text-base tabular-nums" />
                 </label>
                 <label className="flex flex-col gap-1 text-sm">
                   {message("respond.reasonLabel")}
-                  <select name={`reason_${line.id}`} defaultValue="" className="max-w-[20rem] rounded-md border px-3 py-2">
+                  <select name={`reason_${line.id}`} defaultValue="" className="h-11 max-w-[20rem] rounded-md border border-input bg-background px-3 text-base">
                     <option value="" />
                     {REASONS.map((reason) => (
                       <option key={reason} value={reason}>{message(`respond.reason.${reason}`)}</option>
@@ -84,7 +84,7 @@ export function RespondPage({ lang, token, data, done, error }: Props) {
 
         <label className="flex flex-col gap-2 text-base">
           {message("respond.statementLabel")}
-          <textarea name="statement" rows={5} maxLength={20000} className="rounded-md border px-3 py-2" />
+          <textarea name="statement" rows={5} maxLength={20000} className="rounded-md border border-input bg-background px-3 py-2 text-base" />
         </label>
 
         <div>
@@ -101,11 +101,11 @@ export function RespondPage({ lang, token, data, done, error }: Props) {
   return (
     <div lang={lang} className="flex flex-1 flex-col">
       <SiteHeader lang={lang} />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 pt-12 pb-24">
-        <h1 className="text-4xl leading-[1.08] font-light tracking-[-0.02em]">{message("respond.title")}</h1>
+      <main className="page flex-1 pt-12 pb-24 md:pt-16">
+        <h1 className="text-3xl leading-[1.1] font-semibold tracking-[-0.02em] text-balance md:text-4xl">{message("respond.title")}</h1>
         {data?.state === "open" && !done && !error ? (
           <>
-            <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{message("respond.lead")}</p>
+            <p className="mt-4 max-w-[75ch] text-lg leading-relaxed text-foreground/80">{message("respond.lead")}</p>
             {data.lastDay ? (
               <p className="mt-4 text-base">
                 {message("respond.lastDay")}: <span className="tabular-nums">{data.lastDay}</span>

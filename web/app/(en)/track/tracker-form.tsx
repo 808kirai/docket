@@ -4,6 +4,8 @@
 import { useActionState } from "react";
 import { t, type Lang, type MessageKey } from "../../../lib/i18n";
 import { RATE_LIMITED_KEY } from "../../../lib/rate-limit/messages";
+import { buttonVariants } from "../../../components/ui/button";
+import { FIELD } from "../../../lib/ui/type";
 import { checkCase, type TrackState } from "./actions";
 
 const START: TrackState = { state: "idle" };
@@ -14,20 +16,20 @@ export function TrackerForm({ lang }: { lang: Lang }) {
   return (
     <form action={action} className="space-y-6">
       <input type="hidden" name="lang" value={lang} />
-      <label className="block text-sm">
+      <label className="block font-medium">
         {label("track.ref_label")}
-        <input name="ref" required autoComplete="off" spellCheck={false} className="mt-1 block w-full border px-3 py-2" />
+        <input name="ref" required autoComplete="off" spellCheck={false} className={`mt-2 ${FIELD}`} />
       </label>
-      <label className="block text-sm">
+      <label className="block font-medium">
         {label("track.pin_label")}
-        <input name="pin" type="password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required autoComplete="off" className="mt-1 block w-full border px-3 py-2" />
+        <input name="pin" type="password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required autoComplete="off" className={`mt-2 ${FIELD}`} />
       </label>
-      <button type="submit" disabled={pending} className="border px-4 py-2 text-sm">
+      <button type="submit" disabled={pending} className={buttonVariants()}>
         {pending ? label("track.checking") : label("track.submit")}
       </button>
 
       {state.state === "found" ? (
-        <div role="status" className="space-y-2 text-sm">
+        <div role="status" className="space-y-2 rounded-md bg-muted p-4">
           <p>{label("track.result_status")}: {state.status}</p>
           <p>{label("track.result_next")}: {state.next}</p>
         </div>

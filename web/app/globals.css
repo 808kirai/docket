@@ -133,6 +133,13 @@
   }
 }
 
+/* Layout: docs/design.md. Every page uses the full width of the screen, with one side margin
+   that grows with the screen. Header, strip and content start at the same left edge. */
+@utility page {
+  width: 100%;
+  padding-inline: clamp(1.5rem, 5vw, 5rem);
+}
+
 /* Motion: docs/design.md. Motion answers what someone does. The only unprompted motion is a
    one-time entrance on rare, explanatory pages, choreographed per element with `enter`:
    each element sets --delay (shrinking gaps, never uniform), --rise and --dur. */

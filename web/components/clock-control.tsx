@@ -16,7 +16,7 @@ export function ClockControl({ lang, back, show, status, action }: {
   if (!show) return null;
   return (
     <section aria-labelledby="demo-clock-title" className="space-y-3 border-t pt-8">
-      <h2 id="demo-clock-title" className="text-xl font-light">{t(lang, "officer.clock.title")}</h2>
+      <h2 id="demo-clock-title" className="text-xl leading-snug font-semibold tracking-[-0.01em]">{t(lang, "officer.clock.title")}</h2>
       <p className="text-sm">{t(lang, "officer.clock.lead")}</p>
       {status ? <p role="status" className="text-sm">{t(lang, clockMessageKey(status))}</p> : null}
       <form action={action} className="flex flex-wrap items-end gap-3">
@@ -24,7 +24,7 @@ export function ClockControl({ lang, back, show, status, action }: {
         <input type="hidden" name="back" value={back} />
         <label className="flex flex-col gap-1 text-sm">
           {t(lang, "officer.clock.days")}
-          <select name="days" defaultValue="1" className="h-9 rounded-md border bg-background px-2">
+          <select name="days" defaultValue="1" className="h-9 max-w-full rounded-md border bg-background px-2">
             {CLOCK_DAY_CHOICES.map((days) => (
               <option key={days} value={days}>{days}</option>
             ))}

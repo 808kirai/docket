@@ -22,7 +22,7 @@ export function OfficerReplyLink({ lang, caseId, action }: { lang: Lang; caseId:
   const label = (key: string) => t(lang, key as MessageKey);
   return (
     <section>
-      <h2 className="text-xl font-light">{label("officer.replyLink.title")}</h2>
+      <h2 className="text-xl leading-snug font-semibold tracking-[-0.01em]">{label("officer.replyLink.title")}</h2>
       <form action={formAction} className="mt-4 space-y-3">
         <input type="hidden" name="lang" value={lang} />
         <input type="hidden" name="caseId" value={caseId} />
@@ -38,7 +38,7 @@ export function OfficerReplyLink({ lang, caseId, action }: { lang: Lang; caseId:
               readOnly
               value={`${window.location.origin}${state.path}`}
               onFocus={(event) => event.currentTarget.select()}
-              className="mt-1 block w-full border px-3 py-2 font-mono text-xs"
+              className="mt-1 block w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs"
             />
           </label>
         </div>
