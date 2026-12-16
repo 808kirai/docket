@@ -18,7 +18,7 @@ Every step is on main and runs on the live site. If a step's screen differs on t
 6. **Brian's case is used once, in order.** The clock skips and the reply change it. Re-seed before the next run.
 7. **Check Brian's case on the web tracker at most five times in 15 minutes, rehearsals included.** Every check counts, right PIN or wrong. After five, the tracker says "Too many tries. Wait a few minutes and try again." See step 13.
 8. Keep the recorded backup video open in a second window (see the fallbacks at the end).
-9. Find the links before the room does. From the home page: "Make a complaint" goes to `/intake`, "Check your case" goes to `/track`, and "Staff sign-in" is the button under the language switch at the top right, which goes to `/staff/sign-in`. In Kiswahili, the same pages are under `/sw/`.
+9. Find the links before the room does. From the home page: "Make a complaint" goes to `/intake`, "Check your case" goes to `/track`, and "Staff sign-in" is the button next to the language switch at the top right (on a phone it sits under the site name), which goes to `/staff/sign-in`. In Kiswahili, the same pages are under `/sw/`.
 
 ## Words to use
 
@@ -34,7 +34,7 @@ Every step is on main and runs on the live site. If a step's screen differs on t
 - **Persona:** me, the presenter.
 - **Click path:** the live site home page.
 - **Say:** "This prototype is for the Advocates Complaints Commission. It runs on made-up data. It suggests, and officers decide."
-- **Expect:** the home page with "Make a complaint" and "Check your case", and "Staff sign-in" under the language switch. The made-up-data notice is on every page.
+- **Expect:** the home page with "Make a complaint" and "Check your case", and "Staff sign-in" next to the language switch. The made-up-data notice is on every page.
 - **If it fails:** go straight to step 2, and say the page is loading slowly.
 
 ### 2. Brian makes a complaint (0:35)
