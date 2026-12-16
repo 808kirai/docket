@@ -52,6 +52,23 @@ This split was run on the user's request.
 
 Missed: recall (94.8% against 99.0%).
 
+## redaction (independent set)
+
+This split was run on the user's request.
+
+- Run: `redaction-20261215T162013Z` at commit `bc7606b4893e`
+- Model: none (rules and code only) (provider: none); prompt version: none
+- Dataset: `eval/data/redaction-independent.jsonl`, n = 120, sha256 `af41adf8583df7ce6ff384a1ff685826684287ab4bb46b6411ef213189b300e3`
+- Repeats: 3
+- **labels not person-reviewed**: no label in this dataset has a reviewer (reviewed_by is null).
+
+| Metric | Measured | n | 95% interval | Target | Status |
+| --- | --- | --- | --- | --- | --- |
+| recall | 91.3% | 286 | 87.4% to 94.0% | 99.0% | missed |
+| precision | 88.1% | 302 | 83.9% to 91.3% | 90.0% | missed |
+
+Missed: recall (91.3% against 99.0%), precision (88.1% against 90.0%).
+
 ## checklist-dev (dev set)
 
 - Run: `checklist-dev-20261209T091633Z` at commit `ac1d74276c5b`

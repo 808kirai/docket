@@ -1,0 +1,232 @@
+{
+  "run_id": "redaction-20261215T162013Z",
+  "suite": "redaction",
+  "split": "independent",
+  "started_at": "2026-12-15T16:20:13.787665+00:00",
+  "commit": "bc7606b4893ee45ac429b226df2685a553836968",
+  "model": "none (rules and code only)",
+  "provider": "none",
+  "prompt_version": "none",
+  "repeats": 3,
+  "dataset": {
+    "file": "eval/data/redaction-independent.jsonl",
+    "sha256": "af41adf8583df7ce6ff384a1ff685826684287ab4bb46b6411ef213189b300e3",
+    "n": 120
+  },
+  "labels": "labels not person-reviewed",
+  "user_requested": true,
+  "metrics": {
+    "per_repeat": [
+      {
+        "recall": {
+          "successes": 261,
+          "n": 286,
+          "rate": 0.9125874125874126,
+          "low": 0.8741468924720587,
+          "high": 0.9400913499113325
+        },
+        "precision": {
+          "successes": 266,
+          "n": 302,
+          "rate": 0.8807947019867549,
+          "low": 0.8393832789982271,
+          "high": 0.9126403377045765
+        },
+        "recall_by_kind": {
+          "account": {
+            "successes": 14,
+            "n": 15,
+            "rate": 0.9333333333333333,
+            "low": 0.7018347012621998,
+            "high": 0.9881331045067315
+          },
+          "email": {
+            "successes": 25,
+            "n": 25,
+            "rate": 1.0,
+            "low": 0.8668077490609515,
+            "high": 0.9999999999999999
+          },
+          "id_number": {
+            "successes": 33,
+            "n": 33,
+            "rate": 1.0,
+            "low": 0.895730002457548,
+            "high": 1.0
+          },
+          "kra_pin": {
+            "successes": 12,
+            "n": 12,
+            "rate": 1.0,
+            "low": 0.7575059933447592,
+            "high": 1.0
+          },
+          "person": {
+            "successes": 111,
+            "n": 135,
+            "rate": 0.8222222222222222,
+            "low": 0.7490902943392974,
+            "high": 0.8775236921382976
+          },
+          "phone": {
+            "successes": 66,
+            "n": 66,
+            "rate": 1.0,
+            "low": 0.9449974429864586,
+            "high": 0.9999999999999999
+          }
+        }
+      },
+      {
+        "recall": {
+          "successes": 261,
+          "n": 286,
+          "rate": 0.9125874125874126,
+          "low": 0.8741468924720587,
+          "high": 0.9400913499113325
+        },
+        "precision": {
+          "successes": 266,
+          "n": 302,
+          "rate": 0.8807947019867549,
+          "low": 0.8393832789982271,
+          "high": 0.9126403377045765
+        },
+        "recall_by_kind": {
+          "account": {
+            "successes": 14,
+            "n": 15,
+            "rate": 0.9333333333333333,
+            "low": 0.7018347012621998,
+            "high": 0.9881331045067315
+          },
+          "email": {
+            "successes": 25,
+            "n": 25,
+            "rate": 1.0,
+            "low": 0.8668077490609515,
+            "high": 0.9999999999999999
+          },
+          "id_number": {
+            "successes": 33,
+            "n": 33,
+            "rate": 1.0,
+            "low": 0.895730002457548,
+            "high": 1.0
+          },
+          "kra_pin": {
+            "successes": 12,
+            "n": 12,
+            "rate": 1.0,
+            "low": 0.7575059933447592,
+            "high": 1.0
+          },
+          "person": {
+            "successes": 111,
+            "n": 135,
+            "rate": 0.8222222222222222,
+            "low": 0.7490902943392974,
+            "high": 0.8775236921382976
+          },
+          "phone": {
+            "successes": 66,
+            "n": 66,
+            "rate": 1.0,
+            "low": 0.9449974429864586,
+            "high": 0.9999999999999999
+          }
+        }
+      },
+      {
+        "recall": {
+          "successes": 261,
+          "n": 286,
+          "rate": 0.9125874125874126,
+          "low": 0.8741468924720587,
+          "high": 0.9400913499113325
+        },
+        "precision": {
+          "successes": 266,
+          "n": 302,
+          "rate": 0.8807947019867549,
+          "low": 0.8393832789982271,
+          "high": 0.9126403377045765
+        },
+        "recall_by_kind": {
+          "account": {
+            "successes": 14,
+            "n": 15,
+            "rate": 0.9333333333333333,
+            "low": 0.7018347012621998,
+            "high": 0.9881331045067315
+          },
+          "email": {
+            "successes": 25,
+            "n": 25,
+            "rate": 1.0,
+            "low": 0.8668077490609515,
+            "high": 0.9999999999999999
+          },
+          "id_number": {
+            "successes": 33,
+            "n": 33,
+            "rate": 1.0,
+            "low": 0.895730002457548,
+            "high": 1.0
+          },
+          "kra_pin": {
+            "successes": 12,
+            "n": 12,
+            "rate": 1.0,
+            "low": 0.7575059933447592,
+            "high": 1.0
+          },
+          "person": {
+            "successes": 111,
+            "n": 135,
+            "rate": 0.8222222222222222,
+            "low": 0.7490902943392974,
+            "high": 0.8775236921382976
+          },
+          "phone": {
+            "successes": 66,
+            "n": 66,
+            "rate": 1.0,
+            "low": 0.9449974429864586,
+            "high": 0.9999999999999999
+          }
+        }
+      }
+    ],
+    "recall": {
+      "rate": 0.9125874125874126,
+      "n": 286,
+      "low": 0.8741468924720587,
+      "high": 0.9400913499113325,
+      "repeats": 3
+    },
+    "precision": {
+      "rate": 0.8807947019867549,
+      "n": 302,
+      "low": 0.8393832789982271,
+      "high": 0.9126403377045765,
+      "repeats": 3
+    }
+  },
+  "targets": {
+    "recall": 0.99,
+    "precision": 0.9
+  },
+  "missed": [
+    {
+      "metric": "recall",
+      "target": 0.99,
+      "measured": 0.9125874125874126
+    },
+    {
+      "metric": "precision",
+      "target": 0.9,
+      "measured": 0.8807947019867549
+    }
+  ]
+}

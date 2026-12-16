@@ -1,0 +1,9 @@
+{
+  "file": "redaction-independent.jsonl",
+  "texts": 120,
+  "labels": "template-labelled by construction",
+  "reviewed_by": null,
+  "generator": "eval/generators/redaction_independent.py --seed 20261215",
+  "blind": true,
+  "note": "Synthetic. Written from templates by a separate generator, made without reading the remover's code or the dev and holdout generators, their name lists or their data. Its own templates and invented name pools; names are random combinations, numbers are random digits. Labels come from the templates; no person has checked them. Blind: never used for tuning. Span rule: titles (Mr, Mama, Advocate) and words like 'ID No.' are outside the span. M-Pesa codes are left out because the suite does not score them."
+}
