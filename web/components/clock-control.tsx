@@ -24,7 +24,7 @@ export function ClockControl({ lang, back, show, status, action }: {
         <input type="hidden" name="back" value={back} />
         <label className="flex flex-col gap-1 text-sm">
           {t(lang, "officer.clock.days")}
-          <select name="days" defaultValue="1" className="h-9 rounded-md border bg-background px-2">
+          <select name="days" defaultValue="1" className="h-9 max-w-full rounded-md border bg-background px-2">
             {CLOCK_DAY_CHOICES.map((days) => (
               <option key={days} value={days}>{days}</option>
             ))}

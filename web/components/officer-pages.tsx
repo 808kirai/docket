@@ -205,7 +205,7 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
           <input type="hidden" name="lang" value={lang} />
           <input type="hidden" name="caseId" value={view.id} />
           <input type="hidden" name="from" value={view.status} />
-          <select name="route" className="h-11 rounded-md border border-input bg-background px-3 text-base">
+          <select name="route" className="h-11 max-w-full rounded-md border border-input bg-background px-3 text-base">
             {ROUTES.map((route) => <option key={route} value={route}>{k(lang, routeKey(route))}</option>)}
           </select>
           <p className="text-sm">{k(lang, "officer.case.reason_hint")}</p>
@@ -226,7 +226,7 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
         <form action={draftAction} className="mt-4 space-y-2">
           <input type="hidden" name="lang" value={lang} />
           <input type="hidden" name="caseId" value={view.id} />
-          <select name="kind" className="h-11 rounded-md border border-input bg-background px-3 text-base" aria-label={k(lang, "officer.draft.kind")}>
+          <select name="kind" className="h-11 max-w-full rounded-md border border-input bg-background px-3 text-base" aria-label={k(lang, "officer.draft.kind")}>
             {DRAFT_KINDS.map((kind) => <option key={kind} value={kind}>{k(lang, `officer.draft.kind.${kind}`)}</option>)}
           </select>
           <input name="amountKes" inputMode="numeric" placeholder={k(lang, "officer.draft.amount")} className="block h-11 w-full rounded-md border border-input bg-background px-3 text-base" />

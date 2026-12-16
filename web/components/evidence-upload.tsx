@@ -34,7 +34,7 @@ export function EvidenceUpload({ lang, caseId, stored, error, action }: {
         <input type="hidden" name="caseId" value={caseId} />
         <label className="flex flex-col gap-1 text-sm">
           {t(lang, "officer.upload.kind")}
-          <select name="kind" defaultValue="bank" className="h-9 rounded-md border bg-background px-2">
+          <select name="kind" defaultValue="bank" className="h-9 max-w-full rounded-md border bg-background px-2">
             <option value="mpesa">{t(lang, "officer.upload.kind.mpesa")}</option>
             <option value="bank">{t(lang, "officer.upload.kind.bank")}</option>
           </select>
