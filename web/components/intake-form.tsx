@@ -12,7 +12,7 @@ import type { FieldId } from "@/lib/intake/fields";
 import { enumOptionsOf, parseIsoDate, parseKesToCents, requiredFields } from "@/lib/intake/schema";
 import type { HelpForm } from "@/lib/intake/schema";
 import { isConfirmed, readbackKey, readbackLines } from "@/lib/intake/readback";
-import { saveErrorKey, turnErrorKey } from "@/lib/rate-limit/messages";
+import { pdfErrorKey, saveErrorKey, turnErrorKey } from "@/lib/rate-limit/messages";
 
 type Suggestion = { field: FieldId; value: string };
 type Message = { id: number; who: "you" | "assistant"; text: string };
@@ -48,7 +48,7 @@ export function IntakeForm({ lang }: { lang: Lang }) {
   const [turnError, setTurnError] = useState<MessageKey | null>(null);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [confirmedKey, setConfirmedKey] = useState<string | null>(null);
-  const [pdfError, setPdfError] = useState(false);
+  const [pdfError, setPdfError] = useState<MessageKey | null>(null);
   const [nextId, setNextId] = useState(1);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -122,14 +122,17 @@ export function IntakeForm({ lang }: { lang: Lang }) {
   }
 
   async function downloadCopy() {
-    setPdfError(false);
+    setPdfError(null);
     try {
       const res = await fetch("/api/intake/pdf", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(form),
       });
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) {
+        setPdfError(pdfErrorKey(res.status));
+        return;
+      }
       const url = URL.createObjectURL(await res.blob());
       const link = document.createElement("a");
       link.href = url;
@@ -137,7 +140,7 @@ export function IntakeForm({ lang }: { lang: Lang }) {
       link.click();
       URL.revokeObjectURL(url);
     } catch {
-      setPdfError(true);
+      setPdfError(pdfErrorKey(0));
     }
   }
 
@@ -336,7 +339,7 @@ export function IntakeForm({ lang }: { lang: Lang }) {
           >
             {t(lang, "intake.pdfButton")}
           </button>
-          {pdfError ? <p role="alert" className="text-sm">{t(lang, "intake.pdfError")}</p> : null}
+          {pdfError ? <p role="alert" className="text-sm">{t(lang, pdfError)}</p> : null}
         </section>
       </main>
     </div>
