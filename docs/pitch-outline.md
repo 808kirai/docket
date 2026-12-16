@@ -60,7 +60,7 @@ Ten slides, about ten minutes, with the live demo in the middle. Each slide has 
 - Run it from `docs/demo-script.md`: five minutes, with a recorded backup for each step that can fail.
 - The USSD channel is tested in code; it has not yet been run against Africa's Talking here.
 
-**Speaker note:** Follow the demo script step by step. If a step fails, show the recording and move on. Do not rehearse wrong PINs on the demo case: it locks for 15 minutes.
+**Speaker note:** Follow the demo script step by step. If a step fails, show the recording and move on. Check the demo case on the web tracker at most five times in 15 minutes, rehearsals included: every check counts.
 
 ---
 
@@ -74,9 +74,9 @@ Ten slides, about ten minutes, with the live demo in the middle. Each slide has 
 
 ---
 
-## 8. Privacy: the model sees redacted text only
+## 8. Privacy: personal details are masked before the model
 
-- Personal details (ID numbers, phone numbers, names) are masked by rules before any model call, and the model receives only that masked text. The masking misses some details: recall is 95.5% on the dev set.
+- Personal details (ID numbers, phone numbers, names) are masked by rules before any model call, and the model receives the text only after that masking. The masking misses some details: it finds 91.3% on a test set it was never tuned on, and names are what it misses.
 - Access is limited by role, and uploaded statements sit in private storage behind signed links.
 - All data in the prototype is synthetic. A banner says so on every page.
 
@@ -84,20 +84,20 @@ Ten slides, about ten minutes, with the live demo in the middle. Each slide has 
 
 ---
 
-## 9. Results, on the dev set
+## 9. Results
 
-- Redaction: recall 95.5% (n = 198, 95% interval 91.6% to 97.6%) against a 99.0% target: **missed**. Precision 99.5% (n = 194, 95% interval 97.1% to 99.9%) against 90.0%: met.
+- Redaction, on an independent set never used for tuning: recall 91.3% (n = 286, 95% interval 87.4% to 94.0%) against a 99.0% target: **missed**. Precision 88.1% (n = 302) against 90.0%: **missed**.
 - Checklist: recall 100.0% (n = 96, 95% interval 96.2% to 100.0%) against 90.0%, and precision 100.0% (n = 96, same interval) against 80.0%: both met.
-- Mandate (the route suggestion) was not run: no model provider is configured for this report.
+- Route suggestion: 30 of 40 right (75.0%, 95% interval 59.8% to 85.8%) against 80.0%: **missed**. Seven of the ten misses were failed model calls.
 
-**Speaker note:** These numbers are from the dev split, with the labels reviewed by a person. The holdout and test splits have not been run. Say the redaction miss first, before anyone asks. Source: `eval/REPORT.md`.
+**Speaker note:** The redaction number is from a set made by a separate generator and never tuned on; the checklist and route numbers are from the dev split. Say the misses first, before anyone asks. Source: `eval/REPORT.md`.
 
 ---
 
 ## 10. What is next
 
-- Redaction recall: close the gap to the 99.0% target, then rerun the dev split.
-- Run the mandate suite with a model provider, and run the holdout split once the dev results are settled.
-- Check the hosted database end to end, and replace the mock advocate register with a live verification source.
+- Redaction recall: better name detection to close the gap to the 99.0% target, measured on a fresh independent set.
+- Route suggestions: more repeats and a larger test set, and find why some model calls fail.
+- Replace the mock advocate register with a live verification source.
 
 **Speaker note:** End on the gap. Say what needs to happen before the system is used on a real file, and who it needs to be checked by.

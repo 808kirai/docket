@@ -26,7 +26,7 @@ A client pays an advocate, for example for a land deal, and the advocate keeps t
 
 The AI reads text and suggests. It never works out an amount, sets a deadline, changes a status, rejects a complaint or verifies an advocate. Code and officers do those things.
 
-- Before any text reaches the model, a filter removes names, phone numbers, ID numbers and account numbers. It finds about 95% of them on our test set.
+- Before any text reaches the model, a filter removes names, phone numbers, ID numbers and account numbers. It finds about 91% of them on a test set it was never tuned on.
 - Each suggestion shows its reasons, the law text it quotes and the facts it says are missing. A suggestion that quotes text not found in the law is not shown.
 - The officer accepts or overrides each suggestion.
 
