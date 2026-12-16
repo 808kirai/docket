@@ -58,6 +58,8 @@ export const APP_SETTINGS = {
   intakeSavesPerIp: 20,
   /** Intake chat turns from one IP address (each turn may call the language model). */
   intakeTurnsPerIp: 60,
+  /** Working-copy PDFs from one IP address (each one asks the document service to build a PDF). */
+  intakePdfsPerIp: 20,
   /** A rate-limit check that takes longer than this is given up and the request is allowed (fail open). */
   rateLimitTimeoutSeconds: 3,
 } as const;

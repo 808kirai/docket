@@ -17,3 +17,8 @@ export function saveErrorKey(code: string): MessageKey {
 export function turnErrorKey(status: number): MessageKey {
   return status === 429 ? RATE_LIMITED_KEY : 'intake.turnError';
 }
+
+/** The words for a working-copy PDF that did not come, from the HTTP status (0 when the request itself failed). */
+export function pdfErrorKey(status: number): MessageKey {
+  return status === 429 ? RATE_LIMITED_KEY : 'intake.pdfError';
+}

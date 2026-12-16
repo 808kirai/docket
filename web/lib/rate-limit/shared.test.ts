@@ -121,6 +121,7 @@ describe('allowRequest', () => {
       track_ip: APP_SETTINGS.trackChecksPerIp,
       intake_save_ip: APP_SETTINGS.intakeSavesPerIp,
       intake_turn_ip: APP_SETTINGS.intakeTurnsPerIp,
+      intake_pdf_ip: APP_SETTINGS.intakePdfsPerIp,
     });
     expect(RATE_WINDOW_SECONDS).toBeGreaterThan(0);
     expect(RATE_WINDOW_SECONDS).toBeLessThanOrEqual(86_400); // the longest window the database accepts
