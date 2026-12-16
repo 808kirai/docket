@@ -36,6 +36,11 @@ export function nextStepKey(status: CaseStatus): 'track.next.closed' | 'track.ne
     : 'track.next.wait';
 }
 
+/** What the limiters count for a typed reference: the normalised reference, or a fixed form of a value that is not one. */
+export function refLimitValue(rawRef: string): string {
+  return normaliseRef(rawRef) ?? `invalid:${rawRef.trim().toUpperCase().slice(0, 64)}`;
+}
+
 export interface TrackDeps {
   /** The case id for a reference and PIN, or null (check_tracking_pin). */
   checkPin(ref: string, pin: string): Promise<string | null>;
@@ -52,8 +57,7 @@ export type TrackResult =
 export async function trackCase(rawRef: string, rawPin: string, deps: TrackDeps): Promise<TrackResult> {
   const ref = normaliseRef(rawRef);
   const pin = normalisePin(rawPin);
-  // The limiter counts the normalised reference, or a fixed key for a value that is not a reference at all.
-  const keys = [trackingKey(ref ?? `invalid:${rawRef.trim().toUpperCase().slice(0, 64)}`)];
+  const keys = [trackingKey(refLimitValue(rawRef))];
   const locked = deps.limiter.isLocked(keys);
   deps.limiter.recordFailure(keys); // reserve this try before the database is asked (as USSD does)
 

@@ -133,7 +133,7 @@ describe('grants', () => {
       `select p.proname as name from pg_proc p join pg_namespace n on n.oid = p.pronamespace
        where n.nspname = 'public' and has_function_privilege('${role}', p.oid, 'execute') order by 1`);
     expect(await callable('authenticated')).toEqual(['approve_draft', 'call_for_answer', 'confirm_advocate_verification', 'skip_demo_clock', 'transition_case']);
-    expect(await callable('service_role')).toEqual(['check_tracking_pin', 'create_case', 'finish_holiday_recompute', 'move_deadline', 'run_timers', 'submit_advocate_response', 'transition_case']);
+    expect(await callable('service_role')).toEqual(['check_tracking_pin', 'create_case', 'finish_holiday_recompute', 'hit_rate_limit', 'move_deadline', 'run_timers', 'submit_advocate_response', 'transition_case']);
   });
 
   it('starts new tables and functions with no access at all', async () => {

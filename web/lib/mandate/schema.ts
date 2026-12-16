@@ -5,6 +5,9 @@ import { ROUTES } from '../rules/constants';
 export const CONFIDENCE = ['low', 'medium', 'high'] as const;
 
 export const RouteSuggestionSchema = z.object({
+  // First, so the model writes it before the answer: which facts in the complaint point to which route. Optional, so an
+  // answer without it (an older cached one, or a seeded row) still parses. Shown to no one as a decision.
+  reasoning: z.string().max(1500).optional(),
   route: z.enum(ROUTES),
   citations: z.array(z.object({
     chunkId: z.string().min(1).max(120),
