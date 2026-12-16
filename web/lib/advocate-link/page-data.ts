@@ -5,6 +5,7 @@ import { isOverdue } from '../rules/index';
 import { LinkError } from './errors';
 import { readLink, type LinkConfig } from './link';
 import type { Rest } from './rest';
+import { loadEffectiveNow } from '../ihadr/tracker';
 
 export interface OpenLine {
   id: string;
@@ -53,7 +54,8 @@ export async function loadRespondPage(rest: Rest, config: LinkConfig, token: str
     return { id: String(row.id), description: String(row.description), amountCents: amount };
   });
   const lastDay = await lastDayOf(rest, link.caseId);
-  const at = now ?? (await requestTime());
+  // "Late" follows the demo clock, like the officer's view and the database; the link's own expiry stays on real time.
+  const at = now ?? new Date(await loadEffectiveNow(rest, await requestTime()));
   return {
     state: 'open',
     caseId: link.caseId,
