@@ -25,14 +25,15 @@ The system is a prototype. It runs on synthetic data only.
 
 ### Measured redaction performance
 
-From [eval/REPORT.md](../eval/REPORT.md), run `redaction-20261209T091612Z` at commit `ac1d74276c5b`. Rules and code only, no model. Dev set, n = 100 items, reviewed, 3 repeats. Each rate has a 95% Wilson interval.
+From [eval/REPORT.md](../eval/REPORT.md). Rules and code only, no model. The independent set was made by a separate generator and never used for tuning, so it is the result to rely on. Each rate has a 95% Wilson interval.
 
-| Metric | Measured | n | 95% interval | Target | Status |
-| --- | --- | --- | --- | --- | --- |
-| Recall | 95.5% | 198 | 91.6% to 97.6% | 99.0% | **Missed** |
-| Precision | 99.5% | 194 | 97.1% to 99.9% | 90.0% | Met |
+| Set | Recall | n | 95% interval | Precision | Target | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| Independent (run `redaction-20261215T162013Z`) | 91.3% | 286 | 87.4% to 94.0% | 88.1% (n = 302) | recall 99%, precision 90% | **Both missed** |
+| Final (run `redaction-20261215T152158Z`) | 94.7% | 151 | 89.9% to 97.3% | 100% | recall 99% | **Missed** |
+| Dev, tuned on (run `redaction-20261215T152053Z`) | 100% | 198 | 98.1% to 100% | 100% | recall 99% | Met, but tuned on |
 
-Recall is below the 99% target. The lower end of the interval is also below it. Redaction is not yet good enough to rely on alone, and the gap is recorded here rather than hidden.
+Recall is below the 99% target on every set that was not used for tuning. On the independent set it found every phone number, ID, KRA PIN and email, and missed 24 of 135 names and 1 of 15 account numbers. Redaction is not yet good enough to rely on alone, and the gap is recorded here rather than hidden.
 
 ## 3. AI only suggests
 
@@ -103,9 +104,9 @@ The referrer policy is `same-origin`. It was `no-referrer` before [#140](https:/
 
 ## 11. Known gaps
 
-- Redaction recall is 95.5%, below the 99% target (section 2).
-- The mandate suite that calls the model has no result in [eval/REPORT.md](../eval/REPORT.md). It needs the model key.
-- The persona flows are run by hand against the hosted demo database, not in CI. Hand runs have led to fixes, but no full pass is recorded ([e2e/README.md](../e2e/README.md), Status).
+- Redaction recall is 91.3% on the independent set, below the 99% target, and precision 88.1% is below 90% (section 2).
+- The route suggestion is right for 30 of 40 dev cases (75%, 95% interval 59.8% to 85.8%), below the 80% target ([eval/REPORT.md](../eval/REPORT.md), run `mandate-dev-20261215T153903Z`). Seven of the ten misses were model calls that failed after one retry.
+- The persona flows are run by hand against the hosted demo database, not in CI. The last full run against the live site, on 16 December 2026, passed 24 and skipped 2 (the two demo-clock checks) ([e2e/README.md](../e2e/README.md), Status).
 - The SMS and USSD providers (Africa's Talking sandbox) have not been run against the system.
 - The prototype uses synthetic data only. Nothing here has been tested on real case data.
 
