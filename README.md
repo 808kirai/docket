@@ -4,7 +4,7 @@ Docket is a prototype case management system for Kenya's Advocates Complaints Co
 
 **Synthetic data only.** Every name, number, statement and file here and in the demo is made up. This is a hackathon prototype. It is not an ACC service and it is not legal advice.
 
-- **Live demo:** https://docket-puce-three.vercel.app. Staff logins are given privately, not in this repository. Open the site a few minutes early: the document service sleeps on Render's free plan.
+- **Live demo:** https://docket-puce-three.vercel.app. Staff logins are given privately, not in this repository. Open the site a few minutes early: the document service can sleep on Render's free plan.
 - **Demo script:** [docs/demo-script.md](docs/demo-script.md)
 - **Legal rules the code follows:** [docs/legal-rules.md](docs/legal-rules.md)
 - **Privacy and safeguards:** [docs/compliance.md](docs/compliance.md)
@@ -88,18 +88,18 @@ make dev-docsvc    # http://localhost:8000/health
 | `make e2e` | Runs the browser tests. See [e2e/README.md](e2e/README.md). |
 | `make eval SUITE=redaction SPLIT=dev` | Runs an evaluation. The suites are `redaction`, `mandate-dev` and `checklist-dev`. |
 
+## Browser tests
+
+The browser tests click through each person's path on the live site: the complainant, the officer, the senior officer and the advocate. They run by hand with `make e2e` (see [e2e/README.md](e2e/README.md)). The last full run, on 16 December 2026 against the live site, passed 24 and skipped 2: the two small demo-clock checks. Brian's flow, which moves the demo clock, passed.
+
 ## Known gaps
 
-Each gap, and what holds it back:
-
-- **Route suggestions are below target** (see Results). The officer decides every route.
-- **Personal-details removal misses its 99% target** (about 95% found), and no blind final set was run (see Results).
-- **No proper rate limit on the public forms, and the PIN limit counts per server.** A shared limit needs a shared store, such as Redis, which our free hosting does not include.
-- **"Ask for a suggestion" on a case the rules have already answered says "stored below" but shows nothing.** It is a small bug we found late. It is not on the demo path.
-- **USSD and SMS were not tested against Africa's Talking.** That needs a registered USSD code and a sandbox account set up for it, which we did not have time for. The code is unit-tested.
-- **The browser tests run by hand against the live site, not in CI.** CI would need its own seeded database and staff logins. Our laptops are also slow for long browser runs. There is no recorded full run of all the browser tests.
-- **Some database tests used fixed dates that have now passed.** We fix them as we find them.
-- **Free hosting.** The document service sleeps when quiet, so the first upload after a pause is slow. The database and AI run on free plans with daily limits.
+- **Route suggestions are below target** (75% against 80%). The officer decides every route.
+- **Personal-details removal misses its 99% target.** It finds about 91% on a set it was never tuned on; names are the gap (see Results).
+- **USSD and SMS are built and unit-tested, but not yet tried with Africa's Talking**, which needs a registered account. Their PIN limit still counts per server.
+- **The shared limit on the web tracker and complaint forms lets people through if it can't reach the database.** We have seen it count a complaint save on the live site; the tracker and chat limits have not been triggered there yet.
+- **Scheduled jobs are best effort.** GitHub runs our schedules late, sometimes by hours, so the hourly deadline job and the job that keeps the document service awake may not run on time. In the demo, moving the clock runs the deadline job at once.
+- **Free hosting.** The database and AI run on free plans with daily limits. The document service can sleep when quiet, so the first upload after a pause can be slow.
 
 ## Licence
 
