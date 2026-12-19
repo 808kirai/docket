@@ -16,12 +16,38 @@ export const pdfRequestSchema = helpFormSchema;
 
 export type ReadResult = { ok: true; value: unknown } | { ok: false; status: 400 | 413 };
 
-/** Reads the body as JSON, refusing anything over the limit or not JSON. */
+/** Reads the body as JSON, refusing anything over the limit or not JSON. The bytes are counted as they arrive,
+ * so a body sent in chunks, or with a false Content-Length, is stopped at the limit instead of read whole. */
 export async function readJson(request: Request): Promise<ReadResult> {
-  const text = await request.text();
-  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) return { ok: false, status: 413 };
+  const declared = Number(request.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return { ok: false, status: 413 };
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  if (request.body) {
+    const reader = request.body.getReader();
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > MAX_BODY_BYTES) {
+          await reader.cancel().catch(() => undefined);
+          return { ok: false, status: 413 };
+        }
+        chunks.push(value);
+      }
+    } catch {
+      return { ok: false, status: 400 };
+    }
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
   try {
-    return { ok: true, value: JSON.parse(text) };
+    return { ok: true, value: JSON.parse(new TextDecoder().decode(bytes)) };
   } catch {
     return { ok: false, status: 400 };
   }
