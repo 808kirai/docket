@@ -245,8 +245,8 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
             const days = d.startsOn ? servedAfterDays(d.startsOn, d.servedAt) : null;
             return (
               <li key={i}>
-                {k(lang, deadlineKindKey(d.kind))} · {k(lang, deadlineStatusKey(d.status))} · {formatNairobiDate(d.dueAt)}
-                {days !== null ? ` · ${k(lang, "officer.case.served_info", { days: String(days) })}` : ""}
+                {k(lang, deadlineKindKey(d.kind))}, {k(lang, deadlineStatusKey(d.status))}, {formatNairobiDate(d.dueAt)}
+                {days !== null ? `, ${k(lang, "officer.case.served_info", { days: String(days) })}` : ""}
               </li>
             );
           })}
@@ -260,7 +260,7 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
           {view.drafts.map((d) => (
             <li key={d.id} className="flex items-start justify-between gap-4">
               <div className="min-w-0 space-y-2">
-                <p>{k(lang, `officer.draft.kind.${d.kind}`)} v{d.version} · {k(lang, draftStatusKey(d.status))}{d.approvedBy1 ? " · 1" : ""}{d.approvedBy2 ? " · 2" : ""}</p>
+                <p>{k(lang, `officer.draft.kind.${d.kind}`)} v{d.version}, {k(lang, draftStatusKey(d.status))}{d.approvedBy1 ? ", 1" : ""}{d.approvedBy2 ? ", 2" : ""}</p>
                 {d.amountCents !== null ? <p>{k(lang, "officer.draft.amount_shown")}: {formatKes(d.amountCents)}</p> : null}
                 {/* The text the approvers read. Shown in full, before any approval. */}
                 <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed">{bodyForStatus(d.body, d.status, lang, d.kind, view.status)}</pre>
@@ -295,7 +295,7 @@ export function CasePage({ lang, staffRole = null, view, done, error, routeActio
         <UnreadableLine lang={lang} unreadable={view.unreadable} section="audit" />
         <ol className="mt-4 space-y-1 text-sm">
           {lines.map((line, i) => (
-            <li key={i}>{formatNairobiDateTime(line.at)} · {k(lang, `officer.audit.${line.action}`)} · {k(lang, auditEntityKey(line.entity))}</li>
+            <li key={i}>{formatNairobiDateTime(line.at)}, {k(lang, `officer.audit.${line.action}`)}, {k(lang, auditEntityKey(line.entity))}</li>
           ))}
         </ol>
       </section>

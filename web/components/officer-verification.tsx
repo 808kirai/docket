@@ -66,9 +66,9 @@ export function VerificationPanel({
                       <label className="flex gap-3">
                         <input type="radio" name="choice" value={`match:${m.entry.admissionNo}`} required />
                         <span>
-                          {m.entry.fullName} · {m.entry.admissionNo} · {m.entry.firm ?? ""} · {label(`officer.verify.status.${m.entry.practisingStatus}`)}
-                          {m.nameDiffers ? ` · ${label("officer.verify.name_differs")}` : ""}
-                          {m.admissionNoDiffers ? ` · ${label("officer.verify.adm_differs")}` : ""}
+                          {m.entry.fullName}, {m.entry.admissionNo}, {m.entry.firm ?? ""}, {label(`officer.verify.status.${m.entry.practisingStatus}`)}
+                          {m.nameDiffers ? `, ${label("officer.verify.name_differs")}` : ""}
+                          {m.admissionNoDiffers ? `, ${label("officer.verify.adm_differs")}` : ""}
                         </span>
                       </label>
                     </li>
