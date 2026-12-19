@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { APP_SETTINGS } from "./lib/config/app-settings";
+import { contentSecurityPolicy } from "./lib/config/csp";
 
 // The advocate's answer page is reached by a token in its address. Nothing on it may be cached,
 // indexed, or handed to another site as a referrer (see lib/advocate-link/headers.ts).
@@ -9,11 +10,18 @@ export const ANSWER_PAGE_HEADERS = [
   { key: "X-Robots-Tag", value: "noindex, nofollow" },
 ];
 
-// Every page and API answer: never shown inside another site's frame, file types never guessed, and no access to
-// the camera, microphone, location, payments or USB. Referrer and cache rules stay per page (above and below).
+// Every page and API answer: never shown inside another site's frame, scripts, styles, images and requests from
+// this site only (lib/config/csp.ts), file types never guessed, and no access to the camera, microphone, location,
+// payments or USB. Referrer and cache rules stay per page (above and below).
 export const SECURITY_HEADERS = [
   { key: "X-Frame-Options", value: "DENY" },
-  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+  {
+    key: "Content-Security-Policy",
+    value: contentSecurityPolicy({
+      dev: process.env.NODE_ENV === "development",
+      preview: process.env.VERCEL_ENV === "preview",
+    }),
+  },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
 ];
