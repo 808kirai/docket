@@ -18,6 +18,34 @@ describe("intake request bodies", () => {
     expect(await readJson(post(big))).toEqual({ ok: false, status: 413 });
   });
 
+  it("stops a chunked body at the limit without reading the rest", async () => {
+    const chunk = new Uint8Array(16 * 1024).fill(0x20);
+    let sent = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        sent += 1;
+        if (sent > 1000) controller.close(); // far past the limit: a reader that never stops would read all of it
+        else controller.enqueue(chunk);
+      },
+    });
+    const request = new Request("http://localhost/api/intake/turn", { method: "POST", body, duplex: "half" } as RequestInit);
+    expect(await readJson(request)).toEqual({ ok: false, status: 413 });
+    expect(sent).toBeLessThan(20);
+  });
+
+  it("refuses a declared length over the limit with 413 before reading", async () => {
+    const request = new Request("http://localhost/api/intake/turn", {
+      method: "POST",
+      body: "{}",
+      headers: { "content-length": String(MAX_BODY_BYTES + 1) },
+    });
+    expect(await readJson(request)).toEqual({ ok: false, status: 413 });
+  });
+
+  it("reads JSON that holds text outside ASCII", async () => {
+    expect(await readJson(post('{"name":"Wanjiků"}'))).toEqual({ ok: true, value: { name: "Wanjiků" } });
+  });
+
   it("needs a scope and person text for a turn, and trims the text", () => {
     const ok = turnRequestSchema.safeParse({ scope: "s1", personText: "  hello  ", form: {} });
     expect(ok.success).toBe(true);

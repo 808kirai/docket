@@ -9,7 +9,7 @@
 import { createHmac } from 'node:crypto';
 import { APP_SETTINGS } from '../config/app-settings';
 
-export type RateKind = 'track_ref' | 'track_ip' | 'intake_save_ip' | 'intake_turn_ip' | 'intake_pdf_ip';
+export type RateKind = 'track_ref' | 'track_ip' | 'intake_save_ip' | 'intake_turn_ip' | 'intake_pdf_ip' | 'staff_signin_ip';
 
 /** How many requests each kind may make in one window. */
 export const RATE_LIMITS: Record<RateKind, number> = {
@@ -18,6 +18,7 @@ export const RATE_LIMITS: Record<RateKind, number> = {
   intake_save_ip: APP_SETTINGS.intakeSavesPerIp,
   intake_turn_ip: APP_SETTINGS.intakeTurnsPerIp,
   intake_pdf_ip: APP_SETTINGS.intakePdfsPerIp,
+  staff_signin_ip: APP_SETTINGS.staffSignInsPerIp,
 };
 
 export const RATE_WINDOW_SECONDS = APP_SETTINGS.rateLimitWindowMinutes * 60;

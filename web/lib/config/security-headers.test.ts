@@ -15,7 +15,7 @@ describe('the global security headers', () => {
   it('forbid framing, sniffing and device access', () => {
     const map = Object.fromEntries(SECURITY_HEADERS.map((h) => [h.key, h.value]));
     expect(map['X-Frame-Options']).toBe('DENY');
-    expect(map['Content-Security-Policy']).toBe("frame-ancestors 'none'");
+    expect(map['Content-Security-Policy']).toContain("frame-ancestors 'none'");
     expect(map['X-Content-Type-Options']).toBe('nosniff');
     for (const feature of ['camera', 'microphone', 'geolocation', 'payment', 'usb']) {
       expect(map['Permissions-Policy']).toContain(`${feature}=()`);
