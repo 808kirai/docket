@@ -14,6 +14,7 @@ vi.mock('next/headers', () => ({
     set: (name: string, value: string, options: unknown) => { jar.set.push({ name, value, options }); jar.values.set(name, value); },
     delete: (name: string) => { jar.deleted.push(name); jar.values.delete(name); },
   }),
+  headers: async () => new Headers(),
 }));
 vi.mock('next/navigation', () => ({
   redirect: (to: string) => { throw new RedirectSignal(to); },

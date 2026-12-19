@@ -1,8 +1,9 @@
 'use server';
 // Staff sign-in and sign-out, shared by the English and Kiswahili pages. Server-side only: the tokens
 // go straight into httpOnly cookies and never reach the page. Redirects carry a code, never the auth text.
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { allowRequest, clientIp } from '../../../lib/rate-limit/shared';
 import { StaffError } from '../../../lib/staff/errors';
 import { checkStaff, STAFF_LOGIN_ROLES } from '../../../lib/staff/guard';
 import { safeNextPath } from '../../../lib/staff/next-path';
@@ -24,6 +25,9 @@ export async function signIn(formData: FormData): Promise<void> {
   const next = safeNextPath(field(formData, 'next'), homePath(lang));
   let code: string | null = null;
   try {
+    // Tries per IP address, counted by every server instance, before the password is sent anywhere. The auth
+    // service sees only this server's address, so its own limit cannot tell one visitor from another.
+    if (!(await allowRequest([{ kind: 'staff_signin_ip', value: clientIp(await headers()) }]))) throw new StaffError('rate_limited');
     const services = staffServices();
     const tokens = await services.auth.signIn(field(formData, 'email'), field(formData, 'password'));
     const check = await checkStaff(tokens.accessToken, services.deps(), STAFF_LOGIN_ROLES);

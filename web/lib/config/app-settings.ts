@@ -60,6 +60,8 @@ export const APP_SETTINGS = {
   intakeTurnsPerIp: 60,
   /** Working-copy PDFs from one IP address (each one asks the document service to build a PDF). */
   intakePdfsPerIp: 20,
+  /** Staff sign-in tries from one IP address. Caps password guessing; an office shares one address, so it is not tight. */
+  staffSignInsPerIp: 30,
   /** A rate-limit check that takes longer than this is given up and the request is allowed (fail open). */
   rateLimitTimeoutSeconds: 3,
 } as const;
